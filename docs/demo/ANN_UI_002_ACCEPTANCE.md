@@ -54,8 +54,7 @@ Kết quả 17/17 ở trên là của một lần chạy trọn vẹn sau các s
 
 ## 4. Ảnh trước/sau
 
-Ảnh chụp trên DB test với dữ liệu giả, lưu tại [`evidence/ann_ui_002/`](evidence/ann_ui_002/):
-`before-*.png` (giao diện SYS-ANNOUNCE-001) và `after-*.png` / `e2e-*.png` (ANN-UI-002).
+Ảnh chụp đối chiếu trên DB test (`before-*.png`, `after-*.png`, `e2e-*.png`) đã được gỡ khỏi working tree ở `SOURCE-CLEANUP-004` để giảm dung lượng repository (vẫn bảo toàn trong lịch sử Git tại commit `f8047311`).
 
 ## 5. Triển khai PC server
 

@@ -85,7 +85,7 @@ ODOO_EXIT 0
 
 ## 4. Bằng chứng Trực quan qua Trình duyệt (Browser Visual Evidence)
 
-Thư mục lưu trữ hình ảnh nghiệm thu: `docs/demo/evidence/hr_unified_readonly_001/`
+Bộ ảnh chụp nghiệm thu đã được gỡ khỏi working tree ở `SOURCE-CLEANUP-004` để giảm dung lượng repository (vẫn bảo toàn đầy đủ trong lịch sử Git tại commit `5b9910b3`):
 
 ### 4.1. Màn hình Danh sách Nhân viên (List View)
 - **Admin Desktop**: `admin-desktop-list.png` - Hiển thị bảng danh sách đầy đủ, các nút Thêm mới, Xuất Excel, cấu hình cột và kéo thả sắp xếp.

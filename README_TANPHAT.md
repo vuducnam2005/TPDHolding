@@ -5,9 +5,7 @@ Tên hệ thống và chín phân hệ tuân theo [quy ước TANPHAT ONE](docs/
 HR-ACCOUNT-ROLE-001: [hướng dẫn tài khoản/vai trò](docs/demo/HR_ACCOUNT_ROLE_001_USER_GUIDE.md), [acceptance](docs/demo/HR_ACCOUNT_ROLE_001_ACCEPTANCE.md). Admin quản trị tài khoản riêng và staff↔HEAD KH-KD trong hồ sơ native; chức vụ HR không cấp quyền.
 
 
-KD-ACCESS-002: [quyền trước–sau](docs/security/KD_ACCESS_002_ROLE_MATRIX.md),
-[acceptance](docs/demo/KD_ACCESS_002_ACCEPTANCE.md) và [hướng dẫn5vai](docs/demo/KD_ACCESS_002_USER_GUIDE.md).
-Phạm vi dev minh họa; Project/WBS scoped write và business/Q2/pilot còn riêng.
+Phân hệ phần mềm Phòng Kế hoạch - Kinh doanh (`tp_kd_workspace`) đã được gỡ bỏ hoàn toàn theo `DEC-094` ([biên bản nghiệm thu KD-PRUNE-001](docs/demo/KD_PRUNE_001_ACCEPTANCE.md)).
 
 Theo DEC-030 ngày 05/11/2026, dùng giao diện Odoo native, tùy biến view/action/OWL trong `custom_addons/`; backend Odoo 20 và PostgreSQL dùng chung theo môi trường. Quyền công ty/phân công được kiểm tại backend. React/API cũ giữ lại để tham khảo và hồi quy; không phát triển React làm FE chính. Xem [hiện trạng và hướng phát triển](docs/architecture/TP_NATIVE_ODOO_DIRECTION.md).
 

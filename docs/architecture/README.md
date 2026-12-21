@@ -26,7 +26,7 @@ Danh sách ứng dụng và trạng thái module đã đối chiếu source/data
 
 Đăng nhập: [AUTH-002 — đặc tả hoàn thiện luồng đăng nhập](TP_AUTH002_LOGIN_SPEC.md) v0.6, giữ DEC-012; D1–D6 đã chốt (D6-a tắt tự đăng ký/đặt lại mật khẩu), câu chữ đã duyệt, V-A…V-C đã kiểm trên database test cô lập. Người dùng đã chuyển slice 1 và slice 2 sang `READY_FOR_TEST_CODE`; prompt slice 1 (`CLAUDE_AUTH002_S1_REACT_LOGIN.md`, đã lưu lịch sử Git) và slice 2 (`CLAUDE_AUTH002_S2_NATIVE_LOGIN.md`, đã lưu lịch sử Git) chạy lần lượt. Slice 1 đã code (CHG-035), audit/correction `TECHNICAL_ACCEPTED` phạm vi test (CHG-036/037): cả query/mutation 401 về login, R5 đã có live evidence; slice 2 chưa code.
 
-Baseline nghiệp vụ KD: [BIZ-001 — workflow và ma trận quyền KD](TP_KD_WORKFLOW_AND_PERMISSIONS.md), kèm [bằng chứng nguồn và ca nghiệm thu](TP_KD_EVIDENCE_AND_ACCEPTANCE.md). Phần phân tích hoàn tất; thẩm quyền ký/duyệt và nghiệm thu chủ nghiệp vụ còn chờ. BASE giữ phê duyệt chính thức, TANPHAT ONE ghi nhận hồ sơ/kết quả. TP Contracts read slice (CTR-001) đã kiểm chứng trên dev; hiện ưu tiên review BIZ-002 trước code, gồm chốt người cấp grant Q2 và hồ sơ nghiệm thu; CTR-002 draft trên test chỉ sau người dùng quyết định chuyển giai đoạn.
+Phân hệ phần mềm KH-KD (`tp_kd_workspace`) cùng bộ tài liệu thiết kế/demo cũ của KH-KD đã được gỡ bỏ hoàn toàn khỏi working tree theo `DEC-094` (xem [KD_PRUNE_001_ACCEPTANCE.md](../demo/KD_PRUNE_001_ACCEPTANCE.md); lịch sử lưu trong Git). TP Contracts giữ ở trạng thái nền chưa phát hành Production (`contracts.workspace`).
 
 - `odoo/` và `addons/` giữ layout upstream.
 - `custom_addons/` dành cho backend riêng.

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-21T08:05:25.717564+00:00",
-  "last_change_id": "CHG-20261221-002",
-  "code_digest": "aa49d6f9501038e9786a5da1e7a9c3ea1be56b30cb47c63225ccde19c3e5d454",
-  "code_file_count": 1023,
+  "updated_at": "2026-12-21T08:54:59.395871+00:00",
+  "last_change_id": "CHG-20261221-003",
+  "code_digest": "51bc4095ddae6eebb634ce26365f13fa3f5b2f113ff27c96ab0b5e887a0424c1",
+  "code_file_count": 1018,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "32cf97947d15384c421684e31cefafd1e70a193355db71c9570524c268e1c69a",
-    "docs/CHANGELOG.md": "be84e69beeac55da02eaea6622d3292aa04d67e52b6cd1f066edeae33191e73b",
+    "docs/PROJECT_STATUS.md": "989a1f28d4b92a7d36d49d76ab4acce5c9517919a1fe96b4d7ffd97ba7d44522",
+    "docs/CHANGELOG.md": "65de512a668c5f536e530adaa7ce6984f4cdbb305c32e85f2f22d994d2296901",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
-    "README_TANPHAT.md": "405fa341eb32b5cfa3d590f5ba8c68dc181026c7cfc2a851dbfd37fb27bc9bf2",
+    "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
     "docs/ROADMAP.md": "a708ded86ac5277210fb0c8a4c56c8b90c05d18bdb72c50481c99a7feff9b218",
     "docs/DECISIONS.md": "a38069c9840b7adb9437754fbf509de2fe4a3d1ef226032e5decc5b7dd70606a",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "DEV db74b319 Playwright E2E 27/27 PASS (1440x900 & 390x844); Production rel-20261221-001 / db74b319 backup SHA256+TOC 18059 verified, health 200, bundles 200, PROD_ODOO_ERR_COUNT=0, SQL PRE=POST 100% match (-41 KD tables)"
+    "python -B -m unittest discover -s scripts/tests 37/37 PASS (0.57s), node test_ai_launcher_geometry.mjs 5/5 PASS, node test_hscroll_wheel.mjs 5/5 PASS, tp_clean_cache.py --apply 409 targets (31.95 MB), git diff --check 0"
   ]
 }

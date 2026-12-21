@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261221-003 — 2026-12-21 — Dọn sạch prompt đã hoàn thành, tệp `.docx`/ảnh PNG test nặng, tài liệu KH-KD/ENTI cũ, 20 script test lỗi thời và cache/build (`SOURCE-CLEANUP-004`)
+
+- **Phạm vi:** Gỡ `118` tệp không còn cần thiết khỏi Git (`-7.52 MB` non-core source: xóa 2 prompt `CLAUDE_CORP_REPORT_001_*.md` đã hoàn thành & cập nhật `docs/prompts/README.md`; xóa `deliverables/` `2.57 MB`; xóa `40` ảnh chụp PNG test trong `docs/demo/{evidence,images}/` `3.94 MB` & cập nhật ghi chú lịch sử Git trong `ANN_UI_002_ACCEPTANCE.md`, `HR_UNIFIED_READONLY_001_ACCEPTANCE.md`; xóa `47` tài liệu `KD_*`/`TP_KD_*` của phân hệ `tp_kd_workspace` đã gỡ + `2` ghi chú ENTI ngày 09/12 + `2` script `kd_dataset_*` & cập nhật `README_TANPHAT.md`, `docs/architecture/README.md`; xóa `20` script test đơn lẻ hỏng/không còn caller trong `scripts/tests/` trong khi bảo toàn đủ `19` tệp test công cụ & `HttpCase` đang dùng); quét dọn `31.95 MB` cache/build local (`.ruff_cache`, `409` `__pycache__`, `.local/test_data`) qua `tp_clean_cache.py --apply`.
+- **Kiểm tra:** `python -B -m unittest discover -s scripts/tests -v` **`37/37 PASS`** (`0` lỗi); Node `test_ai_launcher_geometry.mjs` (`5/5 PASS`) & `test_hscroll_wheel.mjs` (`5/5 PASS`); `git diff --check` (`0`); `ai_workflow.py finish/check` (`PASS`). Không thay đổi runtime Odoo (giữ nguyên Production `rel-20261221-001`, `/web/health` `200`, laptop `9router` `HTTP 307`).
+
 ## CHG-20261221-002 — 2026-12-21 — Biên nhận phát hành DEV `db74b319` & Production `rel-20261221-001` (`db74b319`) cho `KD-PRUNE-001`
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source, không rebuild/restart thêm ứng dụng).
