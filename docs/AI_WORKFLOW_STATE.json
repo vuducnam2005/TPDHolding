@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-21T09:21:39.973625+00:00",
-  "last_change_id": "CHG-20261221-004",
+  "updated_at": "2026-12-21T09:30:31.552288+00:00",
+  "last_change_id": "CHG-20261221-005",
   "code_digest": "51bc4095ddae6eebb634ce26365f13fa3f5b2f113ff27c96ab0b5e887a0424c1",
   "code_file_count": 1018,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "e695c7eba8ef6f431941a6b0df7cddef3f510e8ed256c8c3168aee0a9f168ad5",
-    "docs/CHANGELOG.md": "24bea00c9b42ba95538b3b81425bebd9b7656b09ccf46c9d72c8a95de3362ec9",
+    "docs/PROJECT_STATUS.md": "66d19acc0420d0eb8c7bd6eb32bce526ec7da501dd4739517726107ff08118bd",
+    "docs/CHANGELOG.md": "05d785e9c25d7cdd29e8aba4de83dc35a994ef5a345c18811e7e57ef9adc500f",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "check_vi_catalog 10224 PASS; scripts/tests 37/37 PASS; odoo-bin tp_tanphat_test 60/60 PASS (0 failed, 0 errors); git diff --check 0"
+    "DEV 127.0.0.1:8079 health 200; PROD https://tpdholding.vn rel-20261221-002 health/login/assets 200, image 4.52GB->2.77GB, SQL PRE==POST, 0 errors"
   ]
 }

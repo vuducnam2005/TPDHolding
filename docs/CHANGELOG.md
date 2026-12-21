@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261221-005 — 2026-12-21 — Biên nhận phát hành DEV `da900ade` & Production `rel-20261221-002` (`da900ade`) cho `ADDONS-PRUNE-001` (`DEC-095`)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source, không rebuild/restart thêm ứng dụng).
+- **Biên nhận:** DEV (`127.0.0.1:8079`, `dev-da900ade`) còn đúng `71` thư mục trong `addons/`, nâng cấp sạch `82` module (`0` lỗi), `/web/health` `200`, `/dang-nhap` `200`; Production (`https://tpdholding.vn`, `rel-20261221-002 / da900aded7304101a4f034a39c099fe3b2f53ac3`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261221T162546` (`10,524,346` B, SHA-256 `011EBF66…0B7D55B1`, `16,727` TOC, filestore SHA-256 `DAEBD402…076E60F7`), Docker build context giảm `1.183 GB → 516 MB`, image `tanphat-one-prod:rel-20261221-002` (`af09942051e1`) giảm **`4.52 GB → 2.77 GB` (`-1.75 GB` / `-38.7%`)**, `/web/health` `200`, `/dang-nhap` `200`, bundle JS/CSS HTTP `200`, `PROD_ODOO_ERR_COUNT=0`, SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ giữ nguyên, `PAC-PC` `C:` trống `47.23 GB`.
+
 ## CHG-20261221-004 — 2026-12-21 — Thu gọn `addons/` chuẩn Odoo 20 Community: giữ bao đóng 71 module đang dùng, gỡ 573 thư mục không sử dụng (`ADDONS-PRUNE-001`, `DEC-095`, `-606.60 MB`)
 
 - **Phạm vi:** Gỡ bỏ `573` thư mục không sử dụng trong `addons/` (`572` module chuẩn Odoo 20 Community không dùng + `1` thư mục i18n mồ côi `mrp_subcontracting_repair`, tổng `-35,690` tệp, giảm dung lượng `addons/` từ `1,014.01 MB` xuống `407.41 MB` = **`-606.60 MB` / `-59.8%`**); giữ nguyên 100% byte-for-byte tập bao đóng khép kín `71` module chuẩn phục vụ toàn bộ 4 CSDL (`local:tp_tanphat_dev`, `local:tp_tanphat_test`, `server_dev:tp_tanphat_review`, `server_prod:tp_tanphat_dev`), 24 addon `custom_addons/tp_*`, catalog tiếng Việt `tp_i18n_vi` và Odoo `--test-enable` loader; ghi nhận `DEC-095` trong `docs/DECISIONS.md`.
