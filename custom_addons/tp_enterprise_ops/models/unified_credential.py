@@ -1,9 +1,8 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
-"""J2: Unified Practicing Certificate on canonical hr.employee.skill + 1-click link to tp.credential Bid Packages."""
+"""J2: Unified Practicing Certificate on canonical hr.employee.skill."""
 from datetime import timedelta
 
-from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo import api, fields, models
 
 
 class HrEmployeeSkillPracticingCert(models.Model):
@@ -40,41 +39,3 @@ class HrEmployeeSkillPracticingCert(models.Model):
                 rec.tp_expiry_state = 'expiring_soon'
             else:
                 rec.tp_expiry_state = 'valid'
-
-
-class TpCredentialHrBridge(models.Model):
-    """Links KD Bid Package tp.credential directly to HR's canonical hr.employee.skill — zero duplicate certificate table."""
-    _inherit = 'tp.credential'
-
-    tp_employee_skill_id = fields.Many2one(
-        'hr.employee.skill',
-        string='Chứng chỉ gốc từ Hồ sơ Nhân sự',
-        ondelete='set null',
-        index=True,
-    )
-    tp_employee_id = fields.Many2one(
-        'hr.employee',
-        related='tp_employee_skill_id.employee_id',
-        store=True,
-        string='Nhân sự sở hữu chứng chỉ',
-    )
-
-    def action_sync_from_hr_skill(self):
-        for rec in self:
-            sk = rec.tp_employee_skill_id.sudo()
-            if not sk:
-                raise UserError(_('Vui lòng chọn Chứng chỉ gốc từ Hồ sơ Nhân sự trước khi đồng bộ.'))
-            if not sk.tp_valid_from or not sk.tp_valid_to:
-                raise UserError(_('Chứng chỉ nhân sự cần có đầy đủ Ngày cấp và Ngày hết hạn để đưa vào hồ sơ năng lực dự thầu.'))
-            partner = sk.employee_id.work_contact_id or sk.employee_id.user_id.partner_id
-            vals = {
-                'subject_kind': 'person',
-                'credential_kind': f"{sk.skill_id.name} ({sk.tp_scope_of_practice or sk.skill_level_id.name})",
-                'valid_from': sk.tp_valid_from,
-                'valid_to': sk.tp_valid_to,
-                'source_note': f"Đồng bộ từ Hồ sơ HR #{sk.employee_id.id} — Số CC: {sk.tp_certificate_no or 'N/A'} — Cấp bởi: {sk.tp_issuer_org or 'N/A'}",
-            }
-            if partner:
-                vals['subject_id'] = partner.id
-            rec.write(vals)
-        return True

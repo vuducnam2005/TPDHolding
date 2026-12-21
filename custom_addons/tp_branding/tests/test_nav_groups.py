@@ -64,8 +64,9 @@ class TestNavGroups(BaseCase):
         self.assertTrue(calendar['production'])
         self.assertIn('tp_personal_tools.menu_meeting_room_booking', calendar['menu_xmlids'])
         self.assertIn('tp_personal_tools.action_meeting_room_booking', calendar['action_xmlids'])
-        # Withdrawn departments stay withdrawn (no restore through the new navigation).
-        for key in ('kd.workspace', 'personal_tools.discuss'):
+        # Withdrawn features stay withdrawn (no restore through the new navigation); KH-KD removed by KD-PRUNE-001.
+        self.assertNotIn('kd.workspace', rr.FEATURE_BY_KEY)
+        for key in ('contracts.workspace', 'personal_tools.discuss'):
             self.assertFalse(rr.FEATURE_BY_KEY[key]['production'], key)
 
     def test_room_booking_reuses_calendar_events(self):

@@ -58,7 +58,6 @@ def revision_action(revision):
     context = {key: value for key, value in revision.env.context.items()
                if not key.startswith(('default_', 'search_default_'))}
     context['tp_native_version'] = revision.contract_id.aggregate_version
-    context.setdefault('tp_kd_leaf', 'tp_kd_workspace.menu_contracts')
     action.update({
         'name': 'TP Contracts',
         'res_id': revision.id,
@@ -537,7 +536,6 @@ class ContractNativeViews(models.Model):
         self.check_access('read')
         action = self.env['ir.actions.actions']._for_xml_id('tp_contract.action_tp_contract_documents')
         ctx = {k: v for k, v in self.env.context.items() if not k.startswith(('default_', 'search_default_'))}
-        ctx['tp_kd_leaf'] = 'tp_kd_workspace.menu_contracts'
         action.update({
             'name': 'Tài liệu hợp đồng',
             'domain': [('contract_id', '=', self.id)],
@@ -550,7 +548,6 @@ class ContractNativeViews(models.Model):
         self.check_access('read')
         action = self.env['ir.actions.actions']._for_xml_id('tp_contract.action_tp_contract_audits')
         ctx = {k: v for k, v in self.env.context.items() if not k.startswith(('default_', 'search_default_'))}
-        ctx['tp_kd_leaf'] = 'tp_kd_workspace.menu_contracts'
         action.update({
             'name': 'Lịch sử hợp đồng',
             'domain': [('contract_id', '=', self.id)],
@@ -602,7 +599,6 @@ class RevisionNativeViews(models.Model):
         self.check_access('read')
         action = self.env['ir.actions.actions']._for_xml_id('tp_contract.action_tp_contract_line_amounts')
         ctx = {k: v for k, v in self.env.context.items() if not k.startswith(('default_', 'search_default_'))}
-        ctx['tp_kd_leaf'] = 'tp_kd_workspace.menu_contracts'
         action.update({
             'name': 'Số tiền theo dòng',
             'domain': [('revision_id', '=', self.id)],

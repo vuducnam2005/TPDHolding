@@ -128,8 +128,8 @@ class TestAdminDelegation(DelegationCase):
         self.assertNotEqual(token_granted, token_before)
 
         # Legitimate business group added while holding full admin must survive revocation!
-        scoped_staff = self.env.ref('tp_kd_workspace.group_scoped_staff')
-        user.with_user(self.admin).write({'group_ids': [Command.link(scoped_staff.id)]})
+        core_user_grp = self.env.ref('tp_core.group_user')
+        user.with_user(self.admin).write({'group_ids': [Command.link(core_user_grp.id)]})
 
         own_profile = self.env['res.users'].with_user(user).tp_get_my_profile()
         self.assertEqual(own_profile['header']['admin_level'], 'Admin')
@@ -140,7 +140,7 @@ class TestAdminDelegation(DelegationCase):
         self.assertFalse(user.has_group('base.group_system'))
         self.assertFalse(user.has_group('base.group_erp_manager'))
         self.assertFalse(user.has_group('hr.group_hr_manager'))
-        self.assertEqual(set(user.group_ids.ids), before_groups | {scoped_staff.id})
+        self.assertEqual(set(user.group_ids.ids), before_groups | {core_user_grp.id})
 
         token_revoked = user._compute_session_token('synthetic-sid-001')
         self.assertNotEqual(token_revoked, token_granted)

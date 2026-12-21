@@ -26,14 +26,13 @@ class TestReleasePruning(HttpCase):
             'company_id': cls.company.id,
         })
         cls.dept_kd = cls.env['hr.department'].create({
-            'name': 'SYNTH Kế hoạch Kinh doanh',
+            'name': 'SYNTH Kinh doanh',
             'company_id': cls.company.id,
         })
         if 'crm.team' in cls.env:
             cls.env['crm.team'].create({
-                'name': 'SYNTH KD Team',
+                'name': 'SYNTH Sales Team',
                 'company_id': cls.company.id,
-                'kd_department_id': cls.dept_kd.id,
             })
 
         # 5 Role Tiers: Supreme Admin, System Admin, Admin (full_admin), Manager (dept head), Employee
@@ -145,7 +144,6 @@ class TestReleasePruning(HttpCase):
             'tp_enterprise_ops.menu_survey_gear',
             'tp_hr_workspace.menu_department_workspace',
             'tp_digital_office.menu_digital_office_minutes',
-            'tp_kd_workspace.menu_kd',
             'tp_contract.menu_tp_contracts',
             'mail.menu_root_discuss',
             'tp_core.menu_platform',
@@ -239,7 +237,6 @@ class TestReleasePruning(HttpCase):
             'tp_enterprise_governance.action_executive_dashboard',
             'tp_digital_office.action_meeting_minutes',
             'tp_enterprise_ops.action_recruitment_workspace',
-            'tp_kd_workspace.action_overview',
             'tp_contract.action_tp_contracts_list',
             'mail.action_discuss',
             dept_action.id,
@@ -253,11 +250,12 @@ class TestReleasePruning(HttpCase):
             self.assertEqual(result.get('tag'), 'tp_branding.feature_unreleased', identifier)
             self.assertEqual((result.get('params') or {}).get('message'), 'Chức năng này chưa được phát hành.')
 
-        # Direct HTTP controller routes for withdrawn features return 403.
-        for path in ('/tp_reporting/export', '/tp/dossier/download/1', '/tp_kd/report/export'):
+        # Direct HTTP controller routes for withdrawn features return 403; removed KH-KD route returns 404.
+        for path in ('/tp_reporting/export', '/tp/dossier/download/1'):
             resp = self.url_open(path)
             self.assertEqual(resp.status_code, 403, path)
             self.assertIn('Chức năng này chưa được phát hành.', resp.text)
+        self.assertEqual(self.url_open('/tp_kd/report/export').status_code, 404)
 
         # RPC /web/dataset/call_kw for withdrawn models returns UserError("Chức năng này chưa được phát hành.").
         for model, method, args in (
@@ -345,7 +343,7 @@ class TestReleasePruning(HttpCase):
                 self.assertIn('tp_reporting.menu_root', xmlids)
                 self.assertIn('tp_enterprise_governance.menu_governance_root', xmlids)
                 self.assertIn('tp_digital_office.menu_digital_office_minutes', xmlids)
-                self.assertIn('tp_kd_workspace.menu_kd', xmlids)
+                self.assertIn('tp_contract.menu_tp_contracts', xmlids)
                 self.assertIn('mail.menu_root_discuss', xmlids)
 
             # Single-feature rollback override on production restores meeting_minutes without DB restore.

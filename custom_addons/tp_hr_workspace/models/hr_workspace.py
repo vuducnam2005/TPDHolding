@@ -707,7 +707,7 @@ class HrEmployee(models.Model):
             raise UserError(self.env._('Chưa có sổ chứng chỉ tổng hợp. Dùng kỹ năng và hồ sơ cá nhân được giao.'))
         credentials = self.env['tp.credential']
         if not credentials.has_access('read'):
-            raise AccessError(self.env._('Bạn chưa được giao quyền đọc sổ chứng chỉ. Liên kết HR không cấp thêm quyền KH-KD.'))
+            raise AccessError(self.env._('Bạn chưa được giao quyền đọc sổ chứng chỉ. Liên kết HR không tự động cấp thêm quyền nghiệp vụ.'))
         # No name matching: the native work contact is the only verified identity key.
         domain = [('subject_kind', '=', 'person'), ('subject_id', '=', self.work_contact_id.id), ('company_id', '=', self.company_id.id)]
         return {'type': 'ir.actions.act_window', 'name': self.env._('Chứng chỉ cá nhân có quyền xem'),

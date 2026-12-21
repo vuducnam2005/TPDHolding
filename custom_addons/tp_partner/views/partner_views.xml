@@ -187,7 +187,6 @@
                                            options="{'no_create': True}" placeholder="Tỉnh / thành hoạt động"/>
                                     <field name="tp_project_count" string="Số dự án tham gia"/>
                                     <field name="tp_contract_count" string="Số hợp đồng"/>
-                                    <field name="tp_subcontract_count" string="Số hồ sơ khoán" invisible="not tp_is_subcontractor"/>
                                     <field name="tp_evaluation_display" string="Đánh giá" groups="tp_partner.group_partner_editor"
                                            invisible="not tp_is_subcontractor"/>
                                 </group>
@@ -246,17 +245,6 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Dự án tham gia" name="projects" groups="tp_core.group_user">
-                            <field name="tp_participation_ids" readonly="1">
-                                <list no_open="1" create="0" delete="0">
-                                    <field name="project_id" string="Dự án"/>
-                                    <field name="package_id" string="Gói thầu" optional="show"/>
-                                    <field name="role" string="Vai trò"/>
-                                    <field name="reason" string="Căn cứ" optional="show"/>
-                                </list>
-                            </field>
-                            <p class="text-muted small mb-0">Chỉ hiển thị bản ghi dự án thật bạn được phép xem; ghi chú "Dự án tham khảo (từ nguồn)" ở tab Thông tin chung không tự tạo bản ghi dự án.</p>
-                        </page>
                         <page string="Hợp đồng" name="contracts" groups="tp_core.group_user">
                             <group invisible="not tp_can_read_finance">
                                 <field name="tp_contract_value" string="Tổng giá trị (đã xác nhận)"/>
@@ -273,20 +261,6 @@
                                 </list>
                             </field>
                             <p class="text-muted small mb-0">Lấy từ TP Contracts; giá trị chỉ hiện khi bạn có quyền tài chính của dự án.</p>
-                        </page>
-                        <page string="Khoán / thầu phụ" name="subcontracts" groups="tp_core.group_user"
-                              invisible="not tp_is_subcontractor">
-                            <field name="tp_allocation_ids" readonly="1">
-                                <list no_open="1" create="0" delete="0">
-                                    <field name="code" string="Mã hồ sơ"/>
-                                    <field name="name" string="Tên hồ sơ khoán"/>
-                                    <field name="project_id" string="Dự án"/>
-                                    <field name="contract_id" string="Hợp đồng nguồn" optional="show"/>
-                                    <field name="date" string="Ngày hồ sơ"/>
-                                    <field name="state" string="Trạng thái"/>
-                                </list>
-                            </field>
-                            <p class="text-muted small mb-0">Lấy từ hồ sơ giao khoán loại "Thầu phụ" trong KH-KD; chỉ hiện dự án bạn được xem. Giá trị khoán xem ở KH-KD theo quyền tài chính.</p>
                         </page>
                         <page string="Đánh giá" name="evaluations" groups="tp_partner.group_partner_editor"
                               invisible="not tp_is_subcontractor">

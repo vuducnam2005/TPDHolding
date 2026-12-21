@@ -105,7 +105,6 @@ const CANONICAL_MODULE_ORDER = {
  * (UI-HOME-008..010 & UI-APPS-001). Never relies on DOM position (`nth-child`) or Vietnamese text.
  */
 export const SHORTCUT_PALETTE_BY_XMLID = {
-    "tp_kd_workspace.menu_kd": "business",
     "tp_hr_workspace.menu_hr": "hr",
     "tp_equipment.menu_root": "equipment",
     "tp_hr_attendance.menu_root": "attendance",
@@ -200,14 +199,6 @@ export function resolveShortcutPalette(item) {
  */
 export const QUICK_GRID_SLOTS = [
     {
-        slotKey: "business",
-        entryKey: "business",
-        xmlid: "tp_kd_workspace.menu_kd",
-        gridLabel: "Kế hoạch Kinh doanh",
-        gridIcon: "target",
-        palette: "business",
-    },
-    {
         slotKey: "hr",
         entryKey: "hr",
         xmlid: "tp_hr_workspace.menu_hr",
@@ -276,14 +267,6 @@ export const QUICK_GRID_SLOTS = [
 ];
 
 export const ADMIN_PRODUCTION_GRID_SLOTS = [
-    {
-        slotKey: "business",
-        entryKey: "business",
-        xmlid: "tp_kd_workspace.menu_kd",
-        gridLabel: "Kế hoạch Kinh doanh",
-        gridIcon: "target",
-        palette: "business",
-    },
     {
         slotKey: "hr",
         entryKey: "hr",
@@ -413,14 +396,6 @@ export const EMPLOYEE_GRID_SLOTS = [
         palette: "discuss",
     },
     {
-        slotKey: "business",
-        entryKey: "business",
-        xmlid: "tp_kd_workspace.menu_kd",
-        gridLabel: "Kế hoạch Kinh doanh",
-        gridIcon: "target",
-        palette: "business",
-    },
-    {
         slotKey: "dept_workspace",
         xmlid: "tp_hr_workspace.menu_department_workspace",
         gridLabel: "",
@@ -505,14 +480,6 @@ export const APP_LABELS = {
         order: 60,
         icon: "building",
         aliases: "phong ban cua toi khong gian phong ban department workspace",
-    },
-    "tp_kd_workspace.menu_kd": {
-        label: "Kế hoạch Kinh doanh",
-        hint: "Dự án, đấu thầu, hợp đồng và báo cáo KH‑KD",
-        group: "workspace",
-        order: 10,
-        icon: "target",
-        aliases: "khkd kh-kd kh kd ke hoach kinh doanh workspace planning business",
     },
     "tp_hr_workspace.menu_hr": {
         label: "Quản lý nhân sự",
@@ -897,20 +864,6 @@ export function buildTiles(rootTree, debug = "", releaseOverride = undefined) {
  * Department & HR catalog definitions (used for unified entries and admin placeholders).
  */
 export const ADMIN_MODULES = [
-    {
-        key: "business",
-        group: "departments",
-        order: 10,
-        name: "Kế hoạch Kinh doanh",
-        description: "Dự án, đấu thầu, hợp đồng và báo cáo KH-KD",
-        status: "Đang hoạt động",
-        badgeKind: "active",
-        icon: "briefcase",
-        featured: true,
-        xmlid: "tp_kd_workspace.menu_kd",
-        aliases: "khkd kh-kd kh kd ke hoach kinh doanh workspace planning business",
-        copy: "Lối vào không gian KH-KD hiện có: quản lý và quản trị dự án, đấu thầu, hợp đồng, kế hoạch và báo cáo. Khi áp dụng lên hệ thống, mục này tiếp tục mở workspace đang sử dụng.",
-    },
     {
         key: "design",
         group: "departments",

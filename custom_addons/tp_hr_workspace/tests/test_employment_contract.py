@@ -24,9 +24,9 @@ class TestHrEmploymentContract(TransactionCase):
         cls.hr = cls.env['res.users'].create({'name': 'Synthetic EMP014 HR', 'login': 'emp014.test.hr',
             'company_id': cls.company.id, 'company_ids': [Command.set(cls.company.ids)],
             'group_ids': [Command.set([cls.env.ref('hr.group_hr_user').id])]})
-        cls.staff = cls.env['res.users'].create({'name': 'Synthetic EMP014 KD', 'login': 'emp014.test.kd',
+        cls.staff = cls.env['res.users'].create({'name': 'Synthetic EMP014 Staff', 'login': 'emp014.test.staff',
             'company_id': cls.company.id, 'company_ids': [Command.set(cls.company.ids)],
-            'group_ids': [Command.set([cls.env.ref('tp_kd_workspace.group_scoped_staff').id])]})
+            'group_ids': [Command.set([cls.env.ref('base.group_user').id, cls.env.ref('tp_core.group_user').id, cls.env.ref('base.group_allow_export').id])]})
         cls.employee = cls.env['hr.employee'].with_company(cls.company).create({
             'name': '=SYNTHETIC EMP014()', 'company_id': cls.company.id, 'date_version': '2026-01-01'})
 

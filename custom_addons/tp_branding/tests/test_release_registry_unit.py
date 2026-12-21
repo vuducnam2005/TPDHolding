@@ -80,7 +80,7 @@ class TestReleaseRegistryUnit(unittest.TestCase):
             self.assertTrue(rr.is_feature_released(None, 'enterprise_ops.ai_assistant'))
 
             for withdrawn_key in (
-                'kd.workspace',
+                'contracts.workspace',
                 'personal_tools.discuss',
                 'home.placeholder_departments',
                 'hr.department_workspace',
@@ -118,17 +118,14 @@ class TestReleaseRegistryUnit(unittest.TestCase):
                 '/app/tuyen-dung',
                 '/app/nhan-su/doi-soat-luong',
                 '/app/thiet-bi/khao-sat',
-                '/app/crm',
                 '/app/contacts',
                 '/app/invoicing',
                 '/app/expenses',
                 '/app/m-tp.report.document',
                 '/app/m-tp.project.dossier/5',
-                '/app/khkd/tong-quan',
-                '/app/khkd/wbs',
-                '/app/khkd/bao-cao',
-                '/app/ke-hoach-kinh-doanh',
                 '/app/hop-dong',
+                '/app/hop-dong/phien-ban',
+                '/app/du-an/danh-muc-hang-muc',
                 '/app/ca-nhan/trao-doi',
                 '/app/ca-nhan/trao-doi/12',
                 '/app/discuss',
@@ -151,10 +148,15 @@ class TestReleaseRegistryUnit(unittest.TestCase):
                 '/app/ca-nhan/cong-viec',
                 '/app/ca-nhan/cong-viec/tao-moi',
                 '/app/ca-nhan/lich-lam-viec',
+                '/app/crm',
                 '/app/quan-tri/cai-dat',
             )
             for path in allowed_urls:
                 self.assertIsNone(rr.find_unreleased_feature_for_url(None, path), path)
+
+            # KD-PRUNE-001: legacy /app/khkd/* and /app/ke-hoach-kinh-doanh are no longer unreleased features; they fall through to clean 404.
+            for removed_kd_path in ('/app/khkd/tong-quan', '/app/ke-hoach-kinh-doanh'):
+                self.assertIsNone(rr.find_unreleased_feature_for_url(None, removed_kd_path), removed_kd_path)
 
     def test_shared_models_not_globally_blocked_by_rpc_guard(self):
         with patch.dict(os.environ, {'TP_ENV_MODE': 'production'}, clear=False):
@@ -192,7 +194,7 @@ class TestReleaseRegistryUnit(unittest.TestCase):
             )
             self.assertEqual(
                 rr.find_unreleased_feature_for_rpc(None, 'tp.contract', 'search_read')['key'],
-                'kd.workspace',
+                'contracts.workspace',
             )
             self.assertEqual(
                 rr.find_unreleased_feature_for_rpc(None, 'discuss.channel', 'tp_list_share_targets')['key'],

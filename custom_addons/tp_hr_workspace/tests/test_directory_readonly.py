@@ -61,7 +61,7 @@ class TestDirectoryReadonly(TransactionCase):
 
         cls.viewer_a = user('dir001.synthetic.a', 'base.group_user')
         cls.viewer_b = user('dir001.synthetic.b', 'base.group_user')
-        cls.kd_head = user('dir001.synthetic.kdhead', 'tp_kd_workspace.group_scoped_staff')
+        cls.kd_head = user('dir001.synthetic.kdhead', 'base.group_user', 'tp_core.group_user')
         cls.hr = user('dir001.synthetic.hr', 'hr.group_hr_user', 'base.group_allow_export')
 
         cls.emp_a, cls.emp_b, cls.emp_c = cls.env['hr.employee'].with_company(cls.company).create([
@@ -92,13 +92,10 @@ class TestDirectoryReadonly(TransactionCase):
             'name': 'Synthetic Outside Secret', 'company_id': cls.other_company.id,
             'department_id': cls.other_dept.id,
         })
-        # Make kd_head a real KH-KD department head to verify headship never grants HR admin rights.
-        cls.env['crm.team'].create({
-            'name': 'Synthetic KD Team', 'company_id': cls.company.id, 'kd_department_id': cls.dept_y.id,
-        })
+        # Make kd_head a real department head to verify headship never grants HR admin rights.
         cls.env['tp.kd.department.role'].create({
             'user_id': cls.kd_head.id, 'company_id': cls.company.id,
-            'department_id': cls.dept_y.id, 'reason': 'Synthetic KD head test',
+            'department_id': cls.dept_y.id, 'reason': 'Synthetic head test',
         })
 
 

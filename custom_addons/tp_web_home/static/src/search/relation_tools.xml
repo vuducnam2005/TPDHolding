@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-name="tp_kd_workspace.TextBadge">
-        <t t-if="this.enabled" t-call="web.BadgeField"/>
-        <span t-else="" t-out="this.formattedValue"/>
-    </t>
-    <t t-name="tp_kd_workspace.StatusSelection">
-        <KdStatusBadge t-if="this.colored" name="this.props.name" record="this.props.record" readonly="true"/>
-        <t t-else="" t-call="web.SelectionField"/>
-    </t>
-    <t t-name="tp_kd_workspace.RelationField" t-inherit="web.X2ManyField" t-inherit-mode="primary">
+    <t t-name="tp_web_home.RelationField" t-inherit="web.X2ManyField" t-inherit-mode="primary">
         <xpath expr="//div[hasclass('o_x2m_control_panel')]" position="inside">
             <div t-if="this.enabled" class="tp_kd_relation_tools">
                 <strong t-out="this.props.string or this.field.string"/>
@@ -22,7 +14,7 @@
             </div>
         </xpath>
     </t>
-    <t t-name="tp_kd_workspace.RelationDialog">
+    <t t-name="tp_web_home.RelationDialog">
         <Dialog title="this.props.title" size="'xl'" bodyClass="'tp_kd_relation_dialog'">
             <View t-props="this.props.viewProps"/>
             <t t-set-slot="footer"><button type="button" class="btn btn-secondary" t-on-click="this.props.close">Đóng</button></t>

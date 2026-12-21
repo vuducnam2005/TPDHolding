@@ -66,15 +66,14 @@ class HrEmployee(models.Model):
             'roles': self.env['tp.kd.department.role'].sudo().search(scope, order='id'),
             'assignments': self.env['tp.project.assignment'].sudo().search(scope, order='id'),
             'grants': self.env['tp.project.grant'].sudo().search(scope, order='id'),
-            'kd_grants': self.env['tp.kd.grant'].sudo().search(scope, order='id'),
-            'members': self.env['crm.team.member'].sudo().search(scope, order='id'),
+            'members': self.env['crm.team.member'].sudo().search(scope, order='id') if 'crm.team.member' in self.env else self.env['res.users'].browse(),
         }
 
     def _tp_account_plan(self):
         """Account facts and blockers for both choices (keep / lock)."""
         employees = self.sudo().with_context(active_test=False)
         protected = self._tp_protected_user_ids()
-        scoped = self.env.ref('tp_kd_workspace.group_scoped_staff', raise_if_not_found=False)
+        scoped = self.env.ref('tp_core.group_user', raise_if_not_found=False)
         accounts = {}
         for employee in employees:
             user = employee.user_id.sudo().with_context(active_test=False)
@@ -95,7 +94,7 @@ class HrEmployee(models.Model):
             if other_employees:
                 lock_block.append('Tài khoản còn gắn hồ sơ khác: ' + ', '.join(other_employees.mapped('display_name')) + ' — xử lý hồ sơ đó trước.')
             live = [label for key, label in (('roles', 'trưởng phòng/ban'), ('assignments', 'phân công dự án'), ('grants', 'quyền dự án'),
-                                             ('kd_grants', 'quyền KH-KD'), ('members', 'thành viên nhóm kinh doanh')) if sources[key]]
+                                             ('members', 'thành viên nhóm kinh doanh')) if sources[key]]
             if live:
                 keep_block.append('Tài khoản còn ' + ', '.join(live) + ' — chọn "Xóa hồ sơ và khóa tài khoản" hoặc hạ quyền trước.')
             accounts[str(employee.id)] = {
@@ -311,7 +310,7 @@ class HrEmployee(models.Model):
 
     def _tp_apply_account_choice(self, plan, lock_accounts, reason):
         results = {}
-        scoped = self.env.ref('tp_kd_workspace.group_scoped_staff', raise_if_not_found=False)
+        scoped = self.env.ref('tp_core.group_user', raise_if_not_found=False)
         for employee in self.sudo():
             account = plan['accounts'].get(str(employee.id))
             if not account:
@@ -323,8 +322,9 @@ class HrEmployee(models.Model):
             sources = self._tp_account_sources(user, employee.company_id)
             revoked = {key: records.ids for key, records in sources.items() if records}
             sources['roles'].write({'active': False, 'reason': reason})
-            for key in ('assignments', 'grants', 'kd_grants', 'members'):
-                sources[key].write({'active': False})
+            for key in ('assignments', 'grants', 'members'):
+                if sources[key] and sources[key]._name != 'res.users':
+                    sources[key].write({'active': False})
             if scoped and scoped in user.sudo().group_ids:
                 user.sudo().write({'group_ids': [Command.unlink(scoped.id)]})
                 revoked['groups'] = [scoped.id]

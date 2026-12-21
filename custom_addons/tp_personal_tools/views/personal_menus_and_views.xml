@@ -12,12 +12,6 @@
         <field name="group_ids" eval="[(6, 0, [ref('base.group_user')])]"/>
     </record>
 
-    <!-- Preserve DEC-053 admin bypass + KH-KD project task isolation while allowing
-         KH-KD scoped staff to read their own / shared personal tasks (`project_id = False`). -->
-    <record id="tp_kd_workspace.scoped_staff_task" model="ir.access">
-        <field name="domain">['|', '&amp;', ('project_id', '=', False), '|', ('user_ids', 'in', [user.id]), ('message_partner_ids', 'in', [user.partner_id.id]), '&amp;', ('project_id', '!=', False), ('project_id', 'access', 'read')] if (user.has_group('tp_kd_workspace.group_scoped_staff') and not user.has_group('base.group_system')) else []</field>
-    </record>
-
     <!-- 2. LỊCH LÀM VIỆC: Menu, Action & Custom Calendar View Class -->
     <record id="calendar.mail_menu_calendar" model="ir.ui.menu">
         <field name="action" ref="calendar.action_calendar_event"/>

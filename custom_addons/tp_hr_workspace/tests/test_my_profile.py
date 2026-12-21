@@ -40,7 +40,7 @@ class TestHrSelfProfile(HttpCase):
             'password': 'sp.test.staff.pw',
             'company_id': cls.company.id,
             'company_ids': [Command.set(cls.company.ids)],
-            'group_ids': [Command.set([cls.env.ref('tp_kd_workspace.group_scoped_staff').id])],
+            'group_ids': [Command.set([cls.env.ref('base.group_user').id, cls.env.ref('tp_core.group_user').id])],
         })
         cls.other_user = cls.env['res.users'].create({
             'name': 'Other Self Staff',

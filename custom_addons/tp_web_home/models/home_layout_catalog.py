@@ -157,7 +157,7 @@ ALLOWED_BLOCK_SPANS = frozenset(("wide", "narrow", "half", "full"))
 
 # Features explicitly withdrawn from Production (Category D vs Category C unreleased).
 WITHDRAWN_FEATURES = frozenset((
-    "kd.workspace",
+    "contracts.workspace",
     "personal_tools.discuss",
     "odoo.raw_default_apps",
     "platform.legacy_menus",
@@ -480,18 +480,6 @@ CATALOG_ENTRIES = (
     },
     # 4. Known non-released / withdrawn / undeveloped items so the catalog clearly
     # distinguishes A (available) vs C (unreleased) vs D (withdrawn) vs E (undeveloped)
-    {
-        "target_key": "menu:tp_kd_workspace.menu_kd",
-        "entry_type": "app",
-        "category": "Chức năng DEV / Thu hồi",
-        "label": "Kế hoạch Kinh doanh",
-        "description": "Không gian Kế hoạch Kinh doanh, đấu thầu và hợp đồng.",
-        "icon": "target",
-        "palette": "office",
-        "feature": "kd.workspace",
-        "menu_xmlid": "tp_kd_workspace.menu_kd",
-        "aliases": "khkd ke hoach kinh doanh hop dong",
-    },
     {
         "target_key": "menu:mail.menu_root_discuss",
         "entry_type": "app",
@@ -857,7 +845,6 @@ def _is_feature_withdrawn(feature_key, xmlid="", release=None):
         return True
     if xmlid and release and release.get("is_production"):
         if xmlid in (
-            "tp_kd_workspace.menu_kd",
             "tp_contract.menu_tp_contracts",
             "mail.menu_root_discuss",
             "tp_core.menu_platform",

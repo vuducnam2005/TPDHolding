@@ -21,11 +21,11 @@ class TestFullAdminBusinessScope(TransactionCase):
             for name in ('Own', 'Other')
         ])
         cls.user = cls.env['res.users'].with_context(no_reset_password=True).create({
-            'name': 'Synthetic KD Staff To Admin',
+            'name': 'Synthetic Scoped Staff To Admin',
             'login': 'fulladmin.business.synthetic',
             'company_id': cls.company.id,
             'company_ids': [Command.set(cls.company.ids)],
-            'group_ids': [Command.set([cls.env.ref('tp_kd_workspace.group_scoped_staff').id])],
+            'group_ids': [Command.set([cls.env.ref('tp_core.group_user').id])],
         })
         emp_code = pick_free_employee_codes(cls.env, 1)[0]
         cls.employee = cls.env['hr.employee'].create({
@@ -68,13 +68,11 @@ class TestFullAdminBusinessScope(TransactionCase):
 
         self.change('grant')
         # Granted Full Admin sees and writes ALL projects across own and other departments!
-        self.assertFalse(self.env['crm.lead'].with_user(self.user)._kd_scoped())
         after_ids = set(projects.search([('id', 'in', self.projects.ids)]).ids)
         self.assertEqual(after_ids, set(self.projects.ids))
         for proj in self.projects:
             self.assertTrue(proj.with_user(self.user).has_access('write'))
 
         self.change('revoke')
-        self.assertTrue(self.env['crm.lead'].with_user(self.user)._kd_scoped())
         revoked_ids = set(projects.search([('id', 'in', self.projects.ids)]).ids)
         self.assertEqual(revoked_ids, before_ids)

@@ -1,4 +1,4 @@
-"""Reviewed admin adapter for existing live KH-KD responsibilities."""
+"""Reviewed admin adapter for department head responsibilities."""
 import hashlib
 import json
 
@@ -37,10 +37,7 @@ class EmployeeRole(models.Model):
 
     def _tp_role_supported(self):
         self.ensure_one()
-        # Explicit CRM scope configuration; department names and HR jobs never grant access.
-        return bool(self.department_id and self.env['crm.team'].sudo().search_count([
-            ('company_id', '=', self.company_id.id), ('kd_department_id', '=', self.department_id.id), ('active', '=', True),
-        ]))
+        return bool(self.department_id and self.department_id.active)
 
     def _tp_access_snapshot(self):
         self.ensure_one()
@@ -54,7 +51,6 @@ class EmployeeRole(models.Model):
             ('tp.kd.department.role', ['company_id', 'department_id', 'active', 'date_start', 'date_end', 'write_date']),
             ('tp.project.assignment', ['project_id', 'role', 'active', 'write_date']),
             ('tp.project.grant', ['project_id', 'department_id', 'capability', 'active', 'date_end', 'write_date']),
-            ('tp.kd.grant', ['project_id', 'department_id', 'domain', 'capability', 'active', 'date_end', 'write_date']),
         ):
             result[model] = self.env[model].sudo().with_context(active_test=False).search(
                 [('user_id', '=', user.id)], order='id').read(keys)
@@ -65,7 +61,7 @@ class EmployeeRole(models.Model):
         groups = self.env['res.groups'].sudo().browse(snapshot['groups'])
         lines.append('Nhóm trực tiếp: ' + ', '.join(groups.mapped('name')))
         lines.append('Nhóm hiệu lực (gồm kế thừa): ' + ', '.join(self.env['res.groups'].sudo().browse(snapshot['implied_groups']).mapped('name')))
-        for model in ('tp.project.assignment', 'tp.project.grant', 'tp.kd.grant'):
+        for model in ('tp.project.assignment', 'tp.project.grant'):
             for row in snapshot[model]:
                 if row['active']:
                     label = row.get('capability') or row.get('role')
@@ -87,11 +83,14 @@ class EmployeeRole(models.Model):
             employee.tp_role_supported = supported
             head = employee.user_id and self.env['tp.kd.department.role']._is_head(
                 user=employee.user_id, company=employee.company_id, department=employee.department_id)
-            employee.tp_business_role = ('Trưởng phòng / Trưởng ban KH-KD' if head else 'Nhân viên KH-KD') if supported else 'Chưa triển khai bộ vai trò cho phòng ban'
             if not employee.user_id:
                 employee.tp_business_role = 'Chưa cấp vai trò — chưa có tài khoản'
-            elif supported and not head and not employee.user_id.has_group('tp_kd_workspace.group_scoped_staff'):
-                employee.tp_business_role = 'Chưa cấp vai trò nghiệp vụ KH-KD'
+            elif not supported:
+                employee.tp_business_role = 'Chưa khai báo phòng ban'
+            elif head:
+                employee.tp_business_role = 'Trưởng phòng / Trưởng ban'
+            else:
+                employee.tp_business_role = 'Nhân viên'
             employee.tp_role_scope = (f'{employee.company_id.name} / {employee.department_id.name}'
                                       + (' — toàn nghiệp vụ theo quyền trưởng phòng' if head else ' — theo phân công và quyền cấp riêng')) if supported else 'Không cấp quyền quản lý thay thế'
             employee.tp_extra_access = employee._tp_extra_summary(employee._tp_access_snapshot()) if employee.user_id and self.env.user.has_group('base.group_system') else False
@@ -100,7 +99,7 @@ class EmployeeRole(models.Model):
         self._tp_account_admin(existing=True)
         if not self._tp_role_supported():
             raise UserError(self.env._('Phòng ban chưa có bộ vai trò nghiệp vụ được triển khai.'))
-        return {'type': 'ir.actions.act_window', 'name': 'Bổ nhiệm / hạ quyền KH-KD',
+        return {'type': 'ir.actions.act_window', 'name': 'Bổ nhiệm / hạ quyền Trưởng phòng',
                 'res_model': 'tp.hr.role.wizard', 'view_mode': 'form', 'target': 'new',
                 'context': {'default_employee_id': self.id}}
 
@@ -120,14 +119,14 @@ class RoleWizard(models.TransientModel):
     company_id = fields.Many2one(related='employee_id.company_id')
     department_id = fields.Many2one(related='employee_id.department_id', string='Phòng ban')
     current_job_id = fields.Many2one(related='employee_id.job_id', string='Chức vụ hiện tại')
-    change_kind = fields.Selection([('job', 'Đổi chức vụ trong hồ sơ'), ('role', 'Bổ nhiệm / hạ quyền KH-KD')],
+    change_kind = fields.Selection([('job', 'Đổi chức vụ trong hồ sơ'), ('role', 'Bổ nhiệm / hạ quyền Trưởng phòng')],
                                    required=True, default='role', string='Bạn muốn thay đổi gì?')
     role_available = fields.Boolean(compute='_compute_role_available')
     account_exists = fields.Boolean(compute='_compute_role_available')
     scope = fields.Char(related='employee_id.tp_role_scope', string='Phạm vi')
     current_role = fields.Char(related='employee_id.tp_business_role', string='Vai trò hiện tại')
-    new_role = fields.Selection([('head', 'Bổ nhiệm Trưởng phòng / Trưởng ban KH-KD'),
-                                 ('staff', 'Chuyển về Nhân viên KH-KD')], string='Thao tác phân quyền')
+    new_role = fields.Selection([('head', 'Bổ nhiệm Trưởng phòng / Trưởng ban'),
+                                 ('staff', 'Chuyển về Nhân viên')], string='Thao tác phân quyền')
     reason = fields.Text(required=True, string='Lý do')
     update_job = fields.Boolean(string='Đổi cả chức vụ ghi trong hồ sơ')
     job_id = fields.Many2one('hr.job', string='Chức vụ mới')
@@ -208,12 +207,12 @@ class RoleWizard(models.TransientModel):
                               old=employee.job_id.name or 'Chưa khai báo', new=self.job_id.name, reason=self.reason.strip())
             self.with_context(_tp_role_preview=_ROLE_PREVIEW).write({'expected_digest': self._digest(snapshot), 'preview': text})
             return self._action()
-        text = ('THÊM: vai trò trưởng phòng trong phạm vi phòng ban; nhóm nhân viên KH-KD theo phạm vi (không cấp quản trị hệ thống, nhân sự, ký hoặc thanh toán).'
+        text = ('THÊM: vai trò trưởng phòng trong phạm vi phòng ban; nhóm người dùng nội bộ theo phạm vi (không cấp quản trị hệ thống, nhân sự, ký hoặc thanh toán).'
                 if self.new_role == 'head' else
                 'THU HỒI: vai trò trưởng phòng của phòng ban, bao gồm quyền đọc tài chính, quản lý và tệp phát sinh từ vai trò này.')
         text += '\nTHU HỒI NHÓM: không có (quyền trưởng phòng được tính từ vai trò; giữ các nhóm hiện có).'
         if self.new_role == 'staff':
-            text += '\nTHÊM: nhóm nhân viên KH-KD theo phạm vi nếu chưa có; không tự cấp phân công hoặc quyền đọc tài chính.'
+            text += '\nTHÊM: nhóm người dùng nội bộ theo phạm vi nếu chưa có; không tự cấp phân công hoặc quyền đọc tài chính.'
         text += '\nGIỮ: quyền cấp riêng được liệt kê dưới đây; không thay toàn bộ nhóm.\n' + employee._tp_extra_summary(snapshot)
         text += '\nChức vụ trong hồ sơ: ' + (f'{employee.job_id.name or "Chưa khai báo"} → {self.job_id.name}' if self.update_job else 'Giữ nguyên; không tự cấp quyền theo chức vụ.')
         self.with_context(_tp_role_preview=_ROLE_PREVIEW).write({'expected_digest': self._digest(snapshot), 'preview': text})
@@ -228,7 +227,7 @@ class RoleWizard(models.TransientModel):
         # Serialize provisioning against separate grant/group writers while verifying the snapshot.
         if self.change_kind == 'role':
             self.env.cr.execute('LOCK TABLE tp_trach_nhiem_phong_kinh_doanh, tp_phan_cong_du_an, tp_quyen_du_an, '
-                                'tp_quyen_kinh_doanh, res_groups_users_rel, res_groups_implied_rel IN SHARE ROW EXCLUSIVE MODE')
+                                'res_groups_users_rel, res_groups_implied_rel IN SHARE ROW EXCLUSIVE MODE')
         else:
             self.env.cr.execute('SELECT id FROM hr_version WHERE id=%s FOR UPDATE', [employee.current_version_id.id])
         self.env.invalidate_all()
@@ -260,7 +259,7 @@ class RoleWizard(models.TransientModel):
             raise UserError(self.env._('Tài khoản còn vai trò trưởng phòng ngoài phòng ban hoặc công ty này. Cần xử lý riêng trước.'))
         if self.new_role == 'staff':
             conflicts = []
-            allowed = self.env.ref('tp_kd_workspace.group_scoped_staff').all_implied_ids
+            allowed = (self.env.ref('tp_core.group_user') | self.env.ref('base.group_allow_export')).all_implied_ids
             extra_groups = user.group_ids.all_implied_ids - allowed
             privileged = extra_groups.filtered(lambda g: any(
                 access.model_id.model.startswith(('tp.', 'project.', 'crm.', 'hr.'))
@@ -269,19 +268,22 @@ class RoleWizard(models.TransientModel):
                 conflicts.append('nhóm quản lý bổ sung: ' + ', '.join(privileged.mapped('name')))
             for xmlid in ('tp_core.group_manager', 'project.group_project_manager', 'sales_team.group_sale_manager',
                           'hr.group_hr_manager', 'account.group_account_manager'):
-                if user.has_group(xmlid):
-                    conflicts.append(self.env.ref(xmlid).name)
+                group = self.env.ref(xmlid, raise_if_not_found=False)
+                if group and user.has_group(xmlid):
+                    conflicts.append(group.name)
             if any(r['active'] and r['role'] != 'reader' for r in before['tp.project.assignment']):
                 conflicts.append('phân công điều phối dự án')
             today = str(fields.Date.context_today(self))
-            for model in ('tp.project.grant', 'tp.kd.grant'):
-                if any(r['active'] and (not r['date_end'] or str(r['date_end']) >= today)
-                       and r['capability'] != 'financial_read' for r in before[model]):
-                    conflicts.append('quyền quản lý dự án cấp riêng' if model == 'tp.project.grant' else 'quyền nghiệp vụ KH-KD cấp riêng')
+            if any(r['active'] and (not r['date_end'] or str(r['date_end']) >= today)
+                   and r['capability'] != 'financial_read' for r in before['tp.project.grant']):
+                conflicts.append('quyền quản lý dự án cấp riêng')
             if conflicts:
                 raise UserError(self.env._('Chưa thể hạ đầy đủ: còn quyền quản lý cấp riêng (%s). Xử lý nguồn quyền này trước.', ', '.join(conflicts)))
         with self.env.cr.savepoint():
-            user.write({'group_ids': [Command.link(self.env.ref('tp_kd_workspace.group_scoped_staff').id)]})
+            user.write({'group_ids': [
+                Command.link(self.env.ref('tp_core.group_user').id),
+                Command.link(self.env.ref('base.group_allow_export').id),
+            ]})
             if self.new_role == 'head':
                 if not roles:
                     self.env['tp.kd.department.role'].sudo().create({

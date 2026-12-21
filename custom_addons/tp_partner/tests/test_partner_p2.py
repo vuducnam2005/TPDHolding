@@ -113,24 +113,17 @@ class TestPartnerP2(PartnerCommon):
         with self.assertRaises(AccessError), self.cr.savepoint():
             sub.with_user(self.viewer).read(["tp_evaluation_score"])
 
-    def test_subcontract_tab_reads_kd_allocations(self):
+    def test_subcontractor_role_and_contract_counts(self):
         sub = self._partner("PT Khoán sub", roles=("subcontractor",))
         self.assertTrue(sub.tp_is_subcontractor)
         self.assertFalse(self._partner("PT Plain customer").tp_is_subcontractor)
-        self.project_a.tp_department_id = self.env["hr.department"].create(
-            {"name": "PT KD (synthetic)", "company_id": self.company.id})
-        allocation = self.env["tp.allocation"].create({
-            "code": "PT-GK-01", "name": "Khoán thầu phụ khảo sát", "project_id": self.project_a.id,
-            "contract_id": self.contract_a.id, "allocation_kind": "subcontract", "partner_id": sub.id,
-            "scope": "Khảo sát địa hình", "owner_id": self.editor.id, "reviewer_id": self.leader.id,
-        })
+        self.contract_a.partner_id = sub
         sub.invalidate_recordset()
-        self.assertEqual(sub.tp_allocation_ids, allocation)
-        self.assertEqual(sub.tp_subcontract_count, 1)
+        self.assertEqual(sub.tp_contract_count, 1)
         self.assertEqual(sub.tp_project_count, 1)
-        # Read with the user's rights: someone outside project_a sees no subcontract.
-        self.assertEqual(sub.with_user(self.outsider).tp_subcontract_count, 0)
-        self.assertEqual(sub.with_user(self.reader).tp_subcontract_count, 1)
+        # Read with the user's rights: someone outside project_a sees no contract.
+        self.assertEqual(sub.with_user(self.outsider).tp_contract_count, 0)
+        self.assertEqual(sub.with_user(self.reader).tp_contract_count, 1)
 
     def test_follow_up_and_config_menus(self):
         root = self.env.ref("crm.crm_menu_root")

@@ -24,7 +24,7 @@
                     <field name="target_role_supported" invisible="1"/>
                     <field name="target_department_id" domain="[('company_id', '=', company_id), ('active', '=', True)]" options="{'no_create': True, 'no_open': True}" required="change_kind == 'transfer'"/>
                     <field name="target_role" required="change_kind == 'transfer'"/>
-                    <p colspan="2" invisible="target_role_supported">Phòng chưa triển khai nghiệp vụ: workspace sẽ hiện Đang phát triển; không cấp bộ quyền KH-KD.</p>
+                    <p colspan="2" invisible="target_role_supported">Phòng ban chưa kích hoạt: workspace sẽ hiện Đang phát triển; không cấp bộ quyền trưởng phòng.</p>
                     <field name="update_job"/>
                     <field name="keep_cross_department"/>
                     <field name="acknowledge_handover"/>

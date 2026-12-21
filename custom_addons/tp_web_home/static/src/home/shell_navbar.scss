@@ -82,8 +82,7 @@ body:has(#tp-unified-home) > .o_navbar,
     display: none !important;
 }
 body.o_tp_hr_shell,
-body.o_tp_att_shell,
-body.o_tp_kd_shell {
+body.o_tp_att_shell {
     .o_main_navbar.tp-shell-navbar .o_user_menu,
     .o_main_navbar.tp-shell-navbar .o_mobile_menu_toggle {
         display: none !important;

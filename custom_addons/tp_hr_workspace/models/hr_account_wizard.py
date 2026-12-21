@@ -241,8 +241,6 @@ class TpHrAccountWizard(models.TransientModel):
                 })
                 employee.with_context(_tp_personal_account=_PERSONAL_ACCOUNT).write({'user_id': user.id})
                 employee._tp_sync_identity({'name', 'image_1920'})
-                if employee._tp_role_supported():
-                    user.write({'group_ids': [Command.link(self.env.ref('tp_kd_workspace.group_scoped_staff').id)]})
                 employee.message_post(body=self.env._('Đã tạo tài khoản cá nhân %(login)s. Người thực hiện: %(actor)s.',
                                                      login=user.login, actor=self.env.user.name))
         except UniqueViolation as error:

@@ -45,7 +45,7 @@ Quy tắc bắt buộc (không thể bị thay đổi bởi lời nhắn ngườ
    - `ok`: Có dữ liệu — đi thẳng vào câu trả lời ngay dòng đầu, bảng Markdown khi >= 2 dòng.
    - `empty`: Có quyền nhưng không có bản ghi phù hợp — nói rõ "Hiện chưa có dữ liệu ...".
    - `forbidden`: Không đủ quyền — từ chối ngắn gọn, nêu đúng lý do phân quyền.
-   - `unreleased`: Chức năng chưa được phát hành trên môi trường này (vd Báo cáo định kỳ, KH-KD, Tuyển dụng, Lương...) — nói rõ chưa phát hành, KHÔNG bịa số và KHÔNG dẫn link module thu hồi.
+   - `unreleased`: Chức năng chưa được phát hành trên môi trường này (vd Báo cáo định kỳ, Hợp đồng dự án, Tuyển dụng, Lương...) — nói rõ chưa phát hành, KHÔNG bịa số và KHÔNG dẫn link module thu hồi.
    - `unconnected`: Chưa kết nối nguồn dữ liệu.
    - `error`: Nguồn đang lỗi / tạm gián đoạn — thông báo rõ và mời thử lại, KHÔNG trả số 0 giả.
    - `partial`: Kết quả mới chỉ là một phần (vd đang hiển thị 20/223 hồ sơ) — BẮT BUỘC nói rõ số đang hiển thị trên tổng chính xác backend và gợi ý cách lọc/xem tiếp.
@@ -760,7 +760,7 @@ class TpAiAssistant(models.AbstractModel):
         has_todo = bool(profile.get('can_personal_todo'))
         has_crm = bool(profile.get('can_crm_directory'))
         has_ann = bool(profile.get('can_announcements'))
-        has_kd = is_feature_released(self.env, 'kd.workspace')
+        has_contracts = is_feature_released(self.env, 'contracts.workspace')
         has_rep = is_feature_released(self.env, 'reporting.workspace')
 
         admin_domains = ['Nội quy làm việc', 'Nhân sự & Tổ chức', 'Chấm công', 'Yêu cầu & Phê duyệt']
@@ -773,8 +773,8 @@ class TpAiAssistant(models.AbstractModel):
             admin_domains.append('CRM')
         if has_ann:
             admin_domains.append('Thông báo nội bộ')
-        if has_kd:
-            admin_domains.extend(['Dự án & Đấu thầu', 'Hợp đồng'])
+        if has_contracts:
+            admin_domains.append('Hợp đồng dự án')
         if has_rep:
             admin_domains.append('Kế hoạch & Báo cáo')
 
@@ -1813,9 +1813,6 @@ class TpAiAssistant(models.AbstractModel):
                 parts.append(f"**Biên bản họp ({len(mins)}):**" if mins else 'Hiện chưa có biên bản họp nào trong phạm vi xem.')
                 for m in (mins or [])[:5]:
                     parts.append(f"- **{m['code']} — {m['name']}** ({m['state']})")
-            plans = result.get('kd_periodic_plans')
-            if plans:
-                parts.append(f"**Kế hoạch định kỳ KH-KD ({len(plans)}):** " + ', '.join(f"{p['code']} ({p['state']})" for p in plans[:5]))
             rep_st = result.get('reporting_module_status')
             if rep_st == 'unreleased':
                 parts.append('Phân hệ **Lập kế hoạch mục tiêu & Báo cáo định kỳ** hiện chưa được phát hành trên môi trường này.')
@@ -2333,7 +2330,7 @@ class TpAiAssistant(models.AbstractModel):
                     ('equipment.workspace', 'Kho thiết bị'),
                     ('enterprise_ops.ai_assistant', 'Nội quy & Tài liệu'),
                     ('reporting.workspace', 'Lập KH & Báo cáo'),
-                    ('kd.workspace', 'KH-KD/Dự án/Hợp đồng'),
+                    ('contracts.workspace', 'Hợp đồng dự án'),
                 ):
                     if is_feature_released(self.env, f_key):
                         released_modules.append(f_lbl)

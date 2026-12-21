@@ -21,7 +21,7 @@ from odoo.addons.tp_branding.env_info import (
 
 _logger = logging.getLogger(__name__)
 
-RELEASE_CATALOG_VERSION = '2026.12.07-personal-tools-rel-prune-002'
+RELEASE_CATALOG_VERSION = '2026.12.21-kd-prune-001'
 UNRELEASED_ACTION_TAG = 'tp_branding.feature_unreleased'
 UNRELEASED_MESSAGE = 'Chức năng này chưa được phát hành.'
 
@@ -227,63 +227,20 @@ RELEASE_FEATURES = (
     # WITHDRAWN FROM PRODUCTION (production=False, dev_review=True)
     # ------------------------------------------------------------------
     _feature(
-        'kd.workspace',
-        label='Kế hoạch Kinh doanh, Hợp đồng & Nghiệm thu',
-        addon='tp_kd_workspace,tp_project,tp_contract,tp_core',
+        'contracts.workspace',
+        label='Hợp đồng dự án & Danh mục hạng mục',
+        addon='tp_contract,tp_project,tp_core',
         production=False,
         release_version='dev-only',
-        basis='REL-PRUNE-002: thu hồi không gian Kế hoạch Kinh doanh khỏi Production (giữ dữ liệu dự án & phân công công việc trong Việc cá nhân)',
+        basis='KD-PRUNE-001: gỡ hoàn toàn phân hệ KH-KD (tp_kd_workspace); giữ module nền Hợp đồng & Danh mục hạng mục ở trạng thái chưa phát hành Production',
         menu_xmlids=(
-            'tp_kd_workspace.menu_kd',
             'tp_contract.menu_tp_contracts',
         ),
         action_xmlids=('tp_core.action_work_items',),
-        action_xmlid_prefixes=('tp_kd_workspace.', 'tp_contract.'),
-        url_exact=('/app/ke-hoach-kinh-doanh',),
-        url_prefixes=('/app/khkd', '/app/hop-dong', '/app/danh-muc-hang-muc'),
-        url_slug_prefixes=('/app/khkd-',),
+        action_xmlid_prefixes=('tp_contract.',),
+        url_prefixes=('/app/hop-dong', '/app/danh-muc-hang-muc', '/app/du-an/danh-muc-hang-muc'),
+        url_slug_prefixes=('/app/hop-dong-',),
         dedicated_models=(
-            'tp.kd.overview',
-            'tp.kd.grant',
-            'tp.kd.document',
-            'tp.kd.head.event',
-            'tp.kd.head.command',
-            'tp.kd.opportunity.money',
-            'tp.kd.report.center',
-            'tp.kd.review.document',
-            'tp.kd.transition',
-            'tp.project.perspective',
-            'tp.project.participation',
-            'tp.project.update',
-            'tp.project.command',
-            'tp.task.command',
-            'tp.task.update',
-            'tp.bid.package',
-            'tp.bid.package.amount',
-            'tp.allocation',
-            'tp.allocation.amount',
-            'tp.allocation.event',
-            'tp.allocation.event.amount',
-            'tp.production',
-            'tp.production.amount',
-            'tp.production.event',
-            'tp.production.event.amount',
-            'tp.acceptance',
-            'tp.acceptance.amount',
-            'tp.acceptance.event',
-            'tp.acceptance.event.amount',
-            'tp.payment.request',
-            'tp.payment.request.amount',
-            'tp.payment.request.event',
-            'tp.payment.request.event.amount',
-            'tp.periodic.plan',
-            'tp.periodic.plan.amount',
-            'tp.periodic.plan.event',
-            'tp.periodic.plan.event.amount',
-            'tp.obligation',
-            'tp.obligation.event',
-            'tp.credential',
-            'tp.credential.event',
             'tp.contract',
             'tp.contract.revision',
             'tp.contract.document',
@@ -308,7 +265,6 @@ RELEASE_FEATURES = (
             'tp.approval.reference.amount',
             'tp.work.item',
         ),
-        controller_prefixes=('/tp_kd/',),
     ),
     _feature(
         'personal_tools.discuss',

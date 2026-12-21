@@ -3,8 +3,8 @@
 No parallel partner model: the directory is the set of top-level, external partners that
 carry a ``tp_partner_code`` (assigned once, when a partner is registered from the app or
 gets a role). Internal users, employees and company partners can never be registered.
-Project, contract and subcontract figures are computed from tp.project.participation,
-tp.contract and tp.allocation with the current user's rights; nothing is typed by hand.
+Project and contract figures are computed from project.project and tp.contract
+with the current user's rights; nothing is typed by hand.
 """
 from collections import defaultdict
 from decimal import Decimal
@@ -16,10 +16,8 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 
 from .partner_role import (
-    ROLE_CONSORTIUM,
     ROLE_CUSTOMER,
     ROLE_GENERAL_CONTRACTOR,
-    ROLE_INVESTOR,
     ROLE_SUBCONTRACTOR,
 )
 
@@ -46,14 +44,6 @@ DIRECTORY_CONTEXT = "tp_partner_directory"
 CONTRACT_ROLE = {
     "owner": ROLE_CUSTOMER,
     "general_contractor": ROLE_GENERAL_CONTRACTOR,
-    "subcontractor": ROLE_SUBCONTRACTOR,
-}
-PARTICIPATION_ROLE = {
-    "investor": ROLE_INVESTOR,
-    "inviter": ROLE_CUSTOMER,
-    "counterparty": ROLE_GENERAL_CONTRACTOR,
-    "consortium_lead": ROLE_CONSORTIUM,
-    "consortium_member": ROLE_CONSORTIUM,
     "subcontractor": ROLE_SUBCONTRACTOR,
 }
 
@@ -133,25 +123,18 @@ class ResPartner(models.Model):
     tp_in_directory = fields.Boolean("Trong danh bạ", compute="_compute_tp_in_directory", store=True, index=True)
 
     # 360° — computed from real records with the current user's rights.
-    tp_participation_ids = fields.One2many(
-        "tp.project.participation", "partner_id", string="Dự án tham gia", groups="tp_core.group_user",
-    )
     tp_contract_ids = fields.One2many(
         "tp.contract", "partner_id", string="Hợp đồng", groups="tp_core.group_user",
     )
     tp_document_ids = fields.One2many(
         "tp.partner.document", "partner_id", string="Tài liệu năng lực", groups="tp_partner.group_partner_editor",
     )
-    # P2 — specialty, region, subcontracts, evaluations.
+    # P2 — specialty, region, evaluations.
     tp_specialty_ids = fields.Many2many(
         "tp.partner.specialty", "tp_lk_doi_tac_linh_vuc", "partner_id", "specialty_id", string="Lĩnh vực",
     )
     tp_region_state_ids = fields.Many2many(
         "res.country.state", "tp_lk_doi_tac_tinh_thanh", "partner_id", "state_id", string="Khu vực hoạt động",
-    )
-    tp_allocation_ids = fields.One2many(
-        "tp.allocation", "partner_id", string="Khoán / thầu phụ", groups="tp_core.group_user",
-        domain=[("allocation_kind", "=", "subcontract")],
     )
     tp_is_subcontractor = fields.Boolean(compute="_compute_tp_is_subcontractor")
     tp_evaluation_ids = fields.One2many(
@@ -175,7 +158,6 @@ class ResPartner(models.Model):
         "Cần đối chiếu nguồn", compute="_compute_tp_has_pending_reconcile",
         search="_search_tp_has_pending_reconcile", groups="tp_partner.group_partner_manager",
     )
-    tp_subcontract_count = fields.Integer("Số hồ sơ khoán", compute="_compute_tp_relations", compute_sudo=False)
     tp_project_count = fields.Integer("Số dự án", compute="_compute_tp_relations", compute_sudo=False)
     tp_contract_count = fields.Integer("Số hợp đồng", compute="_compute_tp_relations", compute_sudo=False)
     tp_can_read_finance = fields.Boolean(compute="_compute_tp_finance", compute_sudo=False)
@@ -409,16 +391,6 @@ class ResPartner(models.Model):
             if vals["tp_cooperation_state"] == "blacklisted" or leaving:
                 raise AccessError(self.env._("Chỉ lãnh đạo hoặc quản trị được đưa vào hoặc gỡ khỏi danh sách đen."))
 
-    def _kd_head_contact_guard(self, values=None):
-        # Q1: KH-KD (incl. a department HEAD) edits directory partners in this app; the HEAD guard of
-        # tp_kd_workspace still applies to every other partner (own profile, users, employees).
-        if self._tp_is_editor() and (
-            (not self and self.env.context.get(DIRECTORY_CONTEXT))
-            or (self and all(p._tp_directory_scope() for p in self))
-        ):
-            return
-        return super()._kd_head_contact_guard(values)
-
     # ------------------------------------------------------------------ CRUD
     @api.model
     def default_get(self, fields_list):
@@ -456,11 +428,10 @@ class ResPartner(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_tp_keep_history(self):
-        """Partners with contracts, project roles or subcontracts are archived, never deleted."""
+        """Partners with contracts or managed projects are archived, never deleted."""
         partners = self.sudo().with_context(active_test=False)
         used = set()
-        for model, field in (("tp.contract", "partner_id"), ("tp.project.participation", "partner_id"),
-                             ("tp.allocation", "partner_id")):
+        for model, field in (("tp.contract", "partner_id"), ("project.project", "partner_id")):
             if model in self.env:
                 rows = self.env[model].sudo().with_context(active_test=False).search_read(
                     [(field, "in", partners.ids)], [field])
@@ -468,7 +439,7 @@ class ResPartner(models.Model):
         if used:
             name = self.browse(sorted(used)[0]).sudo().display_name
             raise UserError(self.env._(
-                "%(name)s đã có hợp đồng, dự án hoặc khoán thầu phụ: chỉ được lưu trữ, không xóa.", name=name))
+                "%(name)s đã có hợp đồng hoặc dự án liên kết: chỉ được lưu trữ, không xóa.", name=name))
 
     # ------------------------------------------------------------------ 360 figures
     @api.model
@@ -485,21 +456,15 @@ class ResPartner(models.Model):
         ids = [pid for pid in self.ids if pid]
         projects = defaultdict(set)
         contracts = defaultdict(set)
-        subcontracts = defaultdict(set)
         if ids:
-            for rel in self._tp_safe_search("tp.project.participation", [("partner_id", "in", ids)]):
-                projects[rel.partner_id.id].add(rel.project_id.id)
+            for proj in self._tp_safe_search("project.project", [("partner_id", "in", ids)]):
+                projects[proj.partner_id.id].add(proj.id)
             for contract in self._tp_safe_search("tp.contract", [("partner_id", "in", ids)]):
                 projects[contract.partner_id.id].add(contract.project_id.id)
                 contracts[contract.partner_id.id].add(contract.id)
-            for allocation in self._tp_safe_search(
-                    "tp.allocation", [("partner_id", "in", ids), ("allocation_kind", "=", "subcontract")]):
-                projects[allocation.partner_id.id].add(allocation.project_id.id)
-                subcontracts[allocation.partner_id.id].add(allocation.id)
         for partner in self:
             partner.tp_project_count = len(projects.get(partner.id, ()))
             partner.tp_contract_count = len(contracts.get(partner.id, ()))
-            partner.tp_subcontract_count = len(subcontracts.get(partner.id, ()))
 
     @api.model
     def _tp_user_can_read_finance(self):
@@ -594,13 +559,6 @@ class ResPartner(models.Model):
             for contract in env["tp.contract"].sudo().with_context(active_test=False).search([("partner_id", "!=", False)]):
                 add(contract.partner_id, CONTRACT_ROLE.get(contract.contract_type))
                 with_contract.add(contract.partner_id.commercial_partner_id.id)
-        if "tp.project.participation" in env:
-            for rel in env["tp.project.participation"].sudo().with_context(active_test=False).search([]):
-                add(rel.partner_id, PARTICIPATION_ROLE.get(rel.role))
-        if "tp.allocation" in env:
-            for allocation in env["tp.allocation"].sudo().with_context(active_test=False).search(
-                    [("allocation_kind", "=", "subcontract"), ("partner_id", "!=", False)]):
-                add(allocation.partner_id, ROLE_SUBCONTRACTOR)
         internal = self._tp_internal_partner_ids()
         registered = self.browse()
         for partner in self.sudo().with_context(active_test=False).browse(list(wanted)):

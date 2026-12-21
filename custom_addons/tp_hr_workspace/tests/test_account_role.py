@@ -91,8 +91,6 @@ class TestPersonalAccountRole(TestHrWorkspace):
             self.wizard(actor=self.hr, expected_user_id=user.id).action_set_password('Forbidden-New-Password', 'Forbidden-New-Password')
 
     def role_fixture(self):
-        self.env['crm.team'].create({'name': 'Synthetic Scope Team', 'company_id': self.company.id,
-                                     'kd_department_id': self.department.id})
         self.employees[0].user_id = self.staff
         return self.employees[0].with_user(self.admin).with_context(allowed_company_ids=[self.company.id])
 
@@ -190,7 +188,7 @@ class TestPersonalAccountRole(TestHrWorkspace):
 
     def test_single_head_index_covers_direct_provisioning_reactivation_and_scope(self):
         self.role_fixture()
-        (self.staff | self.hr).write({'group_ids': [Command.link(self.env.ref('tp_kd_workspace.group_scoped_staff').id)]})
+        (self.staff | self.hr).write({'group_ids': [Command.link(self.env.ref('tp_core.group_user').id)]})
         Role = self.env['tp.kd.department.role'].sudo()
         values = {'company_id': self.company.id, 'department_id': self.department.id, 'reason': 'Synthetic single head'}
         incumbent = Role.create({**values, 'user_id': self.staff.id})
@@ -217,7 +215,7 @@ class TestPersonalAccountRole(TestHrWorkspace):
             'name': 'Synthetic Role Project', 'company_id': self.company.id,
             'tp_managed': True, 'tp_department_id': self.department.id, 'tp_code': 'HR-ACCOUNT-ROLE-TEST',
         })
-        other = project.copy({'name': 'Synthetic Outside', 'tp_code': 'HR-ACCOUNT-ROLE-OUT', 'tp_department_id': self.other_department.id})
+        other = project.copy({'name': 'Synthetic Outside', 'tp_managed': True, 'tp_code': 'HR-ACCOUNT-ROLE-OUT', 'tp_department_id': self.other_department.id})
         actor_project = project.with_user(self.staff)
         attachment = self.env['ir.attachment'].create({'name': 'Synthetic role file', 'raw': b'SYNTHETIC',
                                                       'res_model': 'project.project', 'res_id': project.id})

@@ -1232,8 +1232,7 @@ class PartnerImportBatch(models.Model):
         """Return True if partner is referenced by contracts, projects, subcontracts, CRM, docs or evaluations."""
         checks = (
             ("tp.contract", "partner_id"),
-            ("tp.project.participation", "partner_id"),
-            ("tp.allocation", "partner_id"),
+            ("project.project", "partner_id"),
             ("crm.lead", "partner_id"),
             ("tp.partner.document", "partner_id"),
             ("tp.partner.evaluation", "partner_id"),

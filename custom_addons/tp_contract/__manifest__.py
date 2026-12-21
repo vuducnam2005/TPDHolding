@@ -1,7 +1,7 @@
 {
     'name': 'TP Contracts',
     'author': 'Tan Phat JSC',
-    'version': '20.0.1.3.2',
+    'version': '20.0.1.3.3',
     'license': 'LGPL-3',
     'depends': ['tp_core', 'tp_project'],
     'data': [

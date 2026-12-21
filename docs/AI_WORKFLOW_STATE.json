@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-19T07:05:29.994911+00:00",
-  "last_change_id": "CHG-20261219-002",
-  "code_digest": "6f6fa5f1342e47f24d8cf2cac1d8e2c04afa0ceba13c071d5709144c6ab720ad",
-  "code_file_count": 1115,
+  "updated_at": "2026-12-21T07:28:31.999788+00:00",
+  "last_change_id": "CHG-20261221-001",
+  "code_digest": "aa49d6f9501038e9786a5da1e7a9c3ea1be56b30cb47c63225ccde19c3e5d454",
+  "code_file_count": 1023,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "648feffd58d2b395fc4091609909623bd57564d32f01c0204a1484192aa36100",
-    "docs/CHANGELOG.md": "1bb34b77d87ee83230adb9330c82ea12bc155df955c12e35227681218f3bfd7d",
+    "docs/PROJECT_STATUS.md": "8450a9da25b6fe19b15029ba3fdfae2d4791be36649226ab69dc4e3e6e48cded",
+    "docs/CHANGELOG.md": "6cb7bc8d25424fa3140d143d084c3a21e0e82291ce4d08fc684bab37d07cd4a4",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "405fa341eb32b5cfa3d590f5ba8c68dc181026c7cfc2a851dbfd37fb27bc9bf2",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
     "docs/ROADMAP.md": "a708ded86ac5277210fb0c8a4c56c8b90c05d18bdb72c50481c99a7feff9b218",
-    "docs/DECISIONS.md": "02993418193bc90e3a58f494b49482d6446112a2b5860a75c4a51d6ad7f3e55d",
+    "docs/DECISIONS.md": "a38069c9840b7adb9437754fbf509de2fe4a3d1ef226032e5decc5b7dd70606a",
     "docs/HANDOFF_TEMPLATE.md": "c7f2182efec0f0f66ac133dc7926f619b5935db5ba65d477b88830a3b2346471",
     "docs/architecture/TP_BUSINESS_WORKFLOW.md": "4988a5387362411a5b4c667082b9875709a353dc2eb5fd4b7df0a0ffedb328f8",
     "docs/architecture/TP_DATABASE_DESIGN.md": "fb04c77e96754685e4575997b0625b17557d6ef4f4eb6cd7fc7731ac88fc0474",
     "docs/architecture/TP_PLATFORM_SOURCE_STRUCTURE.md": "1bd18e3e95e1fd2080e7ae81924f09e3c76258ee9422e4ebcde5518ee4e29bcf",
-    "docs/architecture/TP_PRODUCT_NAMING.md": "fee6aa742efdf781e2aa78ae3110630aac25b36e179b650dbe330e0577636e5c"
+    "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "DEV 789942a4 & Production rel-20261219-001 verified live: 4 images 200, JS 651cd0a has20261219a=True, CSS ec8213a hasNewBlueShadow=True, PROD_ODOO_ERR_COUNT=0"
+    "py_compile 487/487, ET.parse 214/214, node --check 6/6, ruff E9/F 0 errors, git diff --check 0, migration rehearsal x2 on tp_tanphat_test rc=0 (-41 tables, 0 orphan metadata), Odoo regression suites across 16 addons PASS"
   ]
 }

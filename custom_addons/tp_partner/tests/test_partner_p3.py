@@ -106,7 +106,7 @@ class TestPartnerP3(PartnerCommon):
         self.assertEqual(editor["tables"]["unresolved"], {"access": False})
 
     def test_contract_value_only_with_financial_grant(self):
-        self._participation(self.project_a, self.client, "investor")
+        self.project_a.sudo().write({"partner_id": self.client.id})
         # reader: reads project A, no financial grant; finance_a: financial.read on project A.
         for user, finance in ((self.finance_a, True), (self.reader, False)):
             top = self.dash(user)["tables"]["top"]

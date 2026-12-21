@@ -29,7 +29,7 @@ class TestPersonalToolsSuite(TransactionCase):
         super().setUpClass()
         Users = cls.env["res.users"].with_context(no_reset_password=True)
         group_user = cls.env.ref("base.group_user")
-        group_scoped_kd = cls.env.ref("tp_kd_workspace.group_scoped_staff")
+        group_core_user = cls.env.ref("tp_core.group_user")
         group_full_admin = cls.env.ref("tp_admin_delegation.group_full_admin")
 
         cls.dept_tech = cls.env["hr.department"].create({"name": "Phòng Kỹ thuật Cầu đường"})
@@ -41,7 +41,7 @@ class TestPersonalToolsSuite(TransactionCase):
                 "login": "pt.user.a@tanphat.test",
                 "email": "pt.user.a@tanphat.test",
                 "tz": "Asia/Ho_Chi_Minh",
-                "group_ids": [Command.set([group_user.id, group_scoped_kd.id])],
+                "group_ids": [Command.set([group_user.id, group_core_user.id])],
             },
         )
         cls.user_b = Users.create(

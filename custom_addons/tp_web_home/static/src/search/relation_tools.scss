@@ -1,0 +1,126 @@
+// Shared sub-table relation filter toolbar & DEC-044 compatible list filter bar styling.
+.o_list_view:has(.tp_kd_filter_bar) {
+    .tp_kd_filter_bar {
+        width: 100%;
+        display: grid;
+        gap: 8px;
+        padding: 10px;
+        background: #f4f7fb;
+        border: 1px solid #d8e3ef;
+        border-radius: 6px;
+    }
+
+    @media (max-width: 767px) {
+        .tp_kd_filter_bar {
+            padding: 8px;
+        }
+    }
+}
+
+.o_field_x2many:has(.tp_kd_relation_tools) .o_list_renderer {
+    margin-top: 0 !important;
+}
+
+.o_field_x2many .o_x2m_control_panel:has(.tp_kd_relation_tools) {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+    margin-bottom: 10px !important;
+    position: static;
+    height: auto;
+}
+
+.tp_kd_relation_tools {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 9px 12px;
+    background: #f1f6fc;
+    border: 1px solid #d6e2f0;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #334155;
+    box-sizing: border-box;
+
+    strong {
+        margin-right: auto;
+        font-size: 14px;
+        font-weight: 650;
+        color: #172b4d;
+        white-space: nowrap;
+    }
+
+    .tp_kd_relation_filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 34px;
+        padding: 4px 12px;
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        white-space: nowrap;
+        flex-wrap: nowrap;
+    }
+
+    select {
+        width: auto !important;
+        min-width: 72px;
+        flex: 0 0 auto;
+        min-height: 34px;
+        padding: 4px 28px 4px 10px;
+        border: 1px solid var(--tp-input-border, #cbd5e1);
+        border-radius: 6px;
+        background-color: var(--tp-input-bg, #ffffff);
+        color: var(--tp-input-text, #172b4d);
+        font-weight: 600;
+    }
+
+    .text-muted,
+    .tp_kd_save_hint {
+        white-space: nowrap;
+    }
+
+    .tp_kd_save_hint {
+        color: #92400e;
+    }
+
+    :focus-visible {
+        outline: 2px solid #1d4ed8;
+        outline-offset: 2px;
+    }
+
+    @media (max-width: 767px) {
+        align-items: flex-start;
+
+        strong {
+            flex: 1 1 100%;
+        }
+    }
+}
+
+.tp_kd_relation_dialog {
+    min-height: 350px;
+    padding: 0;
+    overflow: auto;
+
+    .o_list_view {
+        min-width: 0;
+    }
+
+    .o_content {
+        max-height: 55vh;
+        overflow: auto;
+    }
+}

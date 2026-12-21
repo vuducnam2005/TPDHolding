@@ -213,9 +213,8 @@ class TestEmployeeDeleteHttp(HttpCase):
         self.assertFalse(self.audits(self.first | self.second))
 
     def test_account_kept_by_default_or_locked_on_request(self):
-        kd = self.env['hr.department'].create({'name': 'Synthetic HR010 KD', 'company_id': self.company.id})
-        self.env['crm.team'].create({'name': 'Synthetic HR010 Team', 'company_id': self.company.id, 'kd_department_id': kd.id})
-        scoped = self.env.ref('tp_kd_workspace.group_scoped_staff')
+        kd = self.env['hr.department'].create({'name': 'Synthetic HR010 Dept', 'company_id': self.company.id})
+        scoped = self.env.ref('tp_core.group_user')
         user = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'Synthetic HR010 Account', 'login': 'hr010.synthetic.account', 'password': 'Synthetic-Account-HR010-Only',
             'company_id': self.company.id, 'company_ids': [Command.set([self.company.id])],

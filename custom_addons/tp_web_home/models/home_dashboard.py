@@ -5,7 +5,7 @@ Design guarantees (UI-HOME-006 & UI-HOME-007):
 1. Zero circular dependencies: `tp_web_home` continues to depend only on `web` and
    `tp_web_login`. Installed business modules (`tp_admin_delegation`, `tp_hr_workspace`,
    `tp_hr_attendance`, `tp_request`, `tp_personal_tools`, `tp_equipment`,
-   `tp_kd_workspace`, `tp_digital_office`, `tp_enterprise_governance`) are discovered
+   `tp_digital_office`, `tp_enterprise_governance`) are discovered
    dynamically via `self.env`.
 2. Strictly read-only: Home queries never bootstrap personal stages, never create punches,
    never mutate records, and never call external syncs (e.g. ENTI).
@@ -1144,10 +1144,7 @@ class ResUsersHomeDashboard(models.Model):
         if not tasks:
             return {}, {}
 
-        has_kd_resp = "kd_responsible_id" in tasks._fields
         candidate_uids = set(tasks.mapped("user_ids").ids)
-        if has_kd_resp:
-            candidate_uids.update(tasks.mapped("kd_responsible_id").ids)
 
         emp_dept_by_uid = {}
         dept_names = {
@@ -1192,9 +1189,6 @@ class ResUsersHomeDashboard(models.Model):
                     dept_names[chosen_key] = pdept.name
                     seq = getattr(pdept, "tp_sequence", 100) or 100
                     dept_seq[chosen_key] = (seq, pdept.id)
-
-            if not chosen_key and has_kd_resp and task.kd_responsible_id:
-                chosen_key = emp_dept_by_uid.get(task.kd_responsible_id.id)
 
             if not chosen_key:
                 assignee_depts = {
@@ -1315,22 +1309,22 @@ class ResUsersHomeDashboard(models.Model):
         now_utc = fields.Datetime.now()
 
         ir_http = self.env["ir.http"]
-        kd_released = (
-            ir_http._tp_is_feature_released("kd.workspace")
+        gov_released = (
+            ir_http._tp_is_feature_released("enterprise_governance.workspace")
             if hasattr(ir_http, "_tp_is_feature_released")
             else True
         )
 
         is_admin_mode = home_mode == "admin"
         requested_scope = str(params.get("task_scope") or "").strip()
-        if is_admin_mode and kd_released:
+        if is_admin_mode and gov_released:
             scope_key = requested_scope if requested_scope in ("managed", "my_work") else "managed"
             scope_options = [
                 {"key": "managed", "label": "Phạm vi quản lý"},
                 {"key": "my_work", "label": "Công việc của tôi"},
             ]
         else:
-            # Employee mode (and Admin when KH-KD is withdrawn) uses personal task scope on Home
+            # Employee mode (and Admin on Production where project WBS governance is unreleased) uses personal task scope
             scope_key = "my_work"
             scope_options = [{"key": "my_work", "label": "Công việc của tôi"}]
 
@@ -1753,27 +1747,6 @@ class ResUsersHomeDashboard(models.Model):
 
         matched_ids = [t.id for t in matched]
         title = " · ".join(title_parts)
-        ir_http = self.env["ir.http"]
-        kd_released = (
-            ir_http._tp_is_feature_released("kd.workspace")
-            if hasattr(ir_http, "_tp_is_feature_released")
-            else True
-        )
-        if home_mode == "admin" and kd_released and self.env.ref("tp_kd_workspace.action_tasks", raise_if_not_found=False):
-            action = self.env["ir.actions.actions"]._for_xml_id("tp_kd_workspace.action_tasks")
-            base_ctx = action.get("context")
-            if not isinstance(base_ctx, dict):
-                base_ctx = {}
-            action.update(
-                name=title,
-                domain=[("id", "in", matched_ids)],
-                context={
-                    **base_ctx,
-                    "tp_kd_leaf": "tp_kd_workspace.menu_tasks",
-                    "create": False,
-                },
-            )
-            return action
         if self.env.ref("tp_personal_tools.action_personal_todo", raise_if_not_found=False):
             action = self.env["ir.actions.actions"]._for_xml_id("tp_personal_tools.action_personal_todo")
             base_ctx = action.get("context") if isinstance(action.get("context"), dict) else {}
@@ -2241,14 +2214,14 @@ class ResUsersHomeDashboard(models.Model):
                 except AccessError:
                     pass
 
-        # 4. Hợp đồng (`tp.contract`) — only when KH-KD / Contracts is released in current environment
+        # 4. Hợp đồng (`tp.contract`) — only when Contracts is released in current environment
         ir_http_search = self.env["ir.http"]
-        kd_search_released = (
-            ir_http_search._tp_is_feature_released("kd.workspace")
+        contracts_search_released = (
+            ir_http_search._tp_is_feature_released("contracts.workspace")
             if hasattr(ir_http_search, "_tp_is_feature_released")
             else True
         )
-        if kd_search_released and "tp.contract" in self.env and len(results) < max_items:
+        if contracts_search_released and "tp.contract" in self.env and len(results) < max_items:
             Contract = self.env["tp.contract"].sudo(False)
             if Contract.has_access("read"):
                 try:

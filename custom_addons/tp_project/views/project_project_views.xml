@@ -18,7 +18,7 @@
                         <field name="name"/>
                         <field name="company_id" required="tp_managed" options="{'no_open': True, 'no_create': True}"/>
                         <field name="tp_department_id" options="{'no_open': True, 'no_create': True}"/>
-                        <field name="partner_id" context="{'form_view_ref': 'tp_kd_workspace.kd_partner_summary_form'}" options="{'no_create': True}"/>
+                        <field name="partner_id" options="{'no_create': True}"/>
                     </group>
                     <notebook>
                         <page string="Phân công dự án" groups="tp_core.group_manager">

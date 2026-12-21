@@ -311,14 +311,14 @@ class TestHomeLayout(TransactionCase):
                 "personal_tools.todo": True,
                 "personal_tools.calendar": True,
                 "admin.technical": True,
-                "kd.workspace": False,
+                "contracts.workspace": False,
                 "personal_tools.discuss": False,
                 "reporting.workspace": False,
                 "digital_office.meeting_minutes": False,
                 "enterprise_ops.recruitment": False,
             },
             "unreleased_menu_xmlids": [
-                "tp_kd_workspace.menu_kd",
+                "tp_contract.menu_tp_contracts",
                 "mail.menu_root_discuss",
                 "tp_reporting.menu_root",
                 "tp_reporting.menu_plans",
@@ -332,7 +332,7 @@ class TestHomeLayout(TransactionCase):
             return_value=fake_prod_release,
         ):
             for blocked_key in (
-                "menu:tp_kd_workspace.menu_kd",
+                "menu:tp_contract.menu_tp_contracts",
                 "menu:mail.menu_root_discuss",
                 "nav_section:planning:plans",
                 "menu:tp_digital_office.menu_digital_office_minutes",

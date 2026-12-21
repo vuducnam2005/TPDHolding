@@ -23,6 +23,6 @@ Giữ nguyên các tên kỹ thuật đã dùng trong database như `tp_project`
 Database dev/test, credential, filestore và model dữ liệu không đổi khi thay thương hiệu. Runtime sử dụng đường dẫn mới; script xác định root từ vị trí của chính nó, tránh hardcode đường dẫn máy phát triển.
 
 
-## Ngữ cảnh KH-KD — KD-PROJECT-RESTRUCTURE-001
+## Cập nhật gỡ phân hệ KH-KD (`KD-PRUNE-001` / `DEC-094`, 21/12/2026)
 
-Trong nguồn test20.0.1.8.0, Dự án là project.project gốc; Hồ sơ dự án/lần tham gia vẫn dùng crm.lead, Đấu thầu dùng tp.bid.package. Chủ đầu tư là kd_investor_id riêng; partner_id cũ ghi Bên ký thương mại, không đổi nghĩa kế toán. Quản lý dự án là thực hiện WBS/task; Quản trị dự án là hồ sơ thương mại/nghĩa vụ trên cùng ID. TP Projects/TP Tasks/TP Contracts và XML ID cũ giữ. Dev18069 đã20.0.1.8.0, source/test/seal/apply đã đối chiếu trong [acceptance](../demo/KD_PROJECT_RESTRUCTURE_001_ACCEPTANCE.md).
+Addon `custom_addons/tp_kd_workspace` cùng toàn bộ 41 bảng CSDL riêng của Phòng Kế hoạch - Kinh doanh (bao gồm `tp.bid.package`, `tp.allocation`, `tp.periodic.plan`, `tp.kd.overview`, `tp.kd.report.center`, các cột `kd_*` riêng và các route `/app/khkd/*`, `/app/ke-hoach-kinh-doanh*`) đã được gỡ bỏ hoàn toàn khỏi hệ thống. Các phân hệ nền tảng dùng chung là `TP Projects` (`tp_project`, bao gồm sổ bổ nhiệm Trưởng phòng `tp.kd.department.role`), `TP Contracts` (`tp_contract`), `CRM` (`tp_partner` + `crm` + `tp_crm_project_bridge`) và `Lập KH và Báo cáo` (`tp_reporting`) giữ nguyên hoạt động độc lập.

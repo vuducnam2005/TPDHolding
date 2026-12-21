@@ -59,7 +59,6 @@ const TP_ROOT = {
 };
 const UNKNOWN = { id: 6, xmlid: "x_custom.menu_root", name: "Kho vật tư", actionID: 905 };
 const SETTINGS = { id: 8, xmlid: "base.menu_administration", name: "Settings", actionID: 906, actionPath: "settings" };
-const KD = { id: 9, xmlid: "tp_kd_workspace.menu_kd", name: "Kế hoạch Kinh doanh", actionID: 907 };
 const CONTRACTS = { id: 10, xmlid: "tp_contract.menu_tp_contracts", name: "TP Contracts", actionID: 908 };
 const PROJECT = { id: 11, xmlid: "project.menu_main_pm", name: "Project", actionID: 909, actionPath: "project" };
 const TODO = { id: 12, xmlid: "project_todo.menu_todo_todos", name: "To-do", actionID: 910, actionPath: "to-do" };
@@ -426,7 +425,7 @@ describe("catalog & chart specs", () => {
     });
 
     test("employee quick grid exposes authorized daily apps without unauthorized placeholders or system tools", () => {
-        const menus = tree(SETTINGS, APPS, UNKNOWN, PROJECT, CONTRACTS, INVOICE, DISCUSS, KD, ATT, REQ, REP, CALENDAR, TP_ROOT, TODO);
+        const menus = tree(SETTINGS, APPS, UNKNOWN, PROJECT, CONTRACTS, INVOICE, DISCUSS, ATT, REQ, REP, CALENDAR, TP_ROOT, TODO);
         const catalog = buildCatalog(menus, { isSystem: false, homeMode: "employee" });
         expect(catalog.tools).toEqual([]);
         expect(catalog.system).toEqual([]);
@@ -478,7 +477,7 @@ describe("catalog & chart specs", () => {
                 xmlid: ATT.xmlid,
             });
             const catalog = buildCatalog(
-                tree(APPS, SETTINGS, CRM, DISCUSS, KD, UNKNOWN, HR, EQP, ATT),
+                tree(APPS, SETTINGS, CRM, DISCUSS, CONTRACTS, UNKNOWN, HR, EQP, ATT),
                 { isSystem: true, homeMode: "admin" }
             );
             expect(keys(catalog.system)).toEqual([ALL_APPS_KEY, SETTINGS.xmlid, APPS.xmlid]);
@@ -486,25 +485,26 @@ describe("catalog & chart specs", () => {
             expect(catalog.quickGrid.map((g) => g.gridLabel)).toEqual([
                 "Nhân sự và Hành chính",
                 "Kho thiết bị",
+                "CRM",
             ]);
-            expect(catalog.quickGrid.map((g) => g.palette)).toEqual(["hr-admin", "equipment"]);
+            expect(catalog.quickGrid.map((g) => g.palette)).toEqual(["hr-admin", "equipment", "crm"]);
             const drawerGroups = buildDrawerGroups(catalog);
             expect(drawerGroups.some((g) => g.key === "system")).toBe(true);
             // Apps outside the 6 groups stay reachable under "Ứng dụng khác được cấp".
             const other = drawerGroups.find((g) => g.key === "other_apps");
-            expect(other.items.some((i) => i.xmlid === KD.xmlid)).toBe(true);
+            expect(other.items.some((i) => i.xmlid === CONTRACTS.xmlid)).toBe(true);
         } finally {
             ADMIN_MODULES.splice(0, ADMIN_MODULES.length, ...savedModules);
         }
     });
 
     test("searchableFunctions excludes system administration when isSystem is false", () => {
-        const menus = tree(SETTINGS, APPS, CRM, PROJECT, DISCUSS, KD, CALENDAR, TODO, TP_ROOT);
+        const menus = tree(SETTINGS, APPS, CRM, PROJECT, DISCUSS, CALENDAR, TODO, TP_ROOT);
         const employee = buildCatalog(menus, { isSystem: false });
         expect(filterTiles(employee.searchableFunctions, "cai dat")).toEqual([]);
         expect(filterTiles(employee.searchableFunctions, "settings")).toEqual([]);
         expect(filterTiles(employee.searchableFunctions, "thiet ke")).toEqual([]);
-        expect(filterTiles(employee.searchableFunctions, "khkd").map((t) => t.key)).toEqual(["business"]);
+        expect(filterTiles(employee.searchableFunctions, "khkd")).toEqual([]);
 
         const admin = buildCatalog(menus, { isSystem: true });
         expect(filterTiles(admin.searchableFunctions, "thiet ke").map((t) => t.key)).toEqual(["design"]);
@@ -543,7 +543,7 @@ describe("catalog & chart specs", () => {
         };
         const DO = { id: 25, xmlid: "tp_digital_office.menu_digital_office_root", name: "Văn phòng số", actionID: 925 };
         const REQ = { id: 24, xmlid: "tp_request.menu_root", name: "Yêu cầu phê duyệt", actionID: 924 };
-        const adminMenus = tree(SETTINGS, APPS, CRM, DISCUSS, KD, HR, EQP, ATT, REQ, DO, TODO, CALENDAR, REP);
+        const adminMenus = tree(SETTINGS, APPS, CRM, DISCUSS, HR, EQP, ATT, REQ, DO, TODO, CALENDAR, REP);
         const adminCatalog = buildCatalog(adminMenus, {
             isSystem: true,
             homeMode: "admin",
@@ -607,7 +607,7 @@ describe("catalog & chart specs", () => {
 describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
     test("Admin mode renders executive KPIs, department grid, and department charts", async () => {
         patchWithCleanup(user, { isSystem: true });
-        defineMenus([HOME, KD, HR, EQP, ATT, DISCUSS, TODO, CALENDAR]);
+        defineMenus([HOME, HR, EQP, ATT, DISCUSS, TODO, CALENDAR]);
         patchWithCleanup(session, { tp_home_dashboard: true });
         onRpc("res.users", "get_tp_home_dashboard", () => sampleAdminDashboard());
         onRpc("res.users", "get_tp_home_hr_drilldown_action", () => ({
@@ -657,10 +657,6 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
             {
                 ...HR,
                 children: [{ id: 151, appID: HR.id, xmlid: "tp_hr_workspace.menu_employees", name: "Danh sách nhân viên", actionID: 528 }],
-            },
-            {
-                ...KD,
-                children: [{ id: 91, appID: KD.id, xmlid: "tp_kd_workspace.menu_tasks", name: "Công việc và tiến độ", actionID: 513 }],
             },
             {
                 ...EQP,
@@ -794,7 +790,7 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
 
     test("loading and failure never render cached entries; retry applies fresh menus", async () => {
         asEmployee();
-        defineMenus([HOME, KD, SETTINGS]);
+        defineMenus([HOME, CRM, SETTINGS]);
         await mountWithCleanup(HomeButton);
         const service = getService("menu");
         const reload = service.reload.bind(service);
@@ -816,20 +812,18 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
         await animationFrame();
         expect(".o_tp_web_home_error").toHaveCount(1);
         expect(".tp-entry").toHaveCount(0);
-        MockServer.current.menus = [KD, DISCUSS];
+        MockServer.current.menus = [CRM, DISCUSS];
         patchWithCleanup(service, { reload });
         await contains(".o_tp_web_home_error button").click();
         await animationFrame();
         expect(queryAllTexts(".tp-dept-tile-name")).toEqual([
-            "Trao đổi",
-            "Kế hoạch Kinh doanh",
-            "Tất cả ứng dụng",
+            "CRM",
         ]);
     });
 
     test("Hamburger drawer, Help dialog, and All Apps panel open and close via Escape", async () => {
         asEmployee();
-        defineMenus([HOME, KD, DISCUSS, TODO, CALENDAR]);
+        defineMenus([HOME, CRM, DISCUSS, TODO, CALENDAR]);
         await mountWithCleanup(HomeLauncher, PROPS);
         await animationFrame();
 
@@ -855,10 +849,10 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
         await animationFrame();
         expect("#tp_home_all_apps").toHaveCount(1);
         expect(queryAllTexts("#tp_home_all_apps .o_tp_web_home_label")).toEqual([
-            "Kế hoạch Kinh doanh",
             "Việc cá nhân",
             "Lịch làm việc",
             "Trao đổi",
+            "CRM",
         ]);
         queryOne("#tp_home_all_apps").dispatchEvent(
             new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
@@ -869,7 +863,7 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
 
     test("non-admin cannot forge #unit deep link hash; admin #unit hash synchronizes placeholder detail", async () => {
         asEmployee();
-        defineMenus([HOME, KD]);
+        defineMenus([HOME, CRM]);
         browser.location.hash = "#unit=design";
         try {
             const empHome = await mountWithCleanup(HomeLauncher, PROPS);
@@ -881,7 +875,7 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
         }
 
         patchWithCleanup(user, { isSystem: true });
-        defineMenus([HOME, KD, HR]);
+        defineMenus([HOME, HR]);
         browser.location.hash = "";
         try {
             await mountWithCleanup(HomeLauncher, PROPS);
@@ -902,15 +896,15 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
 
     test("navbar search ignores IME composition, groups permitted functions, and never leaks admin items to employee", async () => {
         asEmployee();
-        defineMenus([SETTINGS, APPS, DISCUSS, KD, CALENDAR]);
+        defineMenus([SETTINGS, APPS, DISCUSS, CRM, CALENDAR]);
         await mountWithCleanup(HomeLauncher, PROPS);
         await animationFrame();
 
         patchWithCleanup(getService("menu"), { selectMenu: (menu) => expect.step(menu.xmlid) });
         const input = queryOne(".o_tp_web_home_search_input");
-        await contains(".o_tp_web_home_search_input").edit("kinh doanh", { confirm: false });
+        await contains(".o_tp_web_home_search_input").edit("khach hang", { confirm: false });
         expect(".tp-home-search-dropdown").toHaveCount(1);
-        expect(queryAllTexts(".tp-search-hit-title")).toEqual(["Kế hoạch Kinh doanh"]);
+        expect(queryAllTexts(".tp-search-hit-title")).toEqual(["CRM"]);
 
         input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
         input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: true }));
@@ -918,7 +912,7 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
         input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
 
         await contains(".o_tp_web_home_search_input").press("Enter");
-        expect.verifySteps([KD.xmlid]);
+        expect.verifySteps([CRM.xmlid]);
 
         for (const q of ["cai dat", "settings", "thiet ke", "tuyen dung"]) {
             await contains(".o_tp_web_home_search_input").edit(q, { confirm: false });
@@ -964,7 +958,7 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
 
     test("menu reload drops revoked entry and adds no extra global listeners", async () => {
         asEmployee();
-        defineMenus([KD, HR]);
+        defineMenus([CONTRACTS, HR]);
         await mountWithCleanup(HomeLauncher, PROPS);
         await animationFrame();
         expect(queryAllTexts(".tp-dept-tile-name")).toEqual(["Nhân sự và Hành chính"]);
@@ -974,7 +968,7 @@ describe("5-tier HomeLauncher (Admin & Employee Modes)", () => {
             patchWithCleanup(target, { addEventListener: (type) => added.push(type) });
         }
 
-        MockServer.current.menus = [KD];
+        MockServer.current.menus = [CONTRACTS];
         await getService("menu").reload();
         await animationFrame();
         expect(queryAllTexts(".tp-dept-tile-name")).toEqual([]);
@@ -1000,7 +994,7 @@ describe("Unified 9-dot Navbar App Switcher (UI-APPS-001)", () => {
     test("9-dot navbar button opens grouped switcher, filters by tab & accent-free search, highlights current app, and preserves currentApp when navigation is cancelled", async () => {
         patchWithCleanup(user, { isSystem: true });
         patchWithCleanup(session, { tp_home_is_admin: true });
-        defineMenus([HOME, HR, ATT, REP, REQ, KD, TODO, CALENDAR, DISCUSS, EQP, TP_ROOT, PROJECT, CRM, SETTINGS, APPS]);
+        defineMenus([HOME, HR, ATT, REP, REQ, CONTRACTS, TODO, CALENDAR, DISCUSS, EQP, TP_ROOT, PROJECT, CRM, SETTINGS, APPS]);
 
         await mountWithCleanup(NavBar);
         const menuSvc = getService("menu");
@@ -1067,7 +1061,7 @@ describe("Unified 9-dot Navbar App Switcher (UI-APPS-001)", () => {
         });
         await contains('#tp_app_switcher_panel .tp-apps-tab[data-tab-key="all"]').click();
         await animationFrame();
-        await contains('#tp_app_switcher_panel .tp-apps-card[data-menu-xmlid="tp_kd_workspace.menu_kd"]').click();
+        await contains('#tp_app_switcher_panel .tp-apps-card[data-menu-xmlid="tp_contract.menu_tp_contracts"]').click();
         await animationFrame();
         // Current app MUST remain HR, never overwritten prematurely!
         expect(menuSvc.getCurrentApp()?.xmlid).toBe("tp_hr_workspace.menu_hr");

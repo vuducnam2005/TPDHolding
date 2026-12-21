@@ -270,7 +270,7 @@ class TestEnterprise18MandatoryCases(TransactionCase):
         with self.assertRaises(UserError):
             self.env['hr.applicant'].with_user(self.user_hr_mgr).tp_hire_applicant_to_employee(app_dup_res['id'], confirm_hire=True)
 
-        # J2: Unified Practicing Certificate on hr.employee.skill synced to tp.credential without duplicate table
+        # J2: Unified Practicing Certificate on canonical hr.employee.skill
         sk_type = self.env['hr.skill.type'].sudo().create({'name': 'Chứng chỉ Hành nghề Xây dựng (18C)', 'is_certification': True})
         sk = self.env['hr.skill'].sudo().create({'name': 'Chủ trì Thiết kế Cầu Hầm', 'skill_type_id': sk_type.id})
         lvl = self.env['hr.skill.level'].sudo().create({'name': 'Hạng I', 'skill_type_id': sk_type.id, 'level_progress': 100})

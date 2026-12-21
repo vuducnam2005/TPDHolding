@@ -3,7 +3,7 @@
 
 Aggregates into a single unified workspace ("Công việc của tôi") WITHOUT copying records:
 1. Self-created personal tasks (`project_id = False`, `tp_source_kind = 'self'`).
-2. Project / plan tasks assigned to the user (`project_id != False`, `user_ids` or `kd_responsible_id`).
+2. Project / plan tasks assigned to the user (`project_id != False`, `user_ids`).
 3. Tasks created from Meeting Minutes (`tp_source_kind = 'meeting'`).
 4. Tasks linked from Approval Requests (`tp_source_kind = 'request'`).
 5. Tasks converted from Discuss messages (`tp_source_kind = 'chat'`, `tp_source_message_id`).
@@ -14,7 +14,7 @@ Key guarantees:
   another user's board and NEVER alters `project.task.stage_id` or KH-KD workflow state.
 - Distinguishes simple completion for self-created tasks vs two-step
   `reported_done` ("Người thực hiện báo xong") and `verified` ("Kết quả được xác nhận")
-  for assigned / project tasks without overriding KH-KD `tp.task.command` governance.
+  for assigned / project tasks without overriding project WBS governance.
 """
 
 import base64
@@ -323,8 +323,6 @@ class PersonalProjectTask(models.Model):
             | Domain("tp_assigner_user_id", "=", uid)
             | Domain("tp_verifier_user_id", "=", uid)
         )
-        if "kd_responsible_id" in self._fields:
-            proj_member_cond |= Domain("kd_responsible_id", "=", uid)
         project_cond = Domain("project_id", "!=", False) & proj_member_cond
 
         dom = Domain("is_template", "=", False) & (non_project_cond | project_cond)
@@ -380,8 +378,6 @@ class PersonalProjectTask(models.Model):
             return True
         if self.tp_assigner_user_id == u or self.tp_verifier_user_id == u:
             return True
-        if "kd_responsible_id" in self._fields and self.kd_responsible_id == u:
-            return True
         return False
 
     def _tp_can_verify_result(self):
@@ -402,7 +398,7 @@ class PersonalProjectTask(models.Model):
     def _tp_can_edit_core_fields(self):
         """Return True only when caller can directly edit core fields (`name`, `deadline`, `user_ids`).
 
-        Project tasks managed by KH-KD keep their WBS fields protected under `tp.task.command`.
+        Project tasks keep their WBS fields protected.
         """
         self.ensure_one()
         if self.project_id:
@@ -599,8 +595,7 @@ class PersonalProjectTask(models.Model):
             ]
             other_assignees = [a for a in assignees if a["user_id"] != self.env.uid]
             eff_source = task._tp_effective_source_kind()
-            kd_deliv = getattr(task, "kd_deliverable", "") or ""
-            deliverable = task.tp_deliverable or kd_deliv or ""
+            deliverable = task.tp_deliverable or ""
 
             project_info = None
             if task.project_id:
@@ -664,13 +659,7 @@ class PersonalProjectTask(models.Model):
                     ),
                     "needs_verification": bool(req_verify and exec_state == "reported_done"),
                     "can_edit_core": task._tp_can_edit_core_fields(),
-                    "can_report_done": bool(
-                        self.env.user in task.user_ids
-                        or (
-                            "kd_responsible_id" in self._fields
-                            and task.kd_responsible_id == self.env.user
-                        )
-                    ),
+                    "can_report_done": bool(self.env.user in task.user_ids),
                     "can_verify": task._tp_can_verify_result(),
                     "tags": [
                         {"id": tg.id, "name": tg.name, "color": tg.color or 0}
@@ -883,8 +872,6 @@ class PersonalProjectTask(models.Model):
                 )
                 | Domain("tp_source_kind", "in", ["meeting", "request", "chat"])
             )
-            if "kd_responsible_id" in self._fields:
-                assigned_cond |= Domain("kd_responsible_id", "=", uid) & Domain("project_id", "!=", False)
             extra_scope_dom &= assigned_cond
         if assigner_id:
             extra_scope_dom &= Domain("tp_assigner_user_id", "=", assigner_id)
@@ -1430,10 +1417,7 @@ class PersonalProjectTask(models.Model):
         log_msg = ""
 
         if action == "report_done":
-            can_report = bool(
-                self.env.user in task.user_ids
-                or ("kd_responsible_id" in self._fields and task.kd_responsible_id == self.env.user)
-            )
+            can_report = bool(self.env.user in task.user_ids)
             if not can_report:
                 raise AccessError(
                     self.env._("Chỉ người được giao thực hiện mới có quyền báo hoàn thành công việc này.")
@@ -1539,7 +1523,7 @@ class PersonalProjectTask(models.Model):
         """Move and/or resequence a task ONLY in the current user's personal stage table.
 
         NEVER touches `project.task.stage_id` (project stage), `project.task.state`,
-        `project.task.kd_command_version`, or `project.task.sequence`, so dragging a
+        or `project.task.sequence`, so dragging a
         project task or shared task on the user's personal Kanban board has ZERO side effects
         on the project WBS or other colleagues' boards!
         """

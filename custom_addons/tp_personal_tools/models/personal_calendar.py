@@ -743,10 +743,10 @@ class PersonalCalendarEvent(models.Model):
 
         tz_name = user.tz or self.env.company.partner_id.tz or "Asia/Ho_Chi_Minh"
         rooms = self.env["tp.meeting.room"].tp_list_available_rooms()
-        kd_released = is_feature_released(self.env, "kd.workspace")
+        projects_released = is_feature_released(self.env, "enterprise_governance.workspace")
         projects = (
             self.env["project.project"].search([("active", "=", True)], order="name asc", limit=150)
-            if kd_released
+            if projects_released
             else self.env["project.project"]
         )
         return {

@@ -20,8 +20,8 @@ class TestIdentityOrg(TransactionCase):
         cls.company = cls.env.company
         cls.admin = cls.env.ref('base.user_admin')
         cls.old, cls.kd, cls.other = cls.env['hr.department'].create([
-            {'name': name, 'company_id': cls.company.id} for name in ('Synthetic Design', 'Synthetic KD', 'Synthetic Other')])
-        cls.team = cls.env['crm.team'].create({'name': 'Synthetic Identity Team', 'company_id': cls.company.id, 'kd_department_id': cls.kd.id})
+            {'name': name, 'company_id': cls.company.id} for name in ('Synthetic Design', 'Synthetic Target', 'Synthetic Other')])
+        cls.team = cls.env['crm.team'].create({'name': 'Synthetic Identity Team', 'company_id': cls.company.id}) if 'crm.team' in cls.env else None
         cls.user = cls.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'Synthetic Identity', 'login': 'identity.org.synthetic', 'password': 'Synthetic-Identity-2026',
             'company_id': cls.company.id, 'company_ids': [Command.set(cls.company.ids)],
@@ -100,9 +100,7 @@ class TestIdentityOrg(TransactionCase):
         self.move()
         self.assertEqual(self.employee.department_id, self.kd)
         self.assertEqual(old_version.department_id, self.old)
-        self.assertTrue(self.user.has_group('tp_kd_workspace.group_scoped_staff'))
-        self.assertTrue(self.user.with_user(self.user)._tp_can_kd_workspace())
-        for group in ('base.group_system', 'hr.group_hr_user', 'tp_core.group_manager'):
+        for group in ('base.group_system', 'hr.group_hr_user', 'tp_core.group_manager', 'tp_core.group_user'):
             self.assertFalse(self.user.has_group(group))
         self.assertFalse(self.env['tp.kd.department.role']._roles(user=self.user))
         self.assertFalse(self.env['project.project'].with_user(self.user).search([('tp_managed', '=', True)]))
@@ -126,33 +124,30 @@ class TestIdentityOrg(TransactionCase):
         attachment = self.env['ir.attachment'].create({'name': 'Synthetic project file', 'res_model': project._name,
             'res_id': project.id, 'raw': b'Synthetic scope evidence'})
         self.assertTrue(attachment.with_user(self.user).has_access('read'))
-        self.team.member_ids = [Command.link(self.user.id)]
+        if self.team is not None:
+            self.team.member_ids = [Command.link(self.user.id)]
         revision = self.user.tp_lock_revision
         self.move(self.other)
         self.assertFalse(assignment.active)
         self.assertFalse(grant.active)
         self.assertFalse(self.env['tp.kd.department.role']._roles(user=self.user))
-        self.assertNotIn(self.user, self.team.member_ids)
+        if self.team is not None:
+            self.assertNotIn(self.user, self.team.member_ids)
         self.assertGreater(self.user.tp_lock_revision, revision)
-        self.assertFalse(self.user.with_user(self.user)._tp_can_kd_workspace())
         self.assertFalse(project.with_user(self.user).has_access('read'))
         with self.assertRaises(AccessError):
             project.with_user(self.user).export_data(['name'])
         with self.assertRaises(AccessError):
             attachment.with_user(self.user).read(['raw'])
-        with self.assertRaises(AccessError):
-            self.env['tp.kd.overview'].with_user(self.user).get_kd_dashboard()
-        with self.assertRaises(AccessError):
-            self.env['tp.kd.report.center'].with_user(self.user).get_kd_report('R01')
 
     def test_explicit_cross_department_retains_listed_scope(self):
         self.move()
+        self.user.group_ids = [Command.link(self.env.ref('tp_core.group_user').id)]
         project = self.env['project.project'].create({'name': 'Synthetic Cross', 'tp_managed': True, 'tp_code': 'IDENTITY-CROSS',
             'company_id': self.company.id, 'tp_department_id': self.kd.id})
         assignment = self.env['tp.project.assignment'].create({'user_id': self.user.id, 'project_id': project.id})
         self.move(self.other, keep_cross_department=True)
         self.assertTrue(assignment.active and assignment.tp_cross_department)
-        self.assertTrue(self.user.with_user(self.user)._tp_can_kd_workspace())
         self.assertTrue(project.with_user(self.user).has_access('read'))
 
     def test_no_account_move_then_create_account_current_workspace(self):
@@ -164,7 +159,9 @@ class TestIdentityOrg(TransactionCase):
         account = self.env['tp.hr.account.wizard'].with_user(self.admin).create({'employee_id': employee.id, 'new_user_login': 'identity.noaccount.synthetic'})
         with patch.object(type(account), '_require_recent_identity', return_value=None):
             account.action_create_user(password='Synthetic-Identity-2026', confirmation='Synthetic-Identity-2026')
-        self.assertTrue(employee.user_id.has_group('tp_kd_workspace.group_scoped_staff'))
+        self.assertEqual(employee.department_id, self.kd)
+        self.assertTrue(employee.user_id.has_group('base.group_user'))
+        self.assertFalse(employee.user_id.has_group('tp_core.group_user'))
 
     def test_stale_preview_retry_and_rollback(self):
         wizard = self.wizard()
@@ -244,30 +241,30 @@ class TestIdentityOrg(TransactionCase):
             self.wizard(self.other).action_preview()
 
     def test_target_head_incumbent_and_company_scope(self):
-        self.user.group_ids = [Command.link(self.env.ref('tp_kd_workspace.group_scoped_staff').id)]
+        self.user.group_ids = [Command.link(self.env.ref('tp_core.group_user').id)]
         self.env['tp.kd.department.role'].create({'user_id': self.user.id, 'department_id': self.kd.id,
             'company_id': self.company.id, 'reason': 'Synthetic incumbent'})
         with self.assertRaisesRegex(UserError, 'Synthetic Identity'):
             self.wizard(target_role='head').action_preview()
 
     def test_server_menus_same_scope_and_admin_kept(self):
-        kd = self.env.ref('tp_kd_workspace.menu_kd')
         generic = self.env.ref('tp_hr_workspace.menu_department_workspace')
         # In Production mode, the half-developed generic department workspace menu is withdrawn.
         self.env['ir.config_parameter'].sudo().set_str('tp_env.mode', 'production')
         self.assertNotIn(generic.id, self.env['ir.ui.menu'].with_user(self.user)._visible_menu_ids())
-        # In DEV/REVIEW mode, verify scope switching between non-KD and KD departments.
+        # In DEV/REVIEW mode, department employees see their generic department workspace menu while admin keeps Administration.
         self.env['ir.config_parameter'].sudo().set_str('tp_env.mode', 'dev_review')
         try:
             menus = self.env['ir.ui.menu'].with_user(self.user)
-            self.assertNotIn(kd.id, menus._visible_menu_ids())
             self.assertIn(generic.id, menus._visible_menu_ids())
             self.move()
-            self.assertIn(kd.id, menus._visible_menu_ids())
-            self.assertNotIn(generic.id, menus._visible_menu_ids())
+            self.assertIn(generic.id, menus._visible_menu_ids())
+            self.assertEqual(menus.load_menus(False)[generic.id]['name'], self.kd.name)
+            admin_menus = self.env['ir.ui.menu'].with_user(self.admin)._visible_menu_ids()
+            self.assertNotIn(generic.id, admin_menus)
             self.assertIn(
                 self.env.ref('base.menu_administration').id,
-                self.env['ir.ui.menu'].with_user(self.admin)._visible_menu_ids(),
+                admin_menus,
             )
         finally:
             self.env['ir.config_parameter'].sudo().set_str('tp_env.mode', 'production')

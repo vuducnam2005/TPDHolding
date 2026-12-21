@@ -244,8 +244,8 @@
                     </div>
                     <group>
                         <group>
-                            <field name="project_id" context="{'form_view_ref': 'tp_kd_workspace.project_governance_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_projects'}" options="{'no_create': True}"/>
-                            <field name="partner_id" context="{'form_view_ref': 'tp_kd_workspace.kd_partner_summary_form'}" options="{'no_create': True}"/>
+                            <field name="project_id" options="{'no_create': True}"/>
+                            <field name="partner_id" options="{'no_create': True}"/>
                             <field name="contract_type"/>
                         </group>
                         <group>
@@ -318,10 +318,10 @@
                     </div>
                     <group>
                         <group>
-                            <field name="contract_id" context="{'form_view_ref': 'tp_contract.view_contract_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
+                            <field name="contract_id" context="{'form_view_ref': 'tp_contract.view_contract_form'}"/>
                             <field name="revision_kind"/>
                             <field name="reference"/>
-                            <field name="business_owner_id" options="{'no_open': True, 'no_create': True}"/><field name="previous_revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
+                            <field name="business_owner_id" options="{'no_open': True, 'no_create': True}"/><field name="previous_revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form'}"/>
                         </group>
                         <group>
                             <field name="signature_status"/>
@@ -383,7 +383,7 @@
             <form create="0" edit="0" delete="0" string="Dòng phạm vi hợp đồng">
                 <sheet>
                     <group>
-                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
+                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form'}"/>
                         <field name="sequence"/>
                         <field name="scope_key"/>
                         <field name="name"/>
@@ -403,7 +403,7 @@
                 <sheet>
                     <p>Ghi nhận khai báo; không phải đã ký hoặc đã có hiệu lực.</p>
                     <group>
-                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
+                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form'}"/>
                         <field name="reference_kind"/>
                         <field name="base_reference"/>
                         <field name="decision"/>
@@ -421,7 +421,7 @@
             <form create="0" edit="0" delete="0" string="Lần trình rà soát">
                 <sheet>
                     <group>
-                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
+                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form'}"/>
                         <field name="sequence"/>
                         <field name="submitted_by_id" options="{'no_open': True, 'no_create': True}"/>
                         <field name="submitted_at"/>
@@ -461,8 +461,8 @@
                 <sheet>
                     <group>
                         <field name="name"/>
-                        <field name="contract_id" context="{'form_view_ref': 'tp_contract.view_contract_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
-                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
+                        <field name="contract_id" context="{'form_view_ref': 'tp_contract.view_contract_form'}"/>
+                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form'}"/>
                         <field name="document_kind"/>
                         <field name="confidentiality"/>
                         <field name="file_name"/>
@@ -524,8 +524,8 @@
             <form create="0" edit="0" delete="0" string="Lịch sử hợp đồng">
                 <sheet>
                     <group>
-                        <field name="contract_id" context="{'form_view_ref': 'tp_contract.view_contract_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
-                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form', 'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}"/>
+                        <field name="contract_id" context="{'form_view_ref': 'tp_contract.view_contract_form'}"/>
+                        <field name="revision_id" context="{'form_view_ref': 'tp_contract.view_revision_form'}"/>
                         <field name="acted_at"/>
                         <field name="actor_id" options="{'no_open': True, 'no_create': True}"/>
                         <field name="action"/>
@@ -545,37 +545,33 @@
         <field name="name">Bản hợp đồng</field>
         <field name="res_model">tp.contract.revision</field>
         <field name="view_mode">list,form</field>
-        <field name="path">khkd-phien-ban-hop-dong</field>
-        <field name="context">{'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}</field>
+        <field name="path">hop-dong-phien-ban</field>
     </record>
     <record id="action_tp_contract_documents" model="ir.actions.act_window">
         <field name="name">Tài liệu hợp đồng</field>
         <field name="res_model">tp.contract.document</field>
         <field name="view_mode">list,form</field>
-        <field name="path">khkd-tai-lieu-hop-dong</field>
-        <field name="context">{'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}</field>
+        <field name="path">hop-dong-tai-lieu</field>
     </record>
     <record id="action_tp_contract_audits" model="ir.actions.act_window">
         <field name="name">Lịch sử hợp đồng</field>
         <field name="res_model">tp.contract.audit</field>
         <field name="view_mode">list,form</field>
-        <field name="path">khkd-lich-su-hop-dong</field>
-        <field name="context">{'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}</field>
+        <field name="path">hop-dong-lich-su</field>
     </record>
     <record id="action_tp_contract_line_amounts" model="ir.actions.act_window">
         <field name="name">Số tiền theo dòng</field>
         <field name="res_model">tp.contract.line.amount</field>
         <field name="view_mode">list,form</field>
-        <field name="path">khkd-hang-muc-so-tien</field>
-        <field name="context">{'tp_kd_leaf': 'tp_kd_workspace.menu_contracts'}</field>
+        <field name="path">hop-dong-hang-muc-so-tien</field>
     </record>
     <record id="action_tp_contracts_list" model="ir.actions.act_window">
         <field name="name">TP Contracts</field>
         <field name="res_model">tp.contract</field>
         <field name="view_mode">list,form</field>
-        <field name="path">khkd-hop-dong</field>
+        <field name="path">hop-dong</field>
         <field name="search_view_id" ref="view_contract_search"/>
-        <field name="context">{'tp_kd_leaf': 'tp_kd_workspace.menu_contracts', 'tp_can_create_contract': True}</field>
+        <field name="context">{'tp_can_create_contract': True}</field>
         <field name="help" type="html">
             <p>Chưa có hợp đồng trong các dự án bạn được phân công.</p>
         </field>

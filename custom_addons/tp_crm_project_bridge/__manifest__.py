@@ -1,7 +1,7 @@
 {
     'name': 'TP CRM Project Link',
     'author': 'Tan Phat JSC',
-    'version': '20.0.1.4.1',
+    'version': '20.0.1.4.2',
     'license': 'LGPL-3',
     'depends': ['crm', 'tp_project'],
     'data': [

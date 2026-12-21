@@ -1,7 +1,7 @@
 {
     'name': 'TPD Holding Core',
     'author': 'Tan Phat JSC',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'license': 'LGPL-3',
     'data': [
         'security/tp_core_security.xml',

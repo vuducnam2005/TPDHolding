@@ -106,7 +106,7 @@ class TestBrandUrls(BaseCase):
             '/app/tai-khoan',
             '/app/nhan-su',
             '/app/cham-cong',
-            '/app/khkd',
+            '/app/hop-dong',
             '/app/thiet-bi',
             '/app/crm',
             '/app/doi-tac',
@@ -201,22 +201,18 @@ class TestBrandUrls(BaseCase):
         # Secondary XML IDs & model fallback
         self.assertEqual(
             get_route_by_action_xml_id('tp_contract.action_tp_contracts')['url'],
-            '/app/khkd/hop-dong',
+            '/app/hop-dong',
         )
         self.assertEqual(
             get_route_by_action_xml_id('project_todo.project_task_action_todo')['url'],
             '/app/ca-nhan/cong-viec',
         )
-        self.assertEqual(get_route_by_model('tp.contract')['url'], '/app/khkd/hop-dong')
+        self.assertEqual(get_route_by_model('tp.contract')['url'], '/app/hop-dong')
         self.assertEqual(get_route_by_model('tp.bank')['url'], '/app/nhan-su/danh-muc-ngan-hang')
-        self.assertEqual(
-            get_route_by_action_xml_id('tp_kd_workspace.action_dossier_documents')['url'],
-            '/app/khkd/tai-lieu-ho-so',
-        )
-        self.assertEqual(
-            get_route_by_action_xml_id('tp_kd_workspace.action_task_updates')['url'],
-            '/app/khkd/lich-su-cong-viec',
-        )
+        # KD-PRUNE-001: removed KH-KD workspace actions and routes have no registered route (clean 404).
+        self.assertIsNone(get_route_by_url('/app/khkd/tong-quan'))
+        self.assertIsNone(get_route_by_url('/app/ke-hoach-kinh-doanh'))
+        self.assertIsNone(get_route_by_action_xml_id('tp_kd_workspace.action_overview'))
         self.assertEqual(
             get_route_by_action_xml_id('tp_equipment.action_inventory_lines')['url'],
             '/app/thiet-bi/dong-kiem-ke',
@@ -260,9 +256,9 @@ class TestBrandUrls(BaseCase):
         self.assertEqual(canonical_app_path('/app/thiet-bi/khao-sat'), '/app/thiet-bi/khao-sat')
         self.assertEqual(canonical_app_path('/app/tro-ly-ai'), '/app/dieu-hanh/tro-ly-ai')
         self.assertEqual(canonical_app_path('/app/dieu-hanh/tro-ly-ai'), '/app/dieu-hanh/tro-ly-ai')
-        self.assertEqual(canonical_app_path('/app/ke-hoach-kinh-doanh'), '/app/khkd/tong-quan')
-        self.assertEqual(canonical_app_path('/app/hop-dong'), '/app/khkd/hop-dong')
-        self.assertEqual(canonical_app_path('/app/hop-dong/15'), '/app/khkd/hop-dong/15')
+        self.assertEqual(canonical_app_path('/app/hop-dong'), '/app/hop-dong')
+        self.assertEqual(canonical_app_path('/app/hop-dong/15'), '/app/hop-dong/15')
+        self.assertEqual(canonical_app_path('/app/hop-dong-phien-ban'), '/app/hop-dong/phien-ban')
         self.assertEqual(canonical_app_path('/app/cham-cong'), '/app/cham-cong/tong-quan')
         self.assertEqual(canonical_app_path('/app/nhan-su/cham-cong'), '/app/cham-cong/tong-quan')
         self.assertEqual(canonical_app_path('/app/nhan-su/cham-cong/tong-quan'), '/app/cham-cong/tong-quan')

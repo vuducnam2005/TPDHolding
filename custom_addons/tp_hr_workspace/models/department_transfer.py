@@ -113,7 +113,7 @@ class TransferWizard(models.TransientModel):
 
     change_kind = fields.Selection(selection_add=[('transfer', 'Chuyển phòng ban')], ondelete={'transfer': 'cascade'})
     target_department_id = fields.Many2one('hr.department', string='Phòng ban đích')
-    target_role = fields.Selection([('staff', 'Nhân viên'), ('head', 'Trưởng phòng / Trưởng ban KH-KD')], default='staff', string='Vai trò tại phòng đích')
+    target_role = fields.Selection([('staff', 'Nhân viên'), ('head', 'Trưởng phòng / Trưởng ban')], default='staff', string='Vai trò tại phòng đích')
     target_role_supported = fields.Boolean(compute='_compute_target_role')
     keep_cross_department = fields.Boolean(default=False, string='Giữ kiêm nhiệm đã đối chiếu')
     acknowledge_handover = fields.Boolean(default=False, string='Đã xử lý bàn giao')
@@ -127,9 +127,7 @@ class TransferWizard(models.TransientModel):
     @api.depends('target_department_id')
     def _compute_target_role(self):
         for wizard in self:
-            wizard.target_role_supported = bool(wizard.env['crm.team'].sudo().search_count([
-                ('kd_department_id', '=', wizard.target_department_id.id), ('company_id', '=', wizard.company_id.id), ('active', '=', True),
-            ])) if wizard.target_department_id else False
+            wizard.target_role_supported = bool(wizard.target_department_id and wizard.target_department_id.active)
 
     def _transfer_validate(self):
         self.ensure_one()
@@ -145,7 +143,7 @@ class TransferWizard(models.TransientModel):
             raise UserError(self.env._('Có phiên bản tương lai thuộc phòng khác. Cần HR đối chiếu phiên bản tương lai trước khi chuyển có hiệu lực ngay.'))
         if self.target_role == 'head':
             if not employee.user_id or not self.target_role_supported:
-                raise UserError(self.env._('Bổ nhiệm HEAD cần tài khoản và bộ vai trò KH-KD tại phòng đích.'))
+                raise UserError(self.env._('Bổ nhiệm Trưởng phòng cần tài khoản cá nhân và phòng đích đang hoạt động.'))
             incumbent = self.env['tp.kd.department.role'].sudo().search([
                 ('company_id', '=', employee.company_id.id), ('department_id', '=', target.id), ('active', '=', True),
             ], limit=1)
@@ -155,7 +153,10 @@ class TransferWizard(models.TransientModel):
                                 or self.job_id.department_id not in (target, self.env['hr.department'])):
             raise UserError(self.env._('Chọn chức vụ đang hoạt động thuộc phòng đích hoặc danh mục chung.'))
         if employee.user_id:
-            allowed = self.env.ref('tp_kd_workspace.group_scoped_staff').all_implied_ids
+            allowed = (self.env.ref('tp_core.group_user') | self.env.ref('base.group_allow_export')).all_implied_ids
+            partner_editor = self.env.ref('tp_partner.group_partner_editor', raise_if_not_found=False)
+            if partner_editor:
+                allowed |= partner_editor.all_implied_ids
             extras = employee.user_id.sudo().group_ids.all_implied_ids - allowed
             privileged = extras.filtered(lambda g: any(
                 a.model_id.model.startswith(('tp.', 'project.', 'crm.', 'hr.', 'account.')) and any(op in a.operation for op in 'cud')
@@ -176,10 +177,9 @@ class TransferWizard(models.TransientModel):
         scope = [('user_id', '=', user.id), ('active', '=', True), ('company_id', '=', employee.company_id.id)] if user else empty
         assignments = self.env['tp.project.assignment'].sudo().search(scope)
         grants = self.env['tp.project.grant'].sudo().search(scope)
-        kd_grants = self.env['tp.kd.grant'].sudo().search(scope)
         roles = self.env['tp.kd.department.role'].sudo().search(scope)
-        members = self.env['crm.team.member'].sudo().search(scope)
-        return assignments, grants, kd_grants, roles, members
+        members = self.env['crm.team.member'].sudo().search(scope) if 'crm.team.member' in self.env else self.env['res.users'].browse()
+        return assignments, grants, roles, members
 
     def _transfer_work(self, employee):
         if not employee.user_id:
@@ -188,6 +188,8 @@ class TransferWizard(models.TransientModel):
         result = {}
         for model, field in [('project.task', 'user_ids'), ('crm.lead', 'user_id'), ('tp.contract.revision', 'business_owner_id'),
                              ('tp.contract.submission', 'assigned_reviewer_id')]:
+            if model not in self.env:
+                continue
             records = self.env[model].sudo().with_context(active_test=False).search([(field, 'in', user.ids), ('company_id', '=', employee.company_id.id)])
             if 'active' in records._fields:
                 records = records.filtered('active')
@@ -200,24 +202,18 @@ class TransferWizard(models.TransientModel):
             if model == 'tp.contract.submission':
                 records = records.filtered(lambda r: r.outcome == 'pending')
             result[model] = [{'id': r.id, 'name': r.display_name, 'write_date': r.write_date} for r in records]
-        for model in ('tp.allocation', 'tp.production', 'tp.acceptance', 'tp.payment.request', 'tp.periodic.plan', 'tp.credential', 'tp.obligation'):
-            records = self.env[model].sudo().search([
-                '|', ('owner_id', '=', user.id), ('reviewer_id', '=', user.id), ('company_id', '=', employee.company_id.id),
-                ('state', 'in', ['draft', 'in_review', 'returned']),
-            ])
-            result[model] = [{'id': r.id, 'name': r.display_name, 'write_date': r.write_date} for r in records]
         return result
 
     def _transfer_snapshot(self, employee):
         env = employee.env
         sources = env[self._name].browse(self.id)._transfer_sources(employee)
         snapshot = employee._tp_access_snapshot() if employee.user_id else {'employee': employee.id}
+        teams = sources[3].read(['crm_team_id', 'active', 'write_date']) if sources[3] and sources[3]._name == 'crm.team.member' else []
         snapshot.update(version=employee.current_version_id.id, department=employee.current_version_id.department_id.id,
                         job=employee.current_version_id.job_id.id,
                         versions=employee.version_ids.read(['department_id', 'date_version', 'active', 'write_date']),
-                        teams=sources[4].read(['crm_team_id', 'active', 'write_date']),
+                        teams=teams,
                         target_department=env['hr.department'].browse(self.target_department_id.id).read(['active', 'company_id', 'write_date']),
-                        target_teams=env['crm.team'].sudo().search([('kd_department_id', '=', self.target_department_id.id)]).read(['active', 'company_id', 'write_date']),
                         target_job=env['hr.job'].browse(self.job_id.id).read(['active', 'department_id', 'company_id', 'write_date']),
                         work=env[self._name].browse(self.id)._transfer_work(employee),
                         target_heads=env['tp.kd.department.role'].sudo().search([
@@ -242,24 +238,22 @@ class TransferWizard(models.TransientModel):
         role_label = dict(self._fields['target_role']._description_selection(self.env))[self.target_role]
         text += f'Bỏ workspace chính: {employee.current_version_id.department_id.name or "Chưa khai báo"}; thêm workspace chính: {self.target_department_id.name}.\n'
         text += f'Vai trò tại phòng đích: {role_label}. '
-        text += ('KH-KD theo phân công; không tự cấp tiền/toàn dự án.\n' if self.target_role_supported else 'Đang phát triển; không cấp bộ quyền KH-KD.\n')
+        text += ('Theo phân công và vai trò phòng ban; không tự cấp tiền/toàn dự án.\n' if self.target_role_supported else 'Chưa triển khai; không cấp bộ quyền quản lý.\n')
         text += ('GIỮ KIÊM NHIỆM đã chọn rõ: ' if self.keep_cross_department else 'KẾT THÚC (giữ bản ghi lịch sử): ')
-        for label, records in zip(('Phân công dự án', 'Quyền dự án', 'Quyền nghiệp vụ', 'Thành viên đội CRM'), sources[:3] + sources[4:]):
+        for label, records in zip(('Phân công dự án', 'Quyền dự án', 'Thành viên đội CRM'), sources[:2] + sources[3:], strict=True):
             details = []
             for record in records:
                 scope = record.crm_team_id.display_name if record._name == 'crm.team.member' else record.project_id.display_name
                 capability = _ACCESS_LABELS.get(record.capability, record.capability) if 'capability' in record._fields else ''
                 details.append(f'#{record.id} {scope}' + (f' — {capability}' if capability else ''))
             text += f'\n{label}: ' + ('; '.join(details) or 'Không có')
-        text += '\nHEAD thu hồi: ' + ', '.join(f'#{r.id} {r.department_id.name}' for r in sources[3])
+        text += '\nHEAD thu hồi: ' + ', '.join(f'#{r.id} {r.department_id.name}' for r in sources[2])
         if employee.user_id:
             text += '\n' + employee._tp_extra_summary(snapshot)
         text += '\nCẦN BÀN GIAO (giữ nguyên người phụ trách và người duyệt):'
         pending = []
         labels = {'project.task': 'Công việc', 'crm.lead': 'Hồ sơ dự án', 'tp.contract.revision': 'Phiên bản hợp đồng',
-                  'tp.contract.submission': 'Vòng duyệt hợp đồng', 'tp.allocation': 'Giao khoán', 'tp.production': 'Sản lượng',
-                  'tp.acceptance': 'Nghiệm thu', 'tp.payment.request': 'Đề nghị thanh toán', 'tp.periodic.plan': 'Kế hoạch',
-                  'tp.credential': 'Hồ sơ năng lực', 'tp.obligation': 'Nghĩa vụ'}
+                  'tp.contract.submission': 'Vòng duyệt hợp đồng'}
         for model, records in snapshot['work'].items():
             if records:
                 pending.append(labels[model] + ': ' + '; '.join(f'#{r["id"]} {r["name"]}' for r in records))
@@ -279,10 +273,17 @@ class TransferWizard(models.TransientModel):
         self.env.cr.execute('SELECT id FROM resource_resource WHERE id=%s FOR UPDATE', [employee.resource_id.id])
         if employee.user_id:
             self.env.cr.execute('SELECT id FROM res_users WHERE id=%s FOR UPDATE', [employee.user_id.id])
-        self.env.cr.execute('LOCK TABLE hr_version, tp_trach_nhiem_phong_kinh_doanh, tp_phan_cong_du_an, tp_quyen_du_an, '
-                            'tp_quyen_kinh_doanh, crm_team_member, crm_team, hr_department, hr_job, res_groups_users_rel, res_groups_implied_rel, '
-                            'project_task, crm_lead, tp_phien_ban_hop_dong, tp_lan_trinh_hop_dong, tp_giao_khoan, tp_san_luong, '
-                            'tp_nghiem_thu, tp_de_nghi_thanh_toan, tp_ke_hoach_dinh_ky, tp_ho_so_nang_luc, tp_nghia_vu_ho_so IN SHARE ROW EXCLUSIVE MODE')
+        lock_tables = [
+            'hr_version', 'tp_trach_nhiem_phong_kinh_doanh', 'tp_phan_cong_du_an', 'tp_quyen_du_an',
+            'hr_department', 'hr_job', 'res_groups_users_rel', 'res_groups_implied_rel', 'project_task',
+        ]
+        if 'crm.team.member' in self.env:
+            lock_tables.extend(['crm_team_member', 'crm_team'])
+        if 'crm.lead' in self.env:
+            lock_tables.append('crm_lead')
+        if 'tp.contract.revision' in self.env:
+            lock_tables.extend(['tp_phien_ban_hop_dong', 'tp_lan_trinh_hop_dong'])
+        self.env.cr.execute(f"LOCK TABLE {', '.join(lock_tables)} IN SHARE ROW EXCLUSIVE MODE")
         self.env.invalidate_all()
         employee = self._transfer_validate()
         before = self._transfer_snapshot(employee)
@@ -296,7 +297,7 @@ class TransferWizard(models.TransientModel):
                 raise UserError(self.env._('Phiên khác vừa cập nhật dữ liệu. Hãy xem trước lại.'))
         if any(before['work'].values()) and not self.acknowledge_handover:
             raise UserError(self.env._('Còn công việc phụ trách. Xử lý bàn giao bên ngoài hoặc xác nhận đã xử lý các mục trong bản xem trước.'))
-        assignments, grants, kd_grants, roles, members = self._transfer_sources(employee)
+        assignments, grants, roles, members = self._transfer_sources(employee)
         with self.env.cr.savepoint():
             reason = self.reason.strip()
             roles.write({'active': False, 'reason': reason})
@@ -305,8 +306,8 @@ class TransferWizard(models.TransientModel):
             else:
                 assignments.write({'active': False})
                 grants.write({'active': False})
-                kd_grants.write({'active': False})
-                members.write({'active': False})
+                if members and members._name == 'crm.team.member':
+                    members.write({'active': False})
             # Create today's native version; an existing version today is updated in place.
             current = employee.current_version_id
             job = self.job_id if self.update_job else current.job_id
@@ -328,8 +329,8 @@ class TransferWizard(models.TransientModel):
             employee.with_context(_tp_employee_reorder=_TP_REORDER).sudo().write({'sequence': next_seq})
             user = employee.user_id
             if user:
-                scoped = self.env.ref('tp_kd_workspace.group_scoped_staff')
-                if self.target_role_supported or (self.keep_cross_department and assignments):
+                scoped = self.env.ref('tp_core.group_user')
+                if self.target_role == 'head' or (self.keep_cross_department and assignments):
                     user.sudo().write({'group_ids': [Command.link(scoped.id)]})
                 else:
                     user.sudo().write({'group_ids': [Command.unlink(scoped.id)]})

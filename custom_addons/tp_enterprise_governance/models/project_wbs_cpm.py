@@ -453,14 +453,3 @@ class TpProjectMilestoneLog(models.Model):
     new_date = fields.Date(string='Mốc mới', readonly=True)
     reason = fields.Text(string='Lý do điều chỉnh', required=True, readonly=True)
     changed_by_id = fields.Many2one('res.users', string='Người điều chỉnh', readonly=True)
-
-
-class TpAllocationEnterpriseSettlement(models.Model):
-    """E4 Thầu phụ & E5 Giao khoán nội bộ: advance, retention, settlement & handover tracking."""
-    _inherit = 'tp.allocation'
-
-    tp_currency_id = fields.Many2one('res.currency', default=lambda s: s.env.company.currency_id, string='Tiền tệ')
-    tp_advance_amount = fields.Monetary(currency_field='tp_currency_id', string='Tạm ứng đã đối chiếu', default=0.0)
-    tp_settled_amount = fields.Monetary(currency_field='tp_currency_id', string='Giá trị quyết toán xác nhận', default=0.0)
-    tp_retention_amount = fields.Monetary(currency_field='tp_currency_id', string='Giá trị giữ lại bảo hành', default=0.0)
-    tp_handover_ref = fields.Char(string='Biên bản bàn giao / nghiệm thu đầu ra')

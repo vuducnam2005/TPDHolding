@@ -118,7 +118,7 @@ class TestPartnerDirectory(PartnerCommon):
         partner.with_user(self.editor).action_tp_partner_unarchive()
         self.assertTrue(partner.active)
         participant = self._partner("PT With project")
-        self._participation(self.project_b, participant, "investor")
+        self.project_b.partner_id = participant
         with self.assertRaises(UserError), self.cr.savepoint():
             participant.with_user(self.leader).unlink()
         unused = self._partner("PT Unused")
@@ -127,11 +127,11 @@ class TestPartnerDirectory(PartnerCommon):
         unused.with_user(self.leader).unlink()
         self.assertFalse(unused.exists())
 
-    def test_counts_come_from_participations_and_contracts(self):
+    def test_counts_come_from_projects_and_contracts(self):
         partner = self._partner("PT Counts")
         self.contract_a.partner_id = partner
         self.contract_b.partner_id = partner
-        self._participation(self.project_a, partner, "investor")
+        self.project_a.partner_id = partner
         partner.invalidate_recordset()
         self.assertEqual(partner.tp_contract_count, 2)
         self.assertEqual(partner.tp_project_count, 2)  # project_a counted once
@@ -165,14 +165,18 @@ class TestPartnerDirectory(PartnerCommon):
         self.env["res.partner"]._tp_partner_register_existing()  # idempotent
         self.assertEqual(outsider.tp_partner_code, code)
 
-        outsider_inv = self.env["res.partner"].create({"name": "PT Legacy investor", "is_company": True})
-        self._participation(self.project_a, outsider_inv, "investor")
-        outsider_inviter = self.env["res.partner"].create({"name": "PT Legacy inviter", "is_company": True})
-        self._participation(self.project_a, outsider_inviter, "inviter")
+        outsider_sub = self.env["res.partner"].create({"name": "PT Legacy subcontractor", "is_company": True})
+        self.env["tp.contract"].create({
+            "code": "HD-SUB-REG",
+            "name": "Subcontract Reg",
+            "project_id": self.project_a.id,
+            "partner_id": outsider_sub.id,
+            "contract_type": "subcontractor",
+            "currency_id": self.currency.id,
+        })
         self.env["res.partner"]._tp_partner_register_existing()
-        self.assertIn(self.role["investor"], outsider_inv.tp_partner_role_ids)
-        self.assertIn(self.role["customer"], outsider_inviter.tp_partner_role_ids)
-        self.assertNotIn(self.role["investor"], outsider_inviter.tp_partner_role_ids)
+        self.assertIn(self.role["subcontractor"], outsider_sub.tp_partner_role_ids)
+        self.assertNotIn(self.role["investor"], outsider_sub.tp_partner_role_ids)
 
     def test_sensitive_fields_and_unrated_display(self):
         sub = self._partner("PT Sensitive Sub", roles=("subcontractor",), user=self.editor, tp_tax_note="Hóa đơn VAT riêng")

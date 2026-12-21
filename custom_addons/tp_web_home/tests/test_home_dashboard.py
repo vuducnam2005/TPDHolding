@@ -647,7 +647,7 @@ class TestHomeDashboard(TransactionCase):
                 self.assertEqual(hits_a["documents"], [])
 
     def test_09_prod_withdraw_khkd_uses_personal_todo_and_hides_contract(self):
-        """REL-PRUNE-002: When kd.workspace is unreleased, Admin Home falls back to personal scope, drilldown opens personal todo, and search excludes contracts."""
+        """KD-PRUNE-001: On production, Admin Home falls back to personal scope, drilldown opens personal todo, and search excludes unreleased contracts."""
         import os
         from unittest.mock import patch
 

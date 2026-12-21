@@ -92,7 +92,6 @@ export class HomeButton extends Component {
 
         const leafHint =
             current?.context?.tp_hr_leaf ||
-            current?.context?.tp_kd_leaf ||
             current?.context?.tp_eq_leaf ||
             "";
         let matches = [];

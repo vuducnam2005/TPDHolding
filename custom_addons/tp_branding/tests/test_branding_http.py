@@ -252,9 +252,9 @@ class TestBrandingHttp(HttpCase):
             'login': self.internal.login,
             'password': self.password,
             'type': 'password',
-            'redirect': '/app/khkd/du-an-tiem-nang/12',
+            'redirect': '/app/crm/12',
         })
-        self._assert_redirect(response, '/app/khkd/du-an-tiem-nang/12', codes=(303,))
+        self._assert_redirect(response, '/app/crm/12', codes=(303,))
 
     def test_ir_http_session_info_has_route_map(self):
         """IrHttp session_info exposes tp_action_routes dictionary."""
