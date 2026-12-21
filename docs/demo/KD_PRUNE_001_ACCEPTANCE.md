@@ -96,6 +96,68 @@ Kết quả truy vấn chỉ đọc trên **Production (`tp_tanphat_dev`)** xác
 
 ---
 
-## 4. Pha 4 — Biên nhận Triển khai DEV/REVIEW & Phát hành Production
+## 4. Pha 4 — Biên nhận Triển khai DEV/REVIEW & Phát hành Production (`rel-20261221-001 / db74b319`)
 
-*(Cập nhật biên nhận SHA, tag `rel-20261221-001`, kết quả Playwright E2E Desktop `1440×900` & Mobile `390×844` trên DEV `127.0.0.1:8079`, đường dẫn backup Production + SHA-256 + bảng đối soát `COUNT(*)` PRE = POST ngay sau bước phát hành).*
+### 4.1. Môi trường DEV/REVIEW (`127.0.0.1:8079` / `tp_tanphat_review`)
+- **Commit SHA (`origin/dev`):** `db74b319d410cc9bc938e9697736a29e40a6f7cd` (`Phiên bản: dev-db74b319`, `X-TP-Env: dev-review`, `/web/health` `200`).
+- **Migration `tp_core 20.0.1.2.0`:** bảo toàn `54` liên kết nhóm quyền nền cho `6` tài khoản thuộc `Phòng Kinh doanh`, xóa sạch `41` bảng KH-KD (`public_tables: 774 → 733`, `tp_tables: 243 → 202`), `20` cột `kd_*`, `43` `ir_model`, `1,029` `ir_model_fields`, `0` dòng `ir_model_data`/`ir_module_module` của `tp_kd_workspace`, `0` ERROR/CRITICAL/Traceback.
+- **Kiểm thử trình duyệt trực tiếp Playwright E2E trên DEV (`27/27 PASS`, Desktop `1440×900` & Mobile `390×844`):**
+  - Biên dịch bundle JS/CSS HTTP `200`, `0` lỗi compile, có `TpRelationField`, sạch `tp_kd_workspace/static/`.
+  - `consoleErrorsCount = 0`, `pageErrorsCount = 0`, `failedAssetsCount = 0`, `overflowPx = 0` trên toàn bộ 27 điểm kiểm: Trang chủ (+ bật/tắt `Chỉnh sửa trang chủ`, đúng 6 ứng dụng phát hành, sạch thẻ KH-KD), Nhân sự & Hành chính (`Sơ đồ tổ chức`, `Danh sách nhân viên`, chi tiết nhân viên `#57` `Chu Thị Thuỳ Anh` & tab `Hợp đồng lao động` dùng `tp_hr_relation`), Chấm công (`Tổng quan`, `Dữ liệu khuôn mặt`), Văn phòng số (`Thông báo`, `Đề xuất & Phê duyệt`, `Lịch làm việc`, `Đặt phòng họp`), `Lập KH và Báo cáo`, `Việc cá nhân`, `Kho thiết bị`, `CRM` (`223` hồ sơ đối tác + mở chi tiết hồ sơ), popup `Trợ lý AI`.
+  - Truy cập URL cũ `/app/khkd/tong-quan` và `/app/ke-hoach-kinh-doanh` hiển thị trang **`TPD Holding · 404`** (*“Không tìm thấy trang hoặc hồ sơ yêu cầu”*) kèm nút **`Về Trang chủ TPD Holding`**, `0` traceback máy chủ.
+
+### 4.2. Biên nhận Phát hành Production (`https://tpdholding.vn` / `tp_tanphat_dev`)
+- **Tag & Commit SHA:** `rel-20261221-001` / `db74b319d410cc9bc938e9697736a29e40a6f7cd`
+- **Căn cứ ủy quyền:** `USER-STANDING-20261208-TPD-AUTO`
+- **Image bất biến & Source Archive:** `tanphat-one-prod:rel-20261221-001` (`471ea9c1ec0d`, archive SHA-256 `74338865C11D70CD26CB0DB39001C0008FD3FD7BB0F5FE152FD5AFB9CE9F783F`, `released_utc = 2026-12-21T07:58:52Z`).
+- **Backup Production tự động trước nâng cấp (đã xác thực SHA-256 & TOC):**
+  - Đường dẫn: `C:\TANPHAT-backups\prod-env\20261221T145140`
+  - `dump_bytes`: `11,119,483` B (`tp_tanphat_dev.dump`)
+  - `dump_sha256`: `C9E24BD379D9750DE89AEF44BE830288104CA71BCF962EC286083F8543F28B03`
+  - `toc_lines`: `18,059` dòng
+  - `filestore_sha256`: `9C3F6145D4882DCDCB9218E93364E7D91E0D5278ED34EE853FCAF90461E4F7C6`
+  - `pause_seconds`: `15.43s`
+- **Kiểm công khai `https://tpdholding.vn` & Log Production:**
+  - `https://tpdholding.vn/web/health`: HTTP `200` (`X-TP-Env: production`, `X-TP-Release: db74b319`, `is_neutralized=false`).
+  - `https://tpdholding.vn/dang-nhap`: HTTP `200` (`10,525` B).
+  - Bundle JS công khai: `https://tpdholding.vn/web/assets/937dd63/web.assets_web.min.js` → HTTP `200` (`11,110,361` B, có `TpRelationField`, sạch `tp_kd_workspace/static/`).
+  - Bundle CSS công khai: `https://tpdholding.vn/web/assets/8dfcfe0/web.assets_web.min.css` → HTTP `200` (`2,255,242` B, `0` lỗi compile CSS).
+  - Log nâng cấp & runtime `tp-prod-odoo`: `UPGRADE_ERROR_LINES = 0`, `PROD_ODOO_ERR_COUNT = 0`.
+
+### 4.3. Bảng Đối soát Hậu kiểm SQL Production (`tp_tanphat_dev` — Chỉ đọc)
+
+| Hạng mục / Bảng CSDL | Trước phát hành (PRE) | Sau phát hành (POST) | Chênh lệch | Kết luận |
+|:---|---:|---:|---:|:---|
+| Tổng bảng `public` (`BASE TABLE`) | `774` | `733` | `-41` | Đúng 41 bảng KH-KD đã gỡ |
+| Tổng bảng `tp_%` | `243` | `202` | `-41` | Đúng 41 bảng KH-KD đã gỡ |
+| Metadata `ir_model_data` (`module='tp_kd_workspace'`) | `1,643` | `0` | `-1,643` | Sạch 100% metadata mồ côi |
+| `ir_module_module` / `ir_module_module_dependency` (`tp_kd_workspace`) | `1` / `5` | `0` / `0` | Đã gỡ sạch | Gỡ hoàn toàn khỏi registry |
+| Cột mở rộng `kd_*` trên 5 bảng chuẩn | `20` | `0` | `-20` | Đã xóa sạch không dùng `CASCADE` |
+| `hr_department` | `11` | `11` | `0` | Bảo toàn 100% |
+| `hr_employee` (nhân sự đang hoạt động) | `46` | `46` | `0` | Bảo toàn 100% (`6` NV Phòng KD nguyên vẹn) |
+| `res_users` | `72` | `72` | `0` | Bảo toàn 100% (+ `54` liên kết nhóm nền cho `6` TK KD) |
+| `res_partner` (tổng) | `393` | `393` | `0` | Bảo toàn 100% |
+| Hồ sơ đối tác CRM (`tp_in_directory=true`) / Liên hệ CRM | `223` / `40` | `223` / `40` | `0` / `0` | Bảo toàn 100% CRM |
+| `tp_cham_cong_ngay` | `1,921` | `1,921` | `0` | Bảo toàn 100% |
+| `tp_phien_cham_cong` | `974` | `974` | `0` | Bảo toàn 100% |
+| `tp_dieu_chinh_cham_cong` | `39` | `39` | `0` | Bảo toàn 100% |
+| `tp_du_lieu_khuon_mat` (khuôn mặt SenseFace 7B) | `39` | `39` | `0` | Bảo toàn 100% |
+| `tp_su_kien_cham_cong_tho` | `103` | `103` | `0` | Bảo toàn 100% |
+| `tp_yeu_cau` | `49` | `49` | `0` | Bảo toàn 100% |
+| `tp_thong_bao` | `1` | `1` | `0` | Bảo toàn 100% |
+| `maintenance_equipment` | `57` | `57` | `0` | Bảo toàn 100% |
+| `calendar_event` | `4` | `4` | `0` | Bảo toàn 100% |
+| `project_task` (việc cá nhân) | `51` | `51` | `0` | Bảo toàn 100% |
+| `tp_trach_nhiem_phong_kinh_doanh` / `_lich_su_` | `3` / `11` | `3` / `11` | `0` / `0` | Bảo toàn 100% sổ Trưởng phòng dùng chung |
+| `tp_bo_cuc_trang_chu` / `tp_lich_su_bo_cuc_trang_chu` | `1` / `2` | `1` / `2` | `0` / `0` | Bảo toàn 100% bố cục Trang chủ |
+
+### 4.4. Hạ tầng Bảo vệ (Kiểm tra Chỉ đọc Trước → Sau) & Phương án Rollback
+- **Hạ tầng bảo vệ nguyên vẹn 100%:**
+  - Laptop `9router` (`http://localhost:20128/`): `HTTP 307` trước → `HTTP 307` sau (không dừng/chạm).
+  - `PAC-PC`: `tp-9router` (`Up 6 hours (healthy)`), `tp-device-gateway` (`Up 6 hours (healthy)`, `http://127.0.0.1:8092/health` → `{"ok": true, "status": "ok", "queue_depth": 0}`), `tp-postgres` (`healthy`), `tp-dev-postgres` (`healthy`), `retail_ai_*` (`healthy`), `vmms` (`Running`), `Get-VM -Name admin` chỉ đọc giống hệt trước/sau (`not found`), ổ `C:` trống `46.58 GB / 200.00 GB`.
+- **Lệnh Rollback khẩn cấp (nếu cần khôi phục nguyên trạng bao gồm cả 41 bảng rỗng đã xóa — CHỈ chạy khi có lệnh người dùng):**
+  - Do `KD-PRUNE-001` đã xóa 41 bảng rỗng và gỡ `tp_kd_workspace` khỏi `ir_module_module`, nếu muốn khôi phục lại cả addon `tp_kd_workspace` về trạng thái trước phát hành thì cần lùi image về `rel-20261219-001` kết hợp restore bản sao lưu `C:\TANPHAT-backups\prod-env\20261221T145140`:
+    ```powershell
+    powershell -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scripts\tp_env_ctl.ps1 rollback -Target prod -Mode app -ToRelease rel-20261219-001
+    # (Trường hợp đặc biệt được người dùng yêu cầu khôi phục cả schema KH-KD từ thời điểm 14:51:40: dùng -Mode data -FromBackup "C:\TANPHAT-backups\prod-env\20261221T145140" -ConfirmDataLoss "CONFIRM-PROD-RESTORE")
+    ```
