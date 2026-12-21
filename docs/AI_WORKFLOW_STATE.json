@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-21T08:54:59.395871+00:00",
-  "last_change_id": "CHG-20261221-003",
+  "updated_at": "2026-12-21T09:21:39.973625+00:00",
+  "last_change_id": "CHG-20261221-004",
   "code_digest": "51bc4095ddae6eebb634ce26365f13fa3f5b2f113ff27c96ab0b5e887a0424c1",
   "code_file_count": 1018,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "989a1f28d4b92a7d36d49d76ab4acce5c9517919a1fe96b4d7ffd97ba7d44522",
-    "docs/CHANGELOG.md": "65de512a668c5f536e530adaa7ce6984f4cdbb305c32e85f2f22d994d2296901",
+    "docs/PROJECT_STATUS.md": "e695c7eba8ef6f431941a6b0df7cddef3f510e8ed256c8c3168aee0a9f168ad5",
+    "docs/CHANGELOG.md": "24bea00c9b42ba95538b3b81425bebd9b7656b09ccf46c9d72c8a95de3362ec9",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
     "docs/ROADMAP.md": "a708ded86ac5277210fb0c8a4c56c8b90c05d18bdb72c50481c99a7feff9b218",
-    "docs/DECISIONS.md": "a38069c9840b7adb9437754fbf509de2fe4a3d1ef226032e5decc5b7dd70606a",
+    "docs/DECISIONS.md": "537d86149d2f7b90e21bf84a11c7542c9f49968875996bc09450cdf5be298da1",
     "docs/HANDOFF_TEMPLATE.md": "c7f2182efec0f0f66ac133dc7926f619b5935db5ba65d477b88830a3b2346471",
     "docs/architecture/TP_BUSINESS_WORKFLOW.md": "4988a5387362411a5b4c667082b9875709a353dc2eb5fd4b7df0a0ffedb328f8",
     "docs/architecture/TP_DATABASE_DESIGN.md": "fb04c77e96754685e4575997b0625b17557d6ef4f4eb6cd7fc7731ac88fc0474",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "python -B -m unittest discover -s scripts/tests 37/37 PASS (0.57s), node test_ai_launcher_geometry.mjs 5/5 PASS, node test_hscroll_wheel.mjs 5/5 PASS, tp_clean_cache.py --apply 409 targets (31.95 MB), git diff --check 0"
+    "check_vi_catalog 10224 PASS; scripts/tests 37/37 PASS; odoo-bin tp_tanphat_test 60/60 PASS (0 failed, 0 errors); git diff --check 0"
   ]
 }
