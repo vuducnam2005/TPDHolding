@@ -127,6 +127,14 @@ class ResUsers(models.Model):
             except PASSKEY_PAYLOAD_ERRORS:
                 raise AccessDenied(PASSKEY_MESSAGES['rejected']) from None
         else:
+            if (
+                isinstance(credential, dict)
+                and credential.get('type') == 'password'
+                and isinstance(credential.get('password'), str)
+            ):
+                trimmed_pw = credential['password'].strip()
+                if trimmed_pw != credential['password']:
+                    credential = {**credential, 'password': trimmed_pw}
             result = super()._check_credentials(credential, env)
         if self.sudo().tp_hr_locked:
             raise AccessDenied(LOCKED_MESSAGE)

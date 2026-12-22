@@ -27,12 +27,15 @@ class IdentityCheck(models.TransientModel):
     _inherit = 'res.users.identitycheck'
 
     def _check_identity(self):
-        if self.auth_method == 'password' and isinstance(self.password, str):
-            trimmed = self.password.strip()
-            if trimmed != self.password:
-                self.password = trimmed
+        target = self
+        if self.auth_method == 'password':
+            ctx_pw = self.env.context.get('password')
+            if isinstance(ctx_pw, str):
+                trimmed = ctx_pw.strip()
+                if trimmed != ctx_pw:
+                    target = self.with_context(password=trimmed)
         try:
-            return super()._check_identity()
+            return super(IdentityCheck, target)._check_identity()
         except UserError as error:
             if self.auth_method == 'password':
                 raise UserError(self.env._('Mật khẩu của bạn chưa đúng. Vui lòng nhập lại mật khẩu của tài khoản đang đăng nhập hoặc chọn Quên mật khẩu.')) from error

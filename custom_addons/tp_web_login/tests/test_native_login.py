@@ -282,9 +282,8 @@ class TestNativeLogin(HttpCase):
         # 3. IdentityCheck accepts password with accidental leading/trailing spaces
         chk = self.env['res.users.identitycheck'].with_user(actor).create({
             'auth_method': 'password',
-            'password': f'  {self.password}  ',
         })
-        chk._check_identity()
+        chk.with_context(password=f'  {self.password}  ')._check_identity()
 
         # 4. Self-service password change trims accidental leading/trailing spaces
         new_pw = secrets.token_urlsafe(24)

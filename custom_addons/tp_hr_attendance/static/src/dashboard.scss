@@ -246,9 +246,9 @@ button.o_tp_att_ov_kpi {
 }
 @container tpov (max-width: 959.98px) {
     .o_tp_att_ov_main { grid-template-columns: minmax(0, 1fr); }
-    .o_tp_att_ov_donut_row { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 12px 20px; }
+    .o_tp_att_ov_donut_row { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 12px 24px; }
     .o_tp_att_ov_donut { width: 168px; max-width: 168px; }
-    .o_tp_att_ov_legend { max-width: none; }
+    .o_tp_att_ov_legend { max-width: 380px; }
 }
 @container tpov (max-width: 879.98px) {
     .o_tp_att_ov_grid { grid-template-columns: minmax(0, 1fr); }

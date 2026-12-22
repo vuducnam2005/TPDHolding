@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261222-004 — 2026-12-22 — Cắt khoảng trắng mật khẩu qua `context` trong `IdentityCheck`/`_check_credentials` & thu gọn chú giải biểu đồ mốc `1024px` (`tp_web_login 20.0.2.4.5`, `tp_hr_attendance 20.0.6.0.4`)
+
+- **Phạm vi:** Cập nhật `custom_addons/tp_web_login/models/{identitycheck.py,res_users.py}` và `tests/test_native_login.py` cắt khoảng trắng đầu/cuối trên `env.context['password']` và `credential['password']`; thu gọn `.o_tp_att_ov_legend { max-width: 380px; }` ở mốc `< 960px` trong `custom_addons/tp_hr_attendance/static/src/dashboard.scss`.
+- **Kiểm tra:** `py_compile` (`0`), `libsass` (`26,136` B), `git diff --check` (`0`); kết quả Odoo DEV trước đó `tp_admin_delegation 19/19`, `tp_hr_workspace 15/15`, `tp_hr_attendance 6/6` PASS; chờ chạy lại `TestNativeLogin` & kiểm thử lưu Chức vụ UI 3 vai trò trên DEV.
+
 ## CHG-20261222-003 — 2026-12-22 — Sửa phân quyền 3 cấp Admin (`hr.job` & chống bypass danh mục), tự động cắt khoảng trắng tài khoản/mật khẩu, và tối ưu mật độ đa màn hình Tổng quan chấm công (`tp_admin_delegation 20.0.3.3.0`, `tp_hr_workspace 20.0.1.33.1`, `tp_web_login 20.0.2.4.5`, `tp_hr_attendance 20.0.6.0.4`)
 
 - **Phạm vi:**
