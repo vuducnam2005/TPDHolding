@@ -253,3 +253,60 @@ class TestNativeLogin(HttpCase):
         # Session B stays active even after A's stale session was terminated
         self.opener.cookies.set('session_id', sid_b)
         self.assertEqual(self.url_open('/api/v1/me').status_code, 200)
+
+    def test_login_and_password_trim_leading_trailing_whitespace(self):
+        actor = new_test_user(
+            self.env, login='auth.trim.whitespace.user', password=self.password,
+            groups='base.group_user',
+        )
+        # 1. Native /web/login POST with leading/trailing spaces on both login and password
+        document = self._document(self.url_open('/web/login'))
+        response = self.url_open('/web/login', method='POST', data={
+            'csrf_token': document.xpath("//input[@name='csrf_token']/@value")[0],
+            'login': f'  {actor.login}  ',
+            'password': f'  {self.password}  ',
+            'type': 'password',
+            'redirect': '/odoo/tp-home',
+        }, allow_redirects=False)
+        self.assertEqual(response.status_code, 303)
+        self.assertIn(response.headers['Location'], ('/odoo/tp-home', '/app/tp-home', '/app/trang-chu'))
+
+        # 2. JSON-RPC /web/session/authenticate with leading/trailing spaces
+        self.opener.cookies.clear()
+        rpc_res = self.url_open('/web/session/authenticate', json={
+            'jsonrpc': '2.0', 'method': 'call', 'id': 20,
+            'params': {'db': get_db_name(), 'login': f' {actor.login}\t', 'password': f'\t{self.password} '},
+        })
+        self.assertEqual(rpc_res.json()['result']['uid'], actor.id)
+
+        # 3. IdentityCheck accepts password with accidental leading/trailing spaces
+        chk = self.env['res.users.identitycheck'].with_user(actor).create({
+            'auth_method': 'password',
+            'password': f'  {self.password}  ',
+        })
+        chk._check_identity()
+
+        # 4. Self-service password change trims accidental leading/trailing spaces
+        new_pw = secrets.token_urlsafe(24)
+        ok = self.env['res.users'].with_user(actor).tp_change_my_password(
+            f'  {self.password} ', f' {new_pw}  ', f'  {new_pw} ',
+        )
+        self.assertTrue(ok)
+        self.opener.cookies.clear()
+        rpc_new = self.url_open('/web/session/authenticate', json={
+            'jsonrpc': '2.0', 'method': 'call', 'id': 21,
+            'params': {'db': get_db_name(), 'login': actor.login, 'password': new_pw},
+        })
+        self.assertEqual(rpc_new.json()['result']['uid'], actor.id)
+
+        # 5. HR-locked account notice still triggers when login & password have accidental spaces
+        actor._tp_set_account_lock(True, 'Synthetic whitespace lock test')
+        self.opener.cookies.clear()
+        doc_locked = self._document(self.url_open('/web/login'))
+        locked_resp = self.url_open('/web/login', method='POST', data={
+            'csrf_token': doc_locked.xpath("//input[@name='csrf_token']/@value")[0],
+            'login': f' {actor.login} ',
+            'password': f' {new_pw} ',
+            'type': 'password',
+        })
+        self.assertIn('Tài khoản đã bị khóa. Vui lòng gửi phản hồi.', locked_resp.text)

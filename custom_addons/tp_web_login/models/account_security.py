@@ -279,9 +279,15 @@ class AccountSecurity(models.Model):
         """Change the current session user's own password via native Odoo verification & hashing."""
         if self.env.user.share:
             raise AccessError(self.env._('Chức năng dành cho tài khoản nội bộ.'))
+        if isinstance(old_password, str):
+            old_password = old_password.strip()
+        if isinstance(new_password, str):
+            new_password = new_password.strip()
+        if isinstance(confirm_password, str):
+            confirm_password = confirm_password.strip()
         if not isinstance(old_password, str) or not old_password:
             raise UserError(self.env._('Vui lòng nhập mật khẩu hiện tại.'))
-        if not isinstance(new_password, str) or not new_password.strip():
+        if not isinstance(new_password, str) or not new_password:
             raise UserError(self.env._('Vui lòng nhập mật khẩu mới.'))
         if not isinstance(confirm_password, str) or new_password != confirm_password:
             raise UserError(self.env._('Xác nhận mật khẩu mới chưa khớp.'))

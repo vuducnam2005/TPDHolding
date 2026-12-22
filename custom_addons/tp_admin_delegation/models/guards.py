@@ -724,6 +724,88 @@ class ProtectedEmployee(models.Model):
         self._tp_assert_not_original_admin_employee()
         return super().unlink()
 
+    def _tp_check_permanent_delete_rights(self):
+        res = super()._tp_check_permanent_delete_rights()
+        assert_can_manage_account_targets(
+            self.env,
+            self.sudo().with_context(active_test=False).mapped('user_id'),
+            allow_self=True,
+        )
+        return res
+
+
+def _users_touched_by_m2m_commands(env, commands, current_users):
+    """Collect res.users records added or removed by M2M commands (e.g. hr.job.interviewer_ids)."""
+    Users = env['res.users'].sudo().with_context(active_test=False)
+    current = current_users.sudo().with_context(active_test=False)
+    touched = Users.browse()
+    for command in commands or ():
+        if not isinstance(command, (list, tuple)) or not command:
+            continue
+        op = command[0]
+        if op == 6:
+            new_set = Users.browse(command[2] or [])
+            touched |= (current - new_set) | (new_set - current)
+        elif op == 5:
+            touched |= current
+        elif op in (2, 3, 4) and len(command) > 1 and command[1]:
+            touched |= Users.browse(command[1])
+    return touched
+
+
+class ProtectedHrJob(models.Model):
+    _inherit = 'hr.job'
+
+    def write(self, vals):
+        if self and not _is_trusted_supreme_or_cli(self.env):
+            if 'employee_ids' in vals:
+                _assert_profile_commands(self.env, vals)
+            if 'interviewer_ids' in vals and 'interviewer_ids' in self._fields:
+                touched = _users_touched_by_m2m_commands(
+                    self.env,
+                    vals.get('interviewer_ids'),
+                    self.sudo().with_context(active_test=False).mapped('interviewer_ids'),
+                )
+                if touched:
+                    assert_can_manage_account_targets(self.env, touched, allow_self=True)
+        return super().write(vals)
+
+    def unlink(self):
+        if self and not _is_trusted_supreme_or_cli(self.env):
+            linked_emps = self.env['hr.employee'].sudo().with_context(active_test=False).search([
+                ('job_id', 'in', self.ids),
+            ])
+            linked_versions = self.env['hr.version'].sudo().with_context(active_test=False).search([
+                ('job_id', 'in', self.ids),
+            ])
+            users = _users_for_employees(self.env, linked_emps | linked_versions.mapped('employee_id'))
+            if users:
+                assert_can_manage_account_targets(self.env, users, allow_self=False)
+        return super().unlink()
+
+
+class ProtectedHrDepartment(models.Model):
+    _inherit = 'hr.department'
+
+    def write(self, vals):
+        if self and not _is_trusted_supreme_or_cli(self.env) and 'member_ids' in vals:
+            _assert_profile_commands(self.env, {'employee_ids': vals.get('member_ids')})
+        return super().write(vals)
+
+    def unlink(self):
+        if self and not _is_trusted_supreme_or_cli(self.env):
+            linked_emps = self.env['hr.employee'].sudo().with_context(active_test=False).search([
+                ('department_id', 'in', self.ids),
+            ])
+            linked_versions = self.env['hr.version'].sudo().with_context(active_test=False).search([
+                ('department_id', 'in', self.ids),
+            ])
+            managers = self.sudo().with_context(active_test=False).mapped('manager_id')
+            users = _users_for_employees(self.env, linked_emps | linked_versions.mapped('employee_id') | managers)
+            if users:
+                assert_can_manage_account_targets(self.env, users, allow_self=False)
+        return super().unlink()
+
 
 class ProtectedPartner(models.Model):
     _inherit = 'res.partner'

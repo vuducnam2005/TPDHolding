@@ -1,5 +1,14 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261222-003 — 2026-12-22 — Sửa phân quyền 3 cấp Admin (`hr.job` & chống bypass danh mục), tự động cắt khoảng trắng tài khoản/mật khẩu, và tối ưu mật độ đa màn hình Tổng quan chấm công (`tp_admin_delegation 20.0.3.3.0`, `tp_hr_workspace 20.0.1.33.1`, `tp_web_login 20.0.2.4.5`, `tp_hr_attendance 20.0.6.0.4`)
+
+- **Phạm vi:**
+  - `custom_addons/tp_admin_delegation 20.0.3.3.0`: thêm `hr_recruitment.group_hr_recruitment_manager` vào `OPTIONAL_ADMIN_GROUP_XMLIDS` (khắc phục lỗi Admin hệ thống & Admin phân quyền bị chỉ đọc `hr.job` do `hr_recruitment` tắt ACL `hr.access_hr_job_user`, không lộ menu Tuyển dụng nhờ `tp_branding.release_registry`), viết migration idempotent `migrations/20.0.3.3.0/post-migrate.py` đồng bộ nhóm theo sổ hiệu lực kèm báo cáo trước/sau, bổ sung `ProtectedHrJob`/`ProtectedHrDepartment` và `_tp_check_permanent_delete_rights` chặn bypass hồ sơ admin được bảo vệ, bổ sung unit test `test_08_hr_job_and_catalog_three_tier_rbac_and_bypass_protection`.
+  - `custom_addons/tp_hr_workspace 20.0.1.33.1`: siết bảo vệ mục tiêu admin trên `action_change_position`/`RoleWizard._validate` (`hr_role.py`), tự động trim khoảng trắng trên giao diện cấp/đặt lại mật khẩu & đổi tên đăng nhập (`account_credentials.{js,xml}`) và xác nhận mật khẩu xóa vĩnh viễn (`employee_delete.py`).
+  - `custom_addons/tp_web_login 20.0.2.4.5`: tự động trim khoảng trắng đầu/cuối trên cả UI & backend cho đăng nhập (`/dang-nhap`, `/web/login`, `/web/session/authenticate`), xác minh danh tính (`identitycheck`), và tự đổi mật khẩu (`account_security`), kèm unit test `test_login_and_password_trim_leading_trailing_whitespace`.
+  - `custom_addons/tp_hr_attendance 20.0.6.0.4`: bọc `.o_tp_att_ov_inner` (`max-width: 1360px`), thu gọn khoảng đệm/donut/dòng bảng và cân đối tỷ lệ 5 cột theo 3 bậc `@container tpov` để loại bỏ cảm giác thưa trên màn rộng và tối ưu đa màn hình.
+- **Kiểm tra trước DEV:** `py_compile` (`14/14` PASS), XML parse (`3/3` PASS), `libsass` (`26,137` B PASS), `node --check` (`4/4` PASS), `git diff --check` (`0`).
+
 ## CHG-20261222-002 — 2026-12-22 — Đồng bộ kiểu chữ 5 tiêu đề cột bảng “Chấm công gần nhất” & kết quả Odoo 29/29 PASS trên DEV (`tp_hr_attendance 20.0.6.0.3`)
 
 - **Phạm vi:** Scope `tbody .o_name`, `tbody .o_dept`, `tbody .o_job` trong `custom_addons/tp_hr_attendance/static/src/dashboard.scss` để cả 5 tiêu đề cột trong `thead` đồng nhất màu và độ đậm.

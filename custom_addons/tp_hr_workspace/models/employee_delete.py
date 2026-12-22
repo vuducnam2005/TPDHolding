@@ -193,6 +193,7 @@ class HrEmployee(models.Model):
         touches ``identity-check-last`` and never stores the password.
         """
         user = self.env.user
+        password = password.strip() if isinstance(password, str) else password
         attempted = False
         try:
             with user._assert_can_auth(user=user.login):

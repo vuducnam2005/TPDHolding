@@ -27,6 +27,10 @@ class IdentityCheck(models.TransientModel):
     _inherit = 'res.users.identitycheck'
 
     def _check_identity(self):
+        if self.auth_method == 'password' and isinstance(self.password, str):
+            trimmed = self.password.strip()
+            if trimmed != self.password:
+                self.password = trimmed
         try:
             return super()._check_identity()
         except UserError as error:

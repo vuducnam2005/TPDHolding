@@ -104,7 +104,7 @@ class EmployeeRole(models.Model):
                 'context': {'default_employee_id': self.id}}
 
     def action_change_position(self):
-        self._tp_account_admin()
+        self._tp_account_admin(existing=bool(self.user_id))
         return {'type': 'ir.actions.act_window', 'name': 'Đổi chức vụ',
                 'res_model': 'tp.hr.role.wizard', 'view_mode': 'form', 'target': 'new',
                 'context': {'default_employee_id': self.id, 'default_change_kind': 'job', 'dialog_size': 'medium'}}
@@ -157,7 +157,9 @@ class RoleWizard(models.TransientModel):
 
     def _validate(self):
         self.ensure_one()
-        employee = self.employee_id._tp_account_admin(existing=self.change_kind == 'role')
+        employee = self.employee_id._tp_account_admin(
+            existing=True if self.change_kind == 'role' else bool(self.employee_id.user_id),
+        )
         if self.change_kind == 'role' and employee.version_id != employee.current_version_id:
             raise UserError(self.env._('Phân quyền phải dùng hồ sơ hiện hành, không dùng phiên bản lịch sử hoặc tương lai.'))
         if self.change_kind == 'role' and not employee._tp_role_supported():

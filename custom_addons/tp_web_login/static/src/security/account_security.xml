@@ -81,7 +81,8 @@
                                                t-att-disabled="this.state.pwBusy"
                                                t-att-aria-invalid="this.state.pwErrors.current ? 'true' : 'false'"
                                                t-att-aria-describedby="this.state.pwErrors.current ? 'tp-pw-current-err' : undefined"
-                                               t-on-input="(ev) => this.onPasswordInput('current', ev)"/>
+                                               t-on-input="(ev) => this.onPasswordInput('current', ev)"
+                                               t-on-blur="() => this.trimPasswordField('current')"/>
                                         <button type="button"
                                                 class="tp-eye-btn"
                                                 t-att-title="this.state.pwShowCurrent ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'"
@@ -109,7 +110,8 @@
                                                    t-att-disabled="this.state.pwBusy"
                                                    t-att-aria-invalid="this.state.pwErrors.next ? 'true' : 'false'"
                                                    t-att-aria-describedby="this.state.pwErrors.next ? 'tp-pw-new-err' : undefined"
-                                                   t-on-input="(ev) => this.onPasswordInput('next', ev)"/>
+                                                   t-on-input="(ev) => this.onPasswordInput('next', ev)"
+                                                   t-on-blur="() => this.trimPasswordField('next')"/>
                                             <button type="button"
                                                     class="tp-eye-btn"
                                                     t-att-title="this.state.pwShowNew ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'"
@@ -136,7 +138,8 @@
                                                    t-att-disabled="this.state.pwBusy"
                                                    t-att-aria-invalid="this.state.pwErrors.confirm ? 'true' : 'false'"
                                                    t-att-aria-describedby="this.state.pwErrors.confirm ? 'tp-pw-confirm-err' : undefined"
-                                                   t-on-input="(ev) => this.onPasswordInput('confirm', ev)"/>
+                                                   t-on-input="(ev) => this.onPasswordInput('confirm', ev)"
+                                                   t-on-blur="() => this.trimPasswordField('confirm')"/>
                                             <button type="button"
                                                     class="tp-eye-btn"
                                                     t-att-title="this.state.pwShowConfirm ? 'Ẩn xác nhận mật khẩu mới' : 'Hiện xác nhận mật khẩu mới'"

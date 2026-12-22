@@ -39,6 +39,7 @@ CORE_ADMIN_GROUP_XMLIDS = (
     'maintenance.group_equipment_manager',
 )
 OPTIONAL_ADMIN_GROUP_XMLIDS = (
+    'hr_recruitment.group_hr_recruitment_manager',
     'account.group_account_manager',
     'spreadsheet_dashboard.group_dashboard_manager',
     'hr_expense.group_hr_expense_manager',
@@ -113,9 +114,14 @@ def _sync_full_admin_group_profile(env):
         full_group = full_group.sudo()
         missing_full = target_groups - full_group.implied_ids
         if missing_full:
+            before_cnt = len(full_group.implied_ids)
             full_group.with_context(_tp_admin_migrate=_MIGRATE).write({
                 'implied_ids': [Command.link(gid) for gid in missing_full.ids],
             })
+            _logger.info(
+                'Synced group_full_admin implied_ids (%s -> %s): added %s',
+                before_cnt, len(full_group.implied_ids), sorted(missing_full.mapped('full_name')),
+            )
     if orig_group:
         orig_group = orig_group.sudo()
         updates = {}
@@ -125,7 +131,13 @@ def _sync_full_admin_group_profile(env):
         if orig_group.name != SYSTEM_ADMIN_LABEL:
             updates['name'] = SYSTEM_ADMIN_LABEL
         if updates:
+            before_cnt = len(orig_group.implied_ids)
             orig_group.with_context(_tp_admin_migrate=_MIGRATE).write(updates)
+            if missing_orig:
+                _logger.info(
+                    'Synced group_original_admin implied_ids (%s -> %s): added %s',
+                    before_cnt, len(orig_group.implied_ids), sorted(missing_orig.mapped('full_name')),
+                )
 
     import_mod_access = env.ref('base_import_module.access_base_import_module', raise_if_not_found=False)
     if orig_group and import_mod_access and import_mod_access._name == 'ir.access':

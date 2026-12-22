@@ -75,6 +75,12 @@ export class IdentityCheckController extends FormController {
         if (passkey && !(await this.tpCollectPasskey())) {
             return false;
         }
+        if (params.name === "run_check" && !passkey) {
+            const rawPwd = this.model.root.data.password;
+            if (typeof rawPwd === "string" && rawPwd !== rawPwd.trim()) {
+                await this.model.root.update({ password: rawPwd.trim() });
+            }
+        }
         const result = await super.beforeExecuteActionButton(params);
         if (result !== false && params.name === "run_check" && !passkey) {
             // The native error dialog must restore an enabled input, not the disabled submit button.

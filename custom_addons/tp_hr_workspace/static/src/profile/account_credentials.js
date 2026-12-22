@@ -67,14 +67,25 @@ export class AccountCredentials extends Component {
     }
     get errors() { return this.state.attempted ? credentialErrors(this.state, this.props.minLength, this.props.reset) : []; }
     fieldError(id) { return this.errors.find(e => e.id === id)?.message || ""; }
+    trimField(field) {
+        if (typeof this.state[field] === "string") {
+            const trimmed = this.state[field].trim();
+            if (trimmed !== this.state[field]) {
+                this.state[field] = trimmed;
+            }
+        }
+    }
     async submit(ev) {
         ev?.preventDefault();
         if (this.state.busy) return;
+        this.trimField("login");
+        this.trimField("password");
+        this.trimField("confirmation");
         this.state.attempted = true; this.state.server = null;
         if (this.errors.length) { this.state.attempt++; return; }
         this.state.busy = true;
         try {
-            const args = this.props.reset ? [this.state.password, this.state.confirmation] : [this.state.login.trim(), this.state.password, this.state.confirmation];
+            const args = this.props.reset ? [this.state.password, this.state.confirmation] : [this.state.login, this.state.password, this.state.confirmation];
             await this.orm.call("tp.hr.account.wizard", this.props.reset ? "action_set_password" : "action_create_user", [[this.props.wizardId], ...args]);
             this.state.password = ""; this.state.confirmation = "";
             this.props.close();
@@ -108,14 +119,23 @@ export class ChangeLogin extends Component {
         const message = this.state.attempted && loginError(this.state.login, this.props.currentLogin);
         return message ? [{id: "tp_login_new", label: "Tên đăng nhập mới", message, location: "Đổi tên đăng nhập"}] : [];
     }
+    trimLogin() {
+        if (typeof this.state.login === "string") {
+            const trimmed = this.state.login.trim();
+            if (trimmed !== this.state.login) {
+                this.state.login = trimmed;
+            }
+        }
+    }
     async submit(ev) {
         ev?.preventDefault();
         if (this.state.busy) return;
+        this.trimLogin();
         this.state.attempted = true; this.state.server = null;
         if (this.errors.length) { this.state.attempt++; return; }
         this.state.busy = true;
         try {
-            await this.orm.call("tp.hr.account.wizard", "action_change_login", [[this.props.wizardId], this.state.login.trim()]);
+            await this.orm.call("tp.hr.account.wizard", "action_change_login", [[this.props.wizardId], this.state.login]);
             this.props.close();
             this.notification.add("Đã đổi tên đăng nhập. Nhân viên cần đăng nhập lại bằng tên mới; mật khẩu giữ nguyên.", { type: "success" });
             await this.action.doAction("soft_reload");

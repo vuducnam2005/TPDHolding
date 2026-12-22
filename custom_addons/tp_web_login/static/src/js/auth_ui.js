@@ -17,13 +17,51 @@ patch(ShowPassword.prototype, {
     },
 });
 
+const TRIM_INPUT_SELECTOR = 'input[name="login"], input[name="password"], input[name="confirm_password"]';
+
+function trimInputElement(input) {
+    if (!input || typeof input.value !== "string") {
+        return;
+    }
+    const trimmed = input.value.trim();
+    if (trimmed !== input.value) {
+        input.value = trimmed;
+    }
+}
+
 // Native login owns captcha/spinner; preserve POST and allow retry after a stalled request.
 export class AuthSubmit extends Interaction {
     static selector = ".tp-native-login form";
     dynamicContent = {
-        _root: { "t-on-submit": this.onSubmit },
+        _root: {
+            "t-on-submit": this.onSubmit,
+            "t-on-focusout": this.onFocusOut,
+            "t-on-change": this.onFieldChange,
+            "t-on-paste": this.onPaste,
+        },
         _window: { "t-on-pageshow": this.reset },
     };
+    trimAllCredentials() {
+        for (const input of this.el.querySelectorAll(TRIM_INPUT_SELECTOR)) {
+            trimInputElement(input);
+        }
+    }
+    onFocusOut(ev) {
+        if (ev.target?.matches?.(TRIM_INPUT_SELECTOR)) {
+            trimInputElement(ev.target);
+        }
+    }
+    onFieldChange(ev) {
+        if (ev.target?.matches?.(TRIM_INPUT_SELECTOR)) {
+            trimInputElement(ev.target);
+        }
+    }
+    onPaste(ev) {
+        const target = ev.target;
+        if (target?.matches?.(TRIM_INPUT_SELECTOR)) {
+            queueMicrotask(() => trimInputElement(target));
+        }
+    }
     reset() {
         this.pending = false;
         this.el.removeAttribute("aria-busy");
@@ -35,6 +73,7 @@ export class AuthSubmit extends Interaction {
         }
     }
     onSubmit(ev) {
+        this.trimAllCredentials();
         if (ev.defaultPrevented) { return; }
         if (this.pending) { ev.preventDefault(); return; }
         this.pending = true;

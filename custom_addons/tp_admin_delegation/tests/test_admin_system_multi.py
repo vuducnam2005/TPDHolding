@@ -442,6 +442,148 @@ class TestMultiSystemAdminPolicy(DelegationCase):
             with self.assertRaises(AccessError):
                 self.env['tp.ai.assistant'].with_user(self.reg_admin).with_company(self.company).tp_get_ai_admin_config()
 
+    def test_08_hr_job_and_catalog_three_tier_rbac_and_bypass_protection(self):
+        """Three-tier Admin RBAC on hr.job + bypass closure on hr.job/hr.department/wizards + live grant/revoke."""
+        self._delegation()._change(self.sys_a, self.company, 'grant', 'Cấp Admin hệ thống kiểm hr.job', admin_level='system_admin')
+        self._delegation()._change(self.reg_admin, self.company, 'grant', 'Cấp Admin phân quyền kiểm hr.job', admin_level='admin')
+
+        Job = self.env['hr.job']
+        # 1. All 3 admin tiers can create and rename hr.job; regular staff is blocked.
+        job_sup = Job.with_user(self.admin).with_company(self.company).create({
+            'name': 'Chức vụ test tối cao',
+            'company_id': self.company.id,
+        })
+        job_sys = Job.with_user(self.sys_a).with_company(self.company).create({
+            'name': 'Chức vụ test hệ thống',
+            'company_id': self.company.id,
+        })
+        job_adm = Job.with_user(self.reg_admin).with_company(self.company).create({
+            'name': 'Chức vụ test phân quyền',
+            'company_id': self.company.id,
+        })
+        with self.assertRaises(AccessError):
+            Job.with_user(self.staff).with_company(self.company).create({
+                'name': 'Chức vụ nhân viên tự tạo',
+                'company_id': self.company.id,
+            })
+        with self.assertRaises(AccessError):
+            job_adm.with_user(self.staff).with_company(self.company).write({'name': 'Nhân viên tự sửa'})
+
+        # 2. Assign shared job to Supreme Admin, System Admin, and regular staff; verify rename preserves ID & links
+        #    and propagates consistently to hr.employee, hr.employee.public, org_chart, and attendance overview.
+        self.supreme_emp.sudo().write({'job_id': job_sup.id})
+        self.emp_a.sudo().write({'job_id': job_sup.id})
+        self.emp_staff.with_user(self.reg_admin).with_company(self.company).write({'job_id': job_sup.id})
+        orig_job_id = job_sup.id
+
+        # Admin phân quyền renames shared job (held by Supreme + System + Staff) -> allowed, preserves ID & links!
+        job_sup.with_user(self.reg_admin).with_company(self.company).write({'name': 'Kỹ sư trưởng (đã đổi tên)'})
+        self.assertEqual(job_sup.id, orig_job_id)
+        self.assertEqual(self.emp_staff.job_id.id, orig_job_id)
+        self.assertEqual(self.emp_staff.job_id.name, 'Kỹ sư trưởng (đã đổi tên)')
+        pub_staff = self.env['hr.employee.public'].sudo().browse(self.emp_staff.id)
+        self.assertEqual(pub_staff.job_id.name, 'Kỹ sư trưởng (đã đổi tên)')
+
+        # System Admin also renames the shared job cleanly.
+        job_sup.with_user(self.sys_a).with_company(self.company).write({'name': 'Chuyên gia kỹ thuật cao cấp'})
+        self.assertEqual(self.emp_staff.job_id.name, 'Chuyên gia kỹ thuật cao cấp')
+        self.assertTrue(self.admin._tp_is_supreme_admin(), 'Renaming hr.job must never alter admin privileges')
+        self.assertTrue(self.sys_a._tp_is_system_admin())
+        self.assertTrue(self.reg_admin._tp_is_granted_admin())
+
+        if 'tp.hr.org.chart' in self.env:
+            chart = self.env['tp.hr.org.chart'].with_user(self.reg_admin).with_company(self.company).get_org_chart_data()
+            self.assertIn('Chuyên gia kỹ thuật cao cấp', json.dumps(chart, ensure_ascii=False))
+
+        # 3. Assign job via action_change_position on regular staff succeeds for Admin phân quyền;
+        #    archiving unused job succeeds; unlinking unused job succeeds.
+        action_pos = self.emp_staff.with_user(self.reg_admin).with_company(self.company).action_change_position()
+        self.assertEqual(action_pos['res_model'], 'tp.hr.role.wizard')
+        wiz_pos = self.env['tp.hr.role.wizard'].with_user(self.reg_admin).with_company(self.company).create({
+            'employee_id': self.emp_staff.id,
+            'change_kind': 'job',
+            'job_id': job_adm.id,
+            'reason': 'Đổi chức vụ nhân viên thường',
+        })
+        wiz_pos.action_preview()
+        wiz_pos.action_apply()
+        self.assertEqual(self.emp_staff.job_id, job_adm)
+
+        job_sys.with_user(self.reg_admin).with_company(self.company).write({'active': False})
+        self.assertFalse(job_sys.active)
+        job_sys.with_user(self.sys_a).with_company(self.company).unlink()
+        self.assertFalse(job_sys.exists())
+
+        # 4. Bypass closure on hr.job / hr.department / wizards / delete preview against protected admins.
+        with self.assertRaises(AccessError):
+            job_sup.with_user(self.reg_admin).with_company(self.company).write({
+                'employee_ids': [Command.unlink(self.emp_a.id)],
+            })
+        if 'interviewer_ids' in Job._fields:
+            with self.assertRaises(AccessError):
+                job_sup.with_user(self.reg_admin).with_company(self.company).write({
+                    'interviewer_ids': [Command.link(self.admin.id)],
+                })
+            with self.assertRaises(AccessError):
+                job_sup.with_user(self.sys_a).with_company(self.company).write({
+                    'interviewer_ids': [Command.link(self.admin.id)],
+                })
+        # Cannot delete hr.job held by Supreme/System Admin (would wipe job_id via ON DELETE SET NULL).
+        with self.assertRaises(AccessError):
+            job_sup.with_user(self.reg_admin).with_company(self.company).unlink()
+        with self.assertRaises(AccessError):
+            job_sup.with_user(self.sys_a).with_company(self.company).unlink()
+
+        # Cannot delete hr.department containing protected admins or tamper member_ids.
+        dept_with_admins = self.supreme_emp.department_id
+        with self.assertRaises(AccessError):
+            dept_with_admins.with_user(self.reg_admin).with_company(self.company).unlink()
+        with self.assertRaises(AccessError):
+            dept_with_admins.with_user(self.sys_a).with_company(self.company).unlink()
+        with self.assertRaises(AccessError):
+            dept_with_admins.with_user(self.reg_admin).with_company(self.company).write({
+                'member_ids': [Command.unlink(self.emp_a.id)],
+            })
+
+        # Cannot open action_change_position or tp_permanent_delete_preview on protected admins.
+        with self.assertRaises(AccessError):
+            self.emp_a.with_user(self.reg_admin).with_company(self.company).action_change_position()
+        with self.assertRaises(AccessError):
+            self.supreme_emp.with_user(self.sys_a).with_company(self.company).action_change_position()
+        with self.assertRaises(AccessError):
+            self.emp_a.with_user(self.reg_admin).with_company(self.company).tp_permanent_delete_preview()
+        with self.assertRaises(AccessError):
+            self.supreme_emp.with_user(self.sys_a).with_company(self.company).tp_permanent_delete_preview()
+
+        # 5. Multi-company isolation on hr.job.
+        other_company = self.env['res.company'].sudo().create({'name': 'Synthetic Other Co Job RBAC'})
+        other_job = Job.sudo().create({'name': 'Chức vụ công ty khác', 'company_id': other_company.id})
+        with self.assertRaises(AccessError):
+            other_job.with_user(self.reg_admin).with_company(self.company).write({'name': 'Sửa vượt công ty'})
+        with self.assertRaises(AccessError):
+            other_job.with_user(self.sys_a).with_company(self.company).write({'name': 'Sửa vượt công ty sys'})
+
+        # 6. Live grant/revoke effect without manual cache clear + HR fields untouched + idempotent migration.
+        staff_dept_before = self.emp_staff.department_id
+        staff_job_before = self.emp_staff.job_id
+        self._delegation()._change(self.staff, self.company, 'grant', 'Cấp Admin cho staff', admin_level='admin')
+        self.assertEqual(self.emp_staff.department_id, staff_dept_before)
+        self.assertEqual(self.emp_staff.job_id, staff_job_before)
+        self.assertTrue(Job.with_user(self.staff).with_company(self.company).has_access('write'))
+        job_adm.with_user(self.staff).with_company(self.company).write({'name': 'Staff mới cấp Admin sửa được'})
+
+        self._delegation()._change(self.staff, self.company, 'revoke', 'Thu hồi quyền Admin staff')
+        self.assertFalse(Job.with_user(self.staff).with_company(self.company).has_access('write'))
+        with self.assertRaises(AccessError):
+            job_adm.with_user(self.staff).with_company(self.company).write({'name': 'Sau thu hồi phải bị chặn'})
+        self.assertEqual(self.emp_staff.department_id, staff_dept_before)
+        self.assertEqual(self.emp_staff.job_id, staff_job_before)
+
+        # Migration re-run stays idempotent and never revives revoked grant.
+        self.env['tp.admin.delegation']._migrate_admin_system_001()
+        self.assertFalse(self.staff._tp_is_granted_admin())
+        self.assertFalse(Job.with_user(self.staff).with_company(self.company).has_access('write'))
+
 
 @tagged('post_install', '-at_install')
 class TestMultiSystemAdminHttp(HttpCase):

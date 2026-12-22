@@ -251,7 +251,20 @@ export class AccountSecurity extends Component {
         }
     }
 
+    trimPasswordField(field) {
+        if (field === "current" && typeof this.state.pwCurrent === "string") {
+            this.state.pwCurrent = this.state.pwCurrent.trim();
+        } else if (field === "next" && typeof this.state.pwNew === "string") {
+            this.state.pwNew = this.state.pwNew.trim();
+        } else if (field === "confirm" && typeof this.state.pwConfirm === "string") {
+            this.state.pwConfirm = this.state.pwConfirm.trim();
+        }
+    }
+
     validatePasswordForm() {
+        this.trimPasswordField("current");
+        this.trimPasswordField("next");
+        this.trimPasswordField("confirm");
         const errors = { current: "", next: "", confirm: "" };
         if (!this.state.pwCurrent) {
             errors.current = "Vui lòng nhập mật khẩu hiện tại.";

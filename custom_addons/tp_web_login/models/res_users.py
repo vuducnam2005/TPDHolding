@@ -166,6 +166,11 @@ class ResUsers(models.Model):
     def _login(self, credential, user_agent_env):
         if credential.get('type') == 'webauthn':
             return self._tp_passkey_login(credential, user_agent_env)
+        # Auto-trim accidental leading/trailing whitespace on login & password inputs.
+        credential = dict(credential)
+        for key in ('login', 'password'):
+            if isinstance(credential.get(key), str):
+                credential[key] = credential[key].strip()
         # Native login ignores inactive users. Check only explicitly HR-locked
         # identities here, inside native rate limiting; never activate them.
         candidate = self.sudo().with_context(active_test=False).search([

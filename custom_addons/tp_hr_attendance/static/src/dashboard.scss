@@ -9,36 +9,38 @@
 .o_tp_att_ov {
     --ov-main: #2563eb; --ov-in: #0d9488; --ov-out: #7c3aed; --ov-warn: #d97706; --ov-danger: #dc2626; --ov-none: #64748b;
     --ov-card-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 1px rgba(15, 23, 42, .03);
+    padding: 14px 18px 24px;
     overflow-x: hidden; overscroll-behavior: contain;
     // Layout follows the space the screen really gets (the HR sidebar takes ~260px), not the viewport.
     container: tpov / inline-size;
     background: linear-gradient(180deg, #eaf1ff 0, #f3f7fc 240px) no-repeat, var(--att-bg);
     background-attachment: local;
 }
+.o_tp_att_ov_inner { width: 100%; max-width: 1360px; margin-inline: auto; min-width: 0; }
 
 // Row 1: title and export.
-.o_tp_att_ov_head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.o_tp_att_ov_head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 10px; }
 .o_tp_att_ov_title { min-width: 0; }
-.o_tp_att_ov_alert { margin-bottom: 12px; }
+.o_tp_att_ov_alert { margin-bottom: 10px; }
 
 // Row 2: period (left) and filters (right); each group wraps as a whole when the row is too narrow.
 .o_tp_att_ov_filters {
-    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; padding: 12px 14px; margin-bottom: 14px;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px;
     background: var(--att-surface); border: 1px solid var(--att-line); border-radius: 12px; box-shadow: var(--ov-card-shadow);
     .o_tp_att_field { margin: 0; }
     .o_tp_att_field select { max-width: 210px; }
     .o_tp_att_segment button { min-width: 0; padding: 0 11px; }
 }
-.o_tp_att_ov_when, .o_tp_att_ov_which { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; min-width: 0; }
+.o_tp_att_ov_when, .o_tp_att_ov_which { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; min-width: 0; }
 .o_tp_att_ov_search input { width: 180px; }
 .o_tp_att_ov_range span { color: var(--att-muted); }
 
 // Group cards: one classification day, two equal-width cards ("Đã check in" & "Đã check out").
-.o_tp_att_ov_groups { margin-bottom: 14px; }
+.o_tp_att_ov_groups { margin-bottom: 12px; }
 .o_tp_att_ov_groups_info { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 8px; font-size: 13px; color: var(--att-muted);
     > span + span::before { content: "·"; margin: 0 8px; color: #94a3b8; }
     b { color: var(--att-navy); font-weight: 600; font-variant-numeric: tabular-nums; } }
-.o_tp_att_ov_kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.o_tp_att_ov_kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 // Compact strip: icon + name over "Xem danh sách" on the left, the number on the right (one short row per card).
 .o_tp_att_ov_kpi {
     --kpi: var(--ov-main); --kpi-soft: #eaf1ff;
@@ -88,71 +90,71 @@ button.o_tp_att_ov_kpi {
     &.o_neutral { background: #eef1f5; color: #475569; }
 }
 
-.o_tp_att_ov_grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; align-items: stretch; }
-.o_tp_att_ov_main { grid-template-columns: minmax(276px, 31fr) minmax(0, 69fr); align-items: start; }
+.o_tp_att_ov_grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; align-items: stretch; }
+.o_tp_att_ov_main { grid-template-columns: minmax(272px, 31fr) minmax(0, 69fr); align-items: start; }
 .o_tp_att_ov_card {
-    min-width: 0; padding: 16px 18px; background: var(--att-surface); border: 1px solid var(--att-line); border-radius: 14px;
+    min-width: 0; padding: 14px 16px; background: var(--att-surface); border: 1px solid var(--att-line); border-radius: 12px;
     box-shadow: var(--ov-card-shadow);
 }
-.o_tp_att_ov_card_head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 12px;
+.o_tp_att_ov_card_head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 10px;
     > div { min-width: 0; }
-    p { margin: 2px 0 0; font-size: 13px; } }
+    p { margin: 2px 0 0; font-size: 12.5px; } }
 .o_tp_att_ov_chip { padding: 4px 10px; border-radius: 999px; background: #eaf1ff; color: var(--ov-main); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.o_tp_att_ov_empty { margin: 0; padding: 36px 12px; text-align: center; color: var(--att-muted); background: #f8fafc; border-radius: 10px; }
-.o_tp_att_ov_info { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--att-muted); cursor: help;
+.o_tp_att_ov_empty { margin: 0; padding: 32px 12px; text-align: center; color: var(--att-muted); background: #f8fafc; border-radius: 10px; }
+.o_tp_att_ov_info { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--att-muted); cursor: help;
     &:hover, &:focus-visible { background: #eef2f7; color: var(--att-navy); } }
 
 // Group donut and its clickable legend (stacked compactly below donut on desktop so chart card stays balanced at ~31%).
 .o_tp_att_ov_status { display: flex; flex-direction: column; }
-.o_tp_att_ov_donut_row { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: start; gap: 14px; padding-top: 2px; }
-.o_tp_att_ov_donut { position: relative; width: 100%; max-width: 188px; aspect-ratio: 1; min-width: 0; justify-self: center;
+.o_tp_att_ov_donut_row { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: start; gap: 10px; padding-top: 2px; }
+.o_tp_att_ov_donut { position: relative; width: 100%; max-width: 176px; aspect-ratio: 1; min-width: 0; justify-self: center;
     > canvas { position: absolute; inset: 0; } }
 .o_tp_att_ov_donut_center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
-    strong { font-size: 30px; line-height: 1.1; font-weight: 700; color: var(--att-navy); font-variant-numeric: tabular-nums; }
-    span { font-size: 12.5px; color: var(--att-muted); } }
-.o_tp_att_ov_legend { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
-    button { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-height: 38px;
-        padding: 6px 8px; text-align: left; color: var(--att-navy); background: transparent; border: 1px solid transparent; border-radius: 10px;
+    strong { font-size: 28px; line-height: 1.1; font-weight: 700; color: var(--att-navy); font-variant-numeric: tabular-nums; }
+    span { font-size: 12px; color: var(--att-muted); } }
+.o_tp_att_ov_legend { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    button { display: grid; grid-template-columns: 11px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-height: 34px;
+        padding: 5px 8px; text-align: left; color: var(--att-navy); background: transparent; border: 1px solid transparent; border-radius: 8px;
         cursor: pointer; transition: background-color 200ms ease, border-color 200ms ease;
         &:hover { background: var(--ov-hover); border-color: #d7e3f5; }
         &:focus-visible { outline: 3px solid rgba(37, 99, 235, .35); outline-offset: 1px; } }
-    .o_dot { width: 12px; height: 12px; border-radius: 4px; background: var(--dot); }
-    .o_name { min-width: 0; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
-    b { font-size: 15.5px; font-variant-numeric: tabular-nums; }
-    small { min-width: 42px; text-align: right; font-size: 12px; color: var(--att-muted); font-variant-numeric: tabular-nums; }
+    .o_dot { width: 11px; height: 11px; border-radius: 3px; background: var(--dot); }
+    .o_name { min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+    b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    small { min-width: 40px; text-align: right; font-size: 12px; color: var(--att-muted); font-variant-numeric: tabular-nums; }
     .o_working { --dot: var(--ov-working); } .o_done { --dot: var(--ov-done); } .o_unknown { --dot: var(--ov-unknown); } }
 
 // Newest marks: 5-column proportional table (Mã NV · Họ và tên · Thời gian · Phòng ban · Chức vụ), sticky header, inner scroll.
 .o_tp_att_ov_recent { display: flex; flex-direction: column; }
 .o_tp_att_ov_recent .o_tp_att_ov_card_head h2 { display: flex; align-items: center; gap: 2px; }
-.o_tp_att_ov_recent_wrap { flex: 1; min-height: 0; max-height: 456px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+.o_tp_att_ov_recent_wrap { flex: 1; min-height: 0; max-height: 440px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     border: 1px solid #e3e9f2; border-radius: 10px;
     &:focus-visible { outline: 3px solid rgba(37, 99, 235, .3); outline-offset: 2px; } }
 .o_tp_att_ov_recent_table { width: 100%; table-layout: fixed; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 13.5px;
     color: var(--att-navy);
-    col.o_col_code { width: 10.5%; }
-    col.o_col_name { width: 25.5%; }
+    col.o_col_code { width: 9.5%; }
+    col.o_col_name { width: 27.5%; }
     col.o_col_clock { width: 13.5%; }
-    col.o_col_dept { width: 28.5%; }
+    col.o_col_dept { width: 27.5%; }
     col.o_col_job { width: 22%; }
-    thead th { position: sticky; top: 0; z-index: 1; padding: 9px 10px; text-align: left; font-size: 12.5px; font-weight: 600;
+    thead th { position: sticky; top: 0; z-index: 1; padding: 8px 10px; text-align: left; font-size: 12.5px; font-weight: 600;
         color: #475569; background: var(--ov-head); border-bottom: 1px solid #dde5f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    td, tbody th { padding: 8px 10px; vertical-align: middle; border-bottom: 1px solid #edf1f6; }
+    td, tbody th { padding: 6.5px 10px; vertical-align: middle; border-bottom: 1px solid #edf1f6; }
     tbody tr:last-child > * { border-bottom: 0; }
     tbody tr { transition: background-color 200ms ease; }
     tbody tr:hover { background: var(--ov-hover); }
     tbody tr.o_fresh { animation: o_tp_att_ov_flash 1.8s ease-out; }
-    .o_code { white-space: nowrap; color: #475569; font-variant-numeric: tabular-nums; }
+    .o_code { white-space: nowrap; color: #475569; font-variant-numeric: tabular-nums; padding-right: 6px; }
     .o_cell_code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     tbody .o_name { font-weight: 700; color: var(--att-navy); }
-    .o_clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .o_clock { white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 8px; padding-right: 12px; }
     td.o_clock { font-weight: 600; color: var(--att-navy); }
     tbody .o_dept { color: #334155; }
     tbody .o_job { color: var(--att-muted); }
     .o_cell_clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
         text-overflow: ellipsis; word-break: break-word; line-height: 1.35; }
     .o_is_missing { color: #94a3b8; font-style: italic; font-weight: 400; }
-    .o_tp_att_ov_recent_empty { padding: 36px 12px; text-align: center; color: var(--att-muted); background: #f8fafc; } }
+    .o_tp_att_ov_recent_empty { padding: 32px 12px; text-align: center; color: var(--att-muted); background: #f8fafc; } }
 
 // Trend charts.
 .o_tp_att_ov_chart { position: relative; height: 320px; min-width: 0; }
@@ -216,25 +218,36 @@ button.o_tp_att_ov_kpi {
 .o_tp_att_ov_kpi.o_fresh { animation: o_tp_att_ov_flash 1.6s ease-out; }
 @keyframes o_tp_att_ov_flash { 0% { background-color: #fff3c4; } 100% { background-color: transparent; } }
 // Breakpoints on the screen's own width (container ``tpov``), so an open or collapsed sidebar is accounted for.
-@container tpov (min-width: 1400px) {
-    .o_tp_att_ov_donut { max-width: 204px; }
+@container tpov (min-width: 1160px) and (max-width: 1319.98px) {
+    .o_tp_att_ov_donut { max-width: 184px; }
     .o_tp_att_ov_recent_table {
-        col.o_col_code { width: 7.5%; }
-        col.o_col_name { width: 20.5%; }
-        col.o_col_clock { width: 9.5%; }
-        col.o_col_dept { width: 35.5%; }
-        col.o_col_job { width: 27%; }
+        col.o_col_code { width: 8.5%; }
+        col.o_col_name { width: 26.5%; }
+        col.o_col_clock { width: 12%; }
+        col.o_col_dept { width: 28.5%; }
+        col.o_col_job { width: 24.5%; }
     }
 }
-@container tpov (min-width: 960px) and (max-width: 1119.98px) {
+@container tpov (min-width: 1320px) {
+    .o_tp_att_ov_donut { max-width: 188px; }
     .o_tp_att_ov_recent_table {
+        col.o_col_code { width: 8%; }
+        col.o_col_name { width: 25.5%; }
+        col.o_col_clock { width: 11.5%; }
+        col.o_col_dept { width: 29.5%; }
+        col.o_col_job { width: 25.5%; }
+    }
+}
+@container tpov (min-width: 960px) and (max-width: 1079.98px) {
+    .o_tp_att_ov_recent_table {
+        font-size: 13px;
         thead th, td, tbody th { padding-left: 8px; padding-right: 8px; }
     }
 }
 @container tpov (max-width: 959.98px) {
     .o_tp_att_ov_main { grid-template-columns: minmax(0, 1fr); }
     .o_tp_att_ov_donut_row { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 12px 20px; }
-    .o_tp_att_ov_donut { width: 184px; max-width: 184px; }
+    .o_tp_att_ov_donut { width: 168px; max-width: 168px; }
     .o_tp_att_ov_legend { max-width: none; }
 }
 @container tpov (max-width: 879.98px) {

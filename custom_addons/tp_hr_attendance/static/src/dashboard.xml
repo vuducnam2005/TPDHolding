@@ -2,6 +2,7 @@
 <templates xml:space="preserve">
 <t t-name="tp_hr_attendance.Dashboard">
 <div class="o_tp_att o_tp_att_ov" aria-label="Tổng quan chấm công" t-att-aria-busy="this.state.loading ? 'true' : 'false'">
+<div class="o_tp_att_ov_inner">
     <header class="o_tp_att_ov_head">
         <div class="o_tp_att_ov_title">
             <h1>Tổng quan chấm công</h1>
@@ -289,6 +290,7 @@
             <AttPager t-if="this.data.total" data="this.data" unit="'dòng'" onPage="(page) => this.setPage(page)" onSize="(size) => this.setSize(size)"/>
         </section>
     </t>
+</div>
 </div>
 </t>
 </templates>
