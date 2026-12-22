@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-22T08:03:49.721388+00:00",
-  "last_change_id": "CHG-20261222-001",
+  "updated_at": "2026-12-22T08:13:29.639376+00:00",
+  "last_change_id": "CHG-20261222-002",
   "code_digest": "bc68206cbd7ad8ef515138c5d85bc6283a4d13828c383f0d1715f8fe14a80381",
   "code_file_count": 1018,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "6d85fb8c8783213ef7fadecb6be8decd5b215df4b6f8f0f22270f8abdc641279",
-    "docs/CHANGELOG.md": "09dd4233e631fd1d4c018123c051bdd15e6d7e1513202c3415afcc268b575006",
+    "docs/PROJECT_STATUS.md": "1a4e8c302cbaa7a587c89e5f0c337d402d88c9c6462d38a7c77fd7a683f89559",
+    "docs/CHANGELOG.md": "bf6523a17a357dc716a3a98a704122ced8d52a1b7dc2bf177bf0f8ad31955ec1",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile=0; XML=1; libsass=25431B; git_diff_check=0; dev_baseline_9_viewports=0_errors (Odoo & Playwright AFTER tests run on DEV next)"
+    "libsass=OK; git_diff_check=0; dev_odoo_tests=29/29_PASS; dev_playwright_9_cases=0_errors"
   ]
 }

@@ -144,11 +144,11 @@ button.o_tp_att_ov_kpi {
     tbody tr.o_fresh { animation: o_tp_att_ov_flash 1.8s ease-out; }
     .o_code { white-space: nowrap; color: #475569; font-variant-numeric: tabular-nums; }
     .o_cell_code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .o_name { font-weight: 700; color: var(--att-navy); }
+    tbody .o_name { font-weight: 700; color: var(--att-navy); }
     .o_clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
     td.o_clock { font-weight: 600; color: var(--att-navy); }
-    .o_dept { color: #334155; }
-    .o_job { color: var(--att-muted); }
+    tbody .o_dept { color: #334155; }
+    tbody .o_job { color: var(--att-muted); }
     .o_cell_clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
         text-overflow: ellipsis; word-break: break-word; line-height: 1.35; }
     .o_is_missing { color: #94a3b8; font-style: italic; font-weight: 400; }

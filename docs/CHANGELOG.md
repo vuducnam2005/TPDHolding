@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261222-002 — 2026-12-22 — Đồng bộ kiểu chữ 5 tiêu đề cột bảng “Chấm công gần nhất” & kết quả Odoo 29/29 PASS trên DEV (`tp_hr_attendance 20.0.6.0.3`)
+
+- **Phạm vi:** Scope `tbody .o_name`, `tbody .o_dept`, `tbody .o_job` trong `custom_addons/tp_hr_attendance/static/src/dashboard.scss` để cả 5 tiêu đề cột trong `thead` đồng nhất màu và độ đậm.
+- **Kiểm tra thực chạy:** `libsass` (`25,452` B), `git diff --check` (`0`), Odoo backend trên DEV (`tp_att_rollover`, `TestAttendanceAccess`, `TestAttendanceCorrection`): **`29/29 PASS` (`0 failed, 0 error(s)`)**; Playwright DEV 9 ca viewport/sidebar `0` lỗi console/page, `0px` tràn ngang, `0` chồng cột.
+
 ## CHG-20261222-001 — 2026-12-22 — Chỉnh bố cục Tổng quan chấm công (31%/69%) & mở rộng bảng “Chấm công gần nhất” 5 cột kèm Phòng ban và Chức vụ (`tp_hr_attendance 20.0.6.0.3`)
 
 - **Phạm vi:** `custom_addons/tp_hr_attendance` (`__manifest__.py`, `models/attendance_overview.py`, `static/src/dashboard.xml`, `static/src/dashboard.scss`, `tests/test_overview_rollover.py`) và `docs/ui/TP_TABLE_FILTER_INVENTORY.md` (`ATT-DASH02`). Bổ sung theo lô từ `hr.employee.public` qua `employee_id` (không `sudo`, giữ `location` tương thích ngược) trường `department` và `job_title` (ưu tiên chức vụ chuẩn `job_id.name`, dự phòng `job_title`, trống trả `''` và UI hiển thị `"Chưa cập nhật"`); chuyển bảng sang 5 cột `Mã NV | Họ và tên | Thời gian | Phòng ban | Chức vụ` với `<colgroup>` linh hoạt theo `@container tpov`, kẹp tối đa 2 dòng kèm tooltip; chỉnh lưới `.o_tp_att_ov_main` sang `~31% / ~69%` căn thẳng đầu (`align-items: start`), thu gọn donut + đưa chú giải xuống dưới biểu đồ, chuyển 1 cột dưới `960px` và cuộn ngang cục bộ trong khung bảng trên mobile.
