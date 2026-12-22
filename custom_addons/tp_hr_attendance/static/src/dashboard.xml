@@ -174,24 +174,33 @@
                 </header>
                 <div class="o_tp_att_ov_recent_wrap" tabindex="0" role="region" aria-labelledby="o_tp_att_ov_recent_title">
                     <table class="o_tp_att_ov_recent_table">
+                        <colgroup>
+                            <col class="o_col_code"/>
+                            <col class="o_col_name"/>
+                            <col class="o_col_clock"/>
+                            <col class="o_col_dept"/>
+                            <col class="o_col_job"/>
+                        </colgroup>
                         <thead><tr>
                             <th scope="col" class="o_code">Mã NV</th>
-                            <th scope="col">Họ và tên</th>
+                            <th scope="col" class="o_name">Họ và tên</th>
                             <th scope="col" class="o_clock">Thời gian</th>
-                            <th scope="col" class="o_place">Địa điểm</th>
+                            <th scope="col" class="o_dept">Phòng ban</th>
+                            <th scope="col" class="o_job">Chức vụ</th>
                         </tr></thead>
                         <tbody>
-                            <tr t-if="!this.data.recent.length"><td colspan="4" class="o_tp_att_ov_recent_empty">Chưa có lượt chấm công trong ngày này.</td></tr>
+                            <tr t-if="!this.data.recent.length"><td colspan="5" class="o_tp_att_ov_recent_empty">Chưa có lượt chấm công trong ngày này.</td></tr>
                             <tr t-foreach="this.data.recent" t-as="row" t-key="row.key"
                                 t-att-class="{'o_fresh': this.isFresh(row.key), 'o_tp_att_click': this.data.can_admin_edit}"
                                 t-att-tabindex="this.data.can_admin_edit ? '0' : undefined"
                                 t-att-title="this.data.can_admin_edit ? 'Bấm để sửa hoặc xóa công ngày này' : undefined"
                                 t-on-click="() => this.openRecentEdit(row)"
                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.openRecentEdit(row)">
-                                <td class="o_code" t-out="row.code or '—'"/>
-                                <th scope="row" class="o_name" t-out="row.name"/>
+                                <td class="o_code"><span class="o_cell_code" t-att-title="row.code or '—'" t-out="row.code or '—'"/></td>
+                                <th scope="row" class="o_name"><span class="o_cell_clamp" t-att-title="row.name" t-out="row.name"/></th>
                                 <td class="o_clock"><time t-out="row.time"/></td>
-                                <td class="o_place" t-out="row.location or '—'"/>
+                                <td class="o_dept"><span class="o_cell_clamp" t-att-class="{'o_is_missing': !row.department}" t-att-title="row.department or 'Chưa cập nhật'" t-out="row.department or 'Chưa cập nhật'"/></td>
+                                <td class="o_job"><span class="o_cell_clamp" t-att-class="{'o_is_missing': !row.job_title}" t-att-title="row.job_title or 'Chưa cập nhật'" t-out="row.job_title or 'Chưa cập nhật'"/></td>
                             </tr>
                         </tbody>
                     </table>

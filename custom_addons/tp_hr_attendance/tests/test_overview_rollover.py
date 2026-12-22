@@ -171,3 +171,97 @@ class TestOverviewRollover(AttendanceCase):
             self.env(user=self.env.ref('base.public_user'))['tp.hr.attendance.day'].tp_overview(
                 {'mode': 'day', 'date': '', 'follow_current': True},
             )
+
+    def test_04_recent_department_and_job_title_batch_and_permissions(self):
+        """ATT-OVERVIEW-LAYOUT-001: recent rows return department & canonical job_id/job_title via employee_id,
+        keep multiple punches per employee, never fabricate 'Nhân viên' or substitute department/admin,
+        and respect regular-user read ACL + company scope without widening via sudo."""
+        from odoo import Command
+        from odoo.addons.tp_organization.models.hr_employee import _ROSTER_WRITE
+
+        d8 = date(2026, 12, 8)
+        job_head = self.env['hr.job'].create({'name': 'Trưởng phòng', 'company_id': self.company.id})
+        job_dir = self.env['hr.job'].create({'name': 'Giám đốc', 'company_id': self.company.id})
+
+        # emp_a: job_id='Trưởng phòng' + custom job_title -> canonical job_id wins over free-text description
+        self.emp_a.write({'job_id': job_head.id, 'job_title': 'Trưởng phòng chi tiết'})
+        # emp_b: NO job_id, ONLY job_title -> falls back cleanly to job_title
+        self.emp_b.write({'job_id': False, 'job_title': 'Kỹ sư hiện trường'})
+
+        # emp_empty: NO department, NO job_id, NO job_title, AND holds admin group -> must still return '' (no fallback!)
+        admin_user = self.env['res.users'].create({
+            'name': 'att001.synthetic.emptypos',
+            'login': 'att001.synthetic.emptypos',
+            'company_id': self.company.id,
+            'company_ids': [Command.set([self.company.id])],
+            'group_ids': [Command.set([
+                self.env.ref('base.group_user').id,
+                self.env.ref('base.group_system').id,
+            ])],
+        })
+        Employee = self.env['hr.employee'].with_company(self.company).with_context(_tp_roster_write=_ROSTER_WRITE)
+        emp_empty = Employee.create({
+            'name': 'Synthetic Trống Phòng Chức Vụ',
+            'company_id': self.company.id,
+            'department_id': False,
+            'job_id': False,
+            'job_title': False,
+            'tp_source_code': '993',
+            'tp_employee_code': 'TP993',
+            'user_id': admin_user.id,
+        })
+
+        # Cross-company employee must NEVER leak into this company's recent rows
+        other_company = self.env['res.company'].create({'name': 'Synthetic Other Attendance Co'})
+        other_dept = self.env['hr.department'].create({'name': 'Phòng Công Ty Khác', 'company_id': other_company.id})
+        emp_other = self.env['hr.employee'].with_company(other_company).with_context(_tp_roster_write=_ROSTER_WRITE).create({
+            'name': 'Synthetic Người Công Ty Khác',
+            'company_id': other_company.id,
+            'department_id': other_dept.id,
+            'job_id': job_dir.id,
+            'tp_source_code': '994',
+            'tp_employee_code': 'TP994',
+        })
+        other_src = internal(self.env['tp.hr.attendance.source']).create({
+            'name': 'Other Co Source', 'namespace': f'other-co-src-{other_company.id}', 'kind': 'enti_api',
+            'company_id': other_company.id, 'timezone': DEFAULT_TZ, 'state': 'ready', 'live_enabled': True,
+        })
+        other_enti = self.env['tp.hr.attendance.enti.day'].sudo().create({
+            'source_id': other_src.id, 'key_nv': f'other-{emp_other.id}', 'work_date': d8,
+            'employee_id': emp_other.id, 'vao_dau': '08:00',
+            'check_in_dt': datetime(2026, 12, 8, 1, 0, 0), 'state': 'applied',
+        })
+        other_enti._tp_project_to_canonical()
+
+        # Seed multiple punches for emp_b (IN + OUT) and single punches for emp_a & emp_empty
+        self.seed(self.emp_a, d8, '08:10', None, late=0)
+        self.seed(self.emp_b, d8, '08:05', '17:30', late=5)
+        self.seed(emp_empty, d8, '08:15', None, late=0)
+
+        t_check = datetime(2026, 12, 8, 11, 0, 0)  # 18:00+07:00
+        # Check BOTH HR Manager and plain regular internal viewer (base.group_user, NO HR group)
+        for actor in (self.manager, self.viewer):
+            Day = self.env_for(actor)['tp.hr.attendance.day']
+            with patch.object(self.DayModel, '_tp_now_utc', return_value=t_check):
+                ov = Day.tp_overview({'mode': 'day', 'date': '2026-12-08', 'follow_current': False})
+            recent = ov['recent']
+            self.assertFalse(any(r['employee_id'] == emp_other.id for r in recent))
+            # emp_b has 2 valid marks (17:30 out and 08:05 in) — must NEVER be merged into 1 row
+            rows_b = [r for r in recent if r['employee_id'] == self.emp_b.id]
+            self.assertEqual([r['time'] for r in rows_b], ['17:30', '08:05'])
+            for row_b in rows_b:
+                self.assertEqual(row_b['department'], self.dept_other.name)
+                self.assertEqual(row_b['job_title'], 'Kỹ sư hiện trường')
+                self.assertIn('location', row_b)  # backward-compatible payload key preserved
+
+            row_a = next(r for r in recent if r['employee_id'] == self.emp_a.id)
+            self.assertEqual(row_a['department'], self.dept.name)
+            self.assertEqual(row_a['job_title'], 'Trưởng phòng')
+
+            row_empty = next(r for r in recent if r['employee_id'] == emp_empty.id)
+            self.assertEqual(row_empty['department'], '')
+            self.assertEqual(row_empty['job_title'], '')
+
+            # Order stays newest first: 17:30 > 08:15 > 08:10 > 08:05
+            times = [r['time'] for r in recent if r['employee_id'] in (self.emp_a.id, self.emp_b.id, emp_empty.id)]
+            self.assertEqual(times, ['17:30', '08:15', '08:10', '08:05'])

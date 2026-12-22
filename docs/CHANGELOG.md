@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261222-001 — 2026-12-22 — Chỉnh bố cục Tổng quan chấm công (31%/69%) & mở rộng bảng “Chấm công gần nhất” 5 cột kèm Phòng ban và Chức vụ (`tp_hr_attendance 20.0.6.0.3`)
+
+- **Phạm vi:** `custom_addons/tp_hr_attendance` (`__manifest__.py`, `models/attendance_overview.py`, `static/src/dashboard.xml`, `static/src/dashboard.scss`, `tests/test_overview_rollover.py`) và `docs/ui/TP_TABLE_FILTER_INVENTORY.md` (`ATT-DASH02`). Bổ sung theo lô từ `hr.employee.public` qua `employee_id` (không `sudo`, giữ `location` tương thích ngược) trường `department` và `job_title` (ưu tiên chức vụ chuẩn `job_id.name`, dự phòng `job_title`, trống trả `''` và UI hiển thị `"Chưa cập nhật"`); chuyển bảng sang 5 cột `Mã NV | Họ và tên | Thời gian | Phòng ban | Chức vụ` với `<colgroup>` linh hoạt theo `@container tpov`, kẹp tối đa 2 dòng kèm tooltip; chỉnh lưới `.o_tp_att_ov_main` sang `~31% / ~69%` căn thẳng đầu (`align-items: start`), thu gọn donut + đưa chú giải xuống dưới biểu đồ, chuyển 1 cột dưới `960px` và cuộn ngang cục bộ trong khung bảng trên mobile.
+- **Kiểm tra trước DEV:** `py_compile` (`0`), XML parse (`1`), `libsass` (`25,431` B), `git diff --check` (`0`), `ai_workflow.py finish/check` (`PASS`); baseline DEV 9 ca viewport/sidebar đã chụp sẵn để đối chiếu sau deploy DEV.
+
 ## CHG-20261221-005 — 2026-12-21 — Biên nhận phát hành DEV `da900ade` & Production `rel-20261221-002` (`da900ade`) cho `ADDONS-PRUNE-001` (`DEC-095`)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source, không rebuild/restart thêm ứng dụng).

@@ -377,7 +377,7 @@ Phạm vi luôn là bộ lọc kỳ/phòng ban/nhân viên và quyền của das
 | ID | Màn / action | Tiêu chí và phạm vi | Count / trang / xuất | Coverage |
 | --- | --- | --- | --- | --- |
 | ATT-DASH01 | Tổng quan chấm công / hộp thoại nhóm, RPC `tp_overview_group` | Tab Đang làm/Đã về/Chưa đi làm/Chưa xác định; tìm tên hoặc mã không dấu; phòng ban (chỉ phòng có người trong nhóm, kèm số; phòng cũ không hợp lệ quay về tất cả); ngày phân loại theo kỳ; record rule công ty và ACL hiện hành | Tổng nhóm = số thẻ, “Đang hiển thị x / y” khi lọc; 10/20/50/100 dòng (mặc định 100); không xuất từ hộp thoại | Odoo test số thẻ = tổng danh sách/lọc/phân trang/quyền; Playwright admin + nhân viên thường, live khi đang mở |
-| ATT-DASH02 | Tổng quan chấm công / bảng chấm gần nhất | Ngày phân loại và bộ lọc dashboard; tối đa 10 mốc, mới nhất ở trên theo giờ chấm, loại trùng | Không pager/xuất; N/A tìm riêng vì đã theo bộ lọc dashboard | Odoo test thứ tự/loại trùng/giây thật; Playwright 4 cột, 4 width |
+| ATT-DASH02 | Tổng quan chấm công / bảng chấm gần nhất | Ngày phân loại và bộ lọc dashboard (phòng ban, tìm kiếm); tối đa 10 mốc mới nhất ở trên, 5 cột `Mã NV \| Họ và tên \| Thời gian \| Phòng ban \| Chức vụ` (Phòng ban & Chức vụ lấy theo lô từ `hr.employee.public` qua `employee_id`, không `sudo`, giữ `location` tương thích payload) | Không pager/xuất; N/A tìm riêng vì đã theo bộ lọc dashboard; cuộn ngang trong vùng bảng khi khung hẹp | Odoo test `test_04_recent_department_and_job_title_batch_and_permissions` (thứ tự/nhiều lượt/rỗng/quyền viewer & đa công ty); Playwright 5 cột, 5 viewport + mở/thu gọn sidebar |
 
 ## TP-REQUEST-001 — Đề nghị & Phê duyệt (CHG-20261121-001)
 

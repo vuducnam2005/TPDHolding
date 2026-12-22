@@ -325,9 +325,14 @@ class AttendanceDayOverview(models.Model):
                             emp.sequence, emp.id)
         people = {}
         for emp in found.sorted(lambda record: rank.get(record.id, (True, 0, 0, 0, record.id))):
-            people[emp.id] = {'id': emp.id, 'code': emp.tp_employee_code or '', 'name': emp.name or '',
-                              'department': emp.department_id.name or '', 'department_id': emp.department_id.id or False,
-                              'job': emp.job_title or emp.job_id.name or ''}
+            dept_name = (emp.department_id.name or '').strip() if emp.department_id else ''
+            job_name = (emp.job_id.name or '').strip() if emp.job_id else ''
+            job_title = (emp.job_title or '').strip()
+            people[emp.id] = {
+                'id': emp.id, 'code': emp.tp_employee_code or '', 'name': emp.name or '',
+                'department': dept_name, 'department_id': emp.department_id.id or False,
+                'job': job_title or job_name, 'position': job_name or job_title,
+            }
         if start and end:
             day_domain = [('company_id', '=', company.id), ('work_date', '>=', start), ('work_date', '<=', end),
                           ('employee_id', 'not in', list(people))]
@@ -339,7 +344,7 @@ class AttendanceDayOverview(models.Model):
                 people.setdefault(day.employee_id.id, {
                     'id': day.employee_id.id, 'code': day.employee_code or '', 'name': day.employee_name or '',
                     'department': day.department_id.name or '', 'department_id': day.department_id.id or False,
-                    'job': '', 'archived': True})
+                    'job': '', 'position': '', 'archived': True})
         return people
 
     @api.model
@@ -1326,9 +1331,17 @@ class AttendanceDayOverview(models.Model):
         rows = []
         for mark in recent_marks(marks, limit):
             person = people[mark['employee_id']]
-            rows.append({'key': f"{mark['key']}:{mark['time']}", 'employee_id': person['id'], 'code': person['code'],
-                         'name': person['name'], 'time': mark['time'], 'kind': mark['kind'],
-                         'location': mark.get('location') or ''})
+            rows.append({
+                'key': f"{mark['key']}:{mark['time']}",
+                'employee_id': person['id'],
+                'code': person['code'],
+                'name': person['name'],
+                'time': mark['time'],
+                'kind': mark['kind'],
+                'department': person['department'],
+                'job_title': person.get('position') or '',
+                'location': mark.get('location') or '',
+            })
         mode = 'events' if marks and all(mark['event'] for mark in marks) else 'daily'
         title, hint = RECENT_TITLES[mode]
         return rows, {'mode': mode, 'title': title, 'hint': hint, 'date': day.isoformat(), 'date_label': day_label(day)}
