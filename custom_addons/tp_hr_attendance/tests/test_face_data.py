@@ -630,7 +630,10 @@ class TestFaceDataManagement(AttendanceCase):
         })
         internal(self.env["tp.hr.attendance.face.profile"]).create({
             "source_id": self.gw_source.id,
+            "device_serial": self.gw_source.device_serial,
             "employee_id": self.emp_supreme.id,
+            "employee_name_snap": self.emp_supreme.name,
+            "employee_code_snap": self.emp_supreme.tp_employee_code,
             "pin": "995",
             "desired_state": "active",
             "sync_state": "confirmed",
@@ -640,7 +643,10 @@ class TestFaceDataManagement(AttendanceCase):
         })
         prof_machine = internal(self.env["tp.hr.attendance.face.profile"]).create({
             "source_id": self.gw_source.id,
+            "device_serial": self.gw_source.device_serial,
             "employee_id": emp_machine.id,
+            "employee_name_snap": emp_machine.name,
+            "employee_code_snap": emp_machine.tp_employee_code,
             "pin": "921",
             "desired_state": "active",
             "sync_state": "confirmed",

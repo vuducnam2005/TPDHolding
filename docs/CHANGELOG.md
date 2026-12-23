@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-010 — 2026-12-23 — Bổ sung `device_serial`/`employee_name_snap` cho fixture `test_08` (`tp_hr_attendance 20.0.6.0.7`)
+
+- **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/tests/test_face_data.py` bổ sung `device_serial`, `employee_name_snap`, `employee_code_snap` cho bản ghi giả lập `tp.hr.attendance.face.profile` trong `test_08`.
+
 ## CHG-20261223-009 — 2026-12-23 — Sửa fixture `seed_source()` và bổ sung kiểm bảo vệ Admin tối cao trong `test_08` (`tp_hr_attendance 20.0.6.0.7`)
 
 - **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/tests/test_face_data.py` dùng `self.seed_source()` và kiểm bổ sung biên bảo vệ Admin tối cao khi có ảnh lịch sử máy chấm công (`10/10` ca test hiện hữu vòng đầu DEV đã PASS).
