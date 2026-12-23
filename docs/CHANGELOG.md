@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-012 — 2026-12-23 — Nới cột `Mã nhân viên` (`108px`) và dùng inline SVG cho ô `Chưa có ảnh khuôn mặt` (`tp_hr_attendance 20.0.6.0.7`)
+
+- **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/static/src/face_data/{face_data.scss,face_data.xml}` nới `.col_code` lên `108px` tránh chạm tiêu đề `PHÒNG BAN` ở `1440px` và hiển thị inline SVG khung khuôn mặt / lá chắn sắc nét cho nhân viên chưa có ảnh quét hoặc tài khoản được bảo vệ.
+
 ## CHG-20261223-011 — 2026-12-23 — Giải nén `BinaryValue.content` từ `ir.attachment.raw` trong `_load_enti_machine_photo` (`tp_hr_attendance 20.0.6.0.7`)
 
 - **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/controllers/device_gateway.py` đọc `bytes(att_raw.content)` cho Odoo 20 `BinaryValue` khi phục vụ ảnh gốc quét máy chấm công qua `/tp/attendance/face/photo/<profile_id>`.

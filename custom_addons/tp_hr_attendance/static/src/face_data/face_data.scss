@@ -458,7 +458,7 @@
 
         .col_photo { width: 76px; text-align: center; }
         .col_name { width: 17%; }
-        .col_code { width: 78px; white-space: nowrap; }
+        .col_code { width: 108px; white-space: nowrap; }
         .col_dept { width: 14%; }
         .col_face { width: 13%; }
         .col_sync { width: 17%; }
@@ -573,7 +573,12 @@
         justify-content: center;
         background: #f1f5f9;
         color: #94a3b8;
-        font-size: 1.25rem;
+
+        svg {
+            width: 22px;
+            height: 22px;
+            display: block;
+        }
 
         &.o_protected {
             background: #f8fafc;
@@ -1021,7 +1026,10 @@
         font-size: 0.85rem;
         font-weight: 600;
 
-        .oi {
+        .oi,
+        svg {
+            width: 44px;
+            height: 44px;
             font-size: 2.6rem;
         }
     }
@@ -1550,7 +1558,10 @@
         text-align: center;
         padding: 12px;
 
-        .oi {
+        .oi,
+        svg {
+            width: 36px;
+            height: 36px;
             font-size: 2.2rem;
         }
     }

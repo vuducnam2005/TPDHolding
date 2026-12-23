@@ -235,10 +235,10 @@
                                              t-att-alt="'Ảnh khuôn mặt ' + row.employee_name"
                                              t-on-error="() => this.onFacePhotoError(row)"/>
                                         <span t-elif="!row.can_mutate" class="o_tp_face_photo_empty o_protected" aria-hidden="true">
-                                            <i class="oi" data-icon="shield"/>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/></svg>
                                         </span>
                                         <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
-                                            <i class="oi" data-icon="face"/>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                                         </span>
                                     </button>
                                 </td>
@@ -353,10 +353,10 @@
                                      t-att-alt="'Ảnh khuôn mặt ' + row.employee_name"
                                      t-on-error="() => this.onFacePhotoError(row)"/>
                                 <span t-elif="!row.can_mutate" class="o_tp_face_photo_empty o_protected" aria-hidden="true">
-                                    <i class="oi" data-icon="shield"/>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/></svg>
                                 </span>
                                 <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
-                                    <i class="oi" data-icon="face"/>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                                 </span>
                             </button>
 
@@ -451,7 +451,8 @@
                  t-att-alt="'Ảnh khuôn mặt ' + (this.props.employeeName or '')"
                  t-on-error="() => this.onImgError()"/>
             <div t-else="" class="o_lightbox_empty" aria-hidden="true">
-                <i class="oi" t-att-data-icon="this.props.isProtected ? 'shield' : 'face'"/>
+                <svg t-if="this.props.isProtected" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/></svg>
+                <svg t-else="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                 <span t-out="this.props.isProtected ? 'Được bảo vệ' : 'Chưa có ảnh quét'"/>
             </div>
         </div>
@@ -513,7 +514,7 @@
                      class="o_quick_preview_img"
                      t-on-error="() => this.onEmpFacePhotoError(this.state.quickPreviewEmp)"/>
                 <div t-else="" class="o_tp_face_photo_empty o_lg" aria-hidden="true">
-                    <i class="oi" data-icon="face"/>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                 </div>
                 <div class="o_quick_preview_meta">
                     <strong t-out="this.state.quickPreviewEmp.name"/>
@@ -547,7 +548,7 @@
                              t-att-alt="'Ảnh khuôn mặt ' + emp.name"
                              t-on-error="() => this.onEmpFacePhotoError(emp)"/>
                         <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
-                            <i class="oi" data-icon="face"/>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                         </span>
                     </div>
                     <div class="o_emp_pick_info">
@@ -582,7 +583,7 @@
                          t-att-src="this.empFacePhoto(this.selectedEmployee)"
                          t-att-alt="'Ảnh khuôn mặt ' + this.selectedEmployee.name"/>
                     <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
-                        <i class="oi" data-icon="face"/>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                     </span>
                 </div>
                 <div class="o_emp_pick_info">
@@ -724,7 +725,7 @@
             <div class="o_emp_pick_avatar">
                 <img t-if="this.currentPhotoUrl" t-att-src="this.currentPhotoUrl" t-att-alt="'Ảnh khuôn mặt ' + this.row.employee_name"/>
                 <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
-                    <i class="oi" data-icon="face"/>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                 </span>
             </div>
             <div class="o_emp_pick_info">
@@ -754,7 +755,7 @@
                          t-att-alt="'Ảnh khuôn mặt ' + this.row.employee_name"
                          t-on-error="() => this.onCurrentImgError()"/>
                     <div t-else="" class="o_compare_empty" aria-hidden="true">
-                        <i class="oi" data-icon="face"/>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                         <span>Chưa có bản xem trước</span>
                     </div>
                 </div>
@@ -824,7 +825,7 @@
                      t-att-alt="'Ảnh khuôn mặt ' + this.row.employee_name"
                      t-on-error="() => this.state.avatarFailed = true"/>
                 <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
-                    <i class="oi" data-icon="face"/>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.7"/><path d="M8.5 16.5c.9-1.4 2.1-2 3.5-2s2.6.6 3.5 2"/></svg>
                 </span>
             </div>
             <div class="o_emp_pick_info">
