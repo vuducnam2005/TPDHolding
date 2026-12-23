@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tp_web_home.AvatarPreviewLightbox">
+        <div class="tp-avprev-backdrop"
+             role="dialog"
+             aria-modal="true"
+             t-att-aria-label="this.props.title ? 'Ảnh đại diện của ' + this.props.title : 'Xem ảnh đại diện'"
+             t-on-click="this.onBackdropClick">
+            <header class="tp-avprev-bar" t-on-click.stop="">
+                <div class="tp-avprev-meta">
+                    <h2 class="tp-avprev-title" t-if="this.props.title" t-out="this.props.title"/>
+                    <h2 class="tp-avprev-title" t-else="">Ảnh đại diện</h2>
+                    <p class="tp-avprev-sub" t-if="this.props.subtitle" t-out="this.props.subtitle"/>
+                </div>
+                <div class="tp-avprev-actions">
+                    <button type="button"
+                            class="tp-avprev-btn"
+                            t-if="!this.state.error"
+                            t-att-aria-pressed="this.state.zoomed ? 'true' : 'false'"
+                            t-att-title="this.state.zoomed ? 'Thu nhỏ (-)' : 'Phóng to (+)'"
+                            t-att-aria-label="this.state.zoomed ? 'Thu nhỏ ảnh' : 'Phóng to ảnh'"
+                            t-on-click="this.toggleZoom">
+                        <i class="oi" t-att-data-icon="this.state.zoomed ? 'zoom_out' : 'zoom_in'" aria-hidden="true"/>
+                        <span class="tp-avprev-btn-label" t-out="this.state.zoomed ? 'Thu nhỏ' : 'Phóng to'"/>
+                    </button>
+                    <button type="button"
+                            t-ref="this.closeBtnRef"
+                            class="tp-avprev-btn tp-avprev-close"
+                            title="Đóng (Esc)"
+                            aria-label="Đóng xem ảnh"
+                            t-on-click="this.close">
+                        <i class="oi" data-icon="close" aria-hidden="true"/>
+                    </button>
+                </div>
+            </header>
+
+            <div class="tp-avprev-stage" t-on-click="this.onBackdropClick">
+                <div t-if="this.state.loading and !this.state.error" class="tp-avprev-loader" role="status" aria-live="polite">
+                    <span class="tp-avprev-spinner" aria-hidden="true"/>
+                    <span>Đang tải ảnh rõ nét…</span>
+                </div>
+                <div t-if="this.state.error" class="tp-avprev-error" role="alert" t-on-click.stop="">
+                    <i class="oi" data-icon="broken_image" aria-hidden="true"/>
+                    <p>Không tải được ảnh đại diện. Vui lòng thử lại sau.</p>
+                </div>
+                <img t-else=""
+                     t-ref="this.imgRef"
+                     class="tp-avprev-img"
+                     t-att-class="{
+                         'is-loading': this.state.loading,
+                         'is-zoomed': this.state.zoomed,
+                         'is-dragging': this.state.dragging,
+                     }"
+                     t-att-src="this.state.currentUrl"
+                     t-att-alt="this.props.title ? 'Ảnh đại diện của ' + this.props.title : 'Ảnh đại diện'"
+                     t-att-style="this.imgStyle"
+                     draggable="false"
+                     t-on-load="this.onImgLoad"
+                     t-on-error="this.onImgError"
+                     t-on-click.stop=""
+                     t-on-dblclick.stop="this.toggleZoom"
+                     t-on-pointerdown="this.onImgPointerDown"/>
+            </div>
+
+            <footer class="tp-avprev-footer" aria-hidden="true">
+                <span>Bấm ra ngoài hoặc nhấn Esc để đóng · Nhấp đúp vào ảnh để phóng to / thu nhỏ</span>
+            </footer>
+        </div>
+    </t>
+</templates>

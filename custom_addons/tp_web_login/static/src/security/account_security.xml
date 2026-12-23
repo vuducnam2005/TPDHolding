@@ -28,8 +28,14 @@
                 <header class="tp-security-identity">
                     <div class="tp-security-avatar">
                         <img t-if="!this.isAvatarFailed and this.avatarSrc"
+                             class="tp-avatar-zoomable"
                              t-att-src="this.avatarSrc"
                              t-att-alt="'Ảnh đại diện của ' + this.state.data.name"
+                             title="Bấm để xem ảnh lớn"
+                             role="button"
+                             tabindex="0"
+                             t-on-click.stop="() => this.openAvatarPreview()"
+                             t-on-keydown="(ev) => this.onAvatarKeydown(ev)"
                              t-on-error="(ev) => this.onAvatarError(ev)"/>
                         <span t-else="" class="tp-security-avatar-fallback" aria-hidden="true" t-out="this.initials"/>
                     </div>

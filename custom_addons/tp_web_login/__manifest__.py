@@ -1,7 +1,7 @@
 {
     'name': 'TPD Holding Login',
     'author': 'Tan Phat JSC',
-    'version': '20.0.2.5.0',
+    'version': '20.0.2.5.1',
     'license': 'LGPL-3',
     'depends': ['web', 'auth_totp', 'auth_signup', 'auth_passkey', 'bus'],
     'assets': {

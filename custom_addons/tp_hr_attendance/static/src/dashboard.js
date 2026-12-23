@@ -32,6 +32,7 @@ export class AttendanceDashboard extends Component {
         this.action = useService("action");
         this.dialog = useService("dialog");
         this.tpIdentity = this.env.services?.tp_identity || null;
+        this.tpAvatarPreview = this.env.services?.tp_avatar_preview || null;
         this._unsubAvatar = null;
         const saved = readStore(STORE_KEY);
         const mode = MODES.some(([key]) => key === saved.mode) ? saved.mode : "day";
@@ -280,6 +281,34 @@ export class AttendanceDashboard extends Component {
         const ver = (this.tpIdentity?.getVersion("hr.employee", eid)) || row.avatar_version || "";
         this.state.failedAvatars[eid] = String(ver);
         this.tpIdentity?.markEntityFailed("hr.employee.public", eid, ev);
+    }
+    openRecentAvatarPreview(row, ev) {
+        if (!this.tpAvatarPreview || !this.recentHasAvatar(row)) {
+            return;
+        }
+        ev?.preventDefault?.();
+        const eid = Number(row?.employee_id || 0);
+        if (!eid) {
+            return;
+        }
+        const serverVer = row.avatar_version || "";
+        const fullUrl = this.tpIdentity
+            ? this.tpIdentity.versionedUrl("hr.employee.public", eid, "avatar_1920", serverVer)
+            : `/web/image/hr.employee.public/${eid}/avatar_1920${serverVer ? `?unique=${encodeURIComponent(serverVer)}` : ""}`;
+        const subtitle = [row.code, row.department, row.job_title].filter(Boolean).join(" · ");
+        this.tpAvatarPreview.open({
+            url: fullUrl,
+            fallbackUrl: this.recentAvatarUrl(row),
+            title: row.name || "",
+            subtitle,
+        });
+    }
+    onRecentAvatarKeydown(row, ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.openRecentAvatarPreview(row, ev);
+        }
     }
 
     // -------------------------------------------------------------------- charts

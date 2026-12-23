@@ -39,7 +39,16 @@
                         <t t-elif="this.state.data and !this.state.data.has_employee">
                             <div class="o_tp_hr_header">
                                 <div class="o_tp_hr_avatar tp-myprofile-avatar-wrap">
-                                    <img t-if="this.avatarSrc" t-att-src="this.avatarSrc" t-att-alt="this.state.data.user.name" t-on-error="(ev) => this.onAvatarImgError(ev)"/>
+                                    <img t-if="this.avatarSrc"
+                                         class="tp-avatar-zoomable"
+                                         t-att-src="this.avatarSrc"
+                                         t-att-alt="this.state.data.user.name"
+                                         title="Bấm để xem ảnh lớn"
+                                         role="button"
+                                         tabindex="0"
+                                         t-on-click.stop="() => this.openAvatarPreview()"
+                                         t-on-keydown="(ev) => this.onAvatarKeydown(ev)"
+                                         t-on-error="(ev) => this.onAvatarImgError(ev)"/>
                                     <div t-else="" class="tp-myprofile-avatar-fallback" t-out="this.tpIdentity.initials"/>
                                     <div class="tp-myprofile-avatar-actions">
                                         <label class="btn btn-sm btn-light tp-myprofile-upload-btn" title="Đổi ảnh đại diện">
@@ -70,7 +79,16 @@
                         <t t-elif="this.state.data?.has_employee">
                             <div class="o_tp_hr_header">
                                 <div class="o_tp_hr_avatar tp-myprofile-avatar-wrap">
-                                    <img t-if="this.avatarSrc" t-att-src="this.avatarSrc" t-att-alt="this.state.data.header.name" t-on-error="(ev) => this.onAvatarImgError(ev)"/>
+                                    <img t-if="this.avatarSrc"
+                                         class="tp-avatar-zoomable"
+                                         t-att-src="this.avatarSrc"
+                                         t-att-alt="this.state.data.header.name"
+                                         title="Bấm để xem ảnh lớn"
+                                         role="button"
+                                         tabindex="0"
+                                         t-on-click.stop="() => this.openAvatarPreview()"
+                                         t-on-keydown="(ev) => this.onAvatarKeydown(ev)"
+                                         t-on-error="(ev) => this.onAvatarImgError(ev)"/>
                                     <div t-else="" class="tp-myprofile-avatar-fallback" t-out="this.tpIdentity.initials"/>
                                     <div class="tp-myprofile-avatar-actions">
                                         <label class="btn btn-sm btn-light tp-myprofile-upload-btn" title="Đổi ảnh đại diện">

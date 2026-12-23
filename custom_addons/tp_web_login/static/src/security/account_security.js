@@ -28,6 +28,7 @@ export class AccountSecurity extends Component {
         this.dialog = useService("dialog");
         this.tpIdentity = this.env.services?.tp_identity || null;
         this.tpAvatarCrop = this.env.services?.tp_avatar_crop || null;
+        this.tpAvatarPreview = this.env.services?.tp_avatar_preview || null;
         this.state = proxy({
             data: null,
             error: "",
@@ -161,6 +162,27 @@ export class AccountSecurity extends Component {
             this.tpIdentity.markAvatarFailed(ev);
         }
         this.state.avatarFailed = true;
+    }
+
+    openAvatarPreview() {
+        const src = this.avatarSrc;
+        if (!src || this.isAvatarFailed || !this.tpAvatarPreview) {
+            return;
+        }
+        this.tpAvatarPreview.open({
+            url: src,
+            fallbackUrl: src,
+            title: this.state.data?.name || this.state.data?.login || "",
+            subtitle: this.state.data?.login || "",
+        });
+    }
+
+    onAvatarKeydown(ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.openAvatarPreview();
+        }
     }
 
     _clearScreenErrors() {

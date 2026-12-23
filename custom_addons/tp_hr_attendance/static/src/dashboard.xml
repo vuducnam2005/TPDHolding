@@ -200,15 +200,20 @@
                                 <td class="o_code"><span class="o_cell_code" t-att-title="row.code or '—'" t-out="row.code or '—'"/></td>
                                 <th scope="row" class="o_name">
                                     <div class="o_recent_person">
-                                        <span class="o_recent_avatar" t-att-class="'o_tone_' + this.recentAvatarTone(row)" aria-hidden="true">
+                                        <span class="o_recent_avatar" t-att-class="'o_tone_' + this.recentAvatarTone(row) + (this.recentHasAvatar(row) ? ' is-zoomable' : '')" t-att-aria-hidden="this.recentHasAvatar(row) ? undefined : 'true'">
                                             <img t-if="this.recentHasAvatar(row)"
-                                                 class="o_recent_avatar_img"
+                                                 class="o_recent_avatar_img tp-avatar-zoomable"
                                                  t-att-src="this.recentAvatarUrl(row)"
-                                                 alt=""
+                                                 t-att-alt="'Ảnh đại diện của ' + row.name"
+                                                 title="Bấm để xem ảnh lớn"
+                                                 role="button"
+                                                 tabindex="0"
                                                  width="32"
                                                  height="32"
                                                  loading="lazy"
                                                  decoding="async"
+                                                 t-on-click.stop="(ev) => this.openRecentAvatarPreview(row, ev)"
+                                                 t-on-keydown="(ev) => this.onRecentAvatarKeydown(row, ev)"
                                                  t-on-error="(ev) => this.onRecentAvatarError(row, ev)"/>
                                             <span t-else="" class="o_recent_avatar_init" t-out="this.recentAvatarInitials(row)"/>
                                         </span>

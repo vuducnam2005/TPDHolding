@@ -3,6 +3,7 @@ import { patch } from "@web/core/utils/patch";
 import { AvatarTag } from "@web/core/tags_list/avatar_tag";
 import { ImageField } from "@web/views/fields/image/image_field";
 import { Many2OneAvatarField } from "@web/views/fields/many2one_avatar/many2one_avatar_field";
+import { toHighResAvatarUrl } from "../avatar_preview/avatar_preview_service";
 
 const PLACEHOLDER = "/web/static/img/placeholder.png";
 const AVATAR_MODELS = new Set(["res.partner", "res.users", "hr.employee", "hr.employee.public"]);
@@ -28,6 +29,7 @@ patch(ImageField.prototype, {
         super.setup();
         this.tpIdentity = useOptionalIdentity(this);
         this.tpAvatarCrop = this.env?.services?.tp_avatar_crop || null;
+        this.tpAvatarPreview = this.env?.services?.tp_avatar_preview || null;
         this._tpPendingRemove = false;
         useEffect(
             (seq) => {
@@ -129,6 +131,84 @@ patch(ImageField.prototype, {
             return { model: record.resModel, id: record.resId };
         }
         return null;
+    },
+
+    get imgClass() {
+        const base = super.imgClass;
+        return this.tpCanPreviewAvatar ? `${base} tp-avatar-zoomable` : base;
+    },
+
+    get tpCanPreviewAvatar() {
+        if (!this.tpAvatarPreview || !this.state.isValid || this._tpPendingRemove) {
+            return false;
+        }
+        const info = this._tpTargetEntity();
+        if (!info) {
+            return false;
+        }
+        const data = this.props.record?.data;
+        if (!data) {
+            return false;
+        }
+        const fieldVal = data[this.props.name];
+        if (fieldVal?.content) {
+            return true;
+        }
+        const live = this.tpIdentity?.getEntityInfo?.(info.model, info.id);
+        if (live?.hasImage === false) {
+            return false;
+        }
+        if (live?.hasImage !== true && fieldVal === false) {
+            return false;
+        }
+        return true;
+    },
+
+    get tpPreviewTooltip() {
+        return this.tpCanPreviewAvatar ? "Bấm để xem ảnh lớn" : undefined;
+    },
+
+    _tpBuildPreviewMeta() {
+        const data = this.props.record?.data || {};
+        const title = String(data.name || data.display_name || "").trim();
+        const code = String(data.tp_employee_code || "").trim();
+        const dept = String(data.department_id?.display_name || "").trim();
+        const job = String(data.job_id?.display_name || data.job_title || "").trim();
+        const subtitle = [code, dept, job].filter(Boolean).join(" · ");
+        return { title, subtitle };
+    },
+
+    onTpAvatarPreviewClick(ev) {
+        if (!this.tpCanPreviewAvatar) {
+            return;
+        }
+        const currentUrl = this.getUrl(this.props.previewImage || this.props.name);
+        if (!currentUrl || currentUrl === PLACEHOLDER) {
+            return;
+        }
+        ev?.preventDefault?.();
+        const info = this._tpTargetEntity();
+        let fullUrl = toHighResAvatarUrl(currentUrl);
+        if (info && this.tpIdentity && !currentUrl.startsWith("data:")) {
+            const serverVer = this.props.record?.data?.tp_avatar_version || "";
+            const liveVer = this.tpIdentity.getVersion(info.model, info.id) || serverVer;
+            fullUrl = this.tpIdentity.versionedUrl(info.model, info.id, "avatar_1920", liveVer);
+        }
+        const { title, subtitle } = this._tpBuildPreviewMeta();
+        this.tpAvatarPreview.open({
+            url: fullUrl,
+            fallbackUrl: currentUrl,
+            title,
+            subtitle,
+        });
+    },
+
+    onTpAvatarPreviewKeydown(ev) {
+        if (this.tpCanPreviewAvatar && (ev.key === "Enter" || ev.key === " ")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.onTpAvatarPreviewClick(ev);
+        }
     },
 
     onImageError() {

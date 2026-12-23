@@ -1,20 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-inherit="web.Many2OneAvatarField" t-inherit-mode="extension">
-        <xpath expr="//t[@t-set-slot='autoCompleteItem']//img" position="attributes">
-            <attribute name="t-att-src">this.getAvatarItemUrl(relation, autoCompleteItemScope.record.id)</attribute>
-        </xpath>
-    </t>
-
-    <t t-inherit="web.CardMany2OneAvatarField" t-inherit-mode="extension">
-        <xpath expr="//t[@t-set-slot='autoCompleteItem']//img" position="attributes">
-            <attribute name="t-att-src">this.getAvatarItemUrl(relation, autoCompleteItemScope.record.id)</attribute>
-        </xpath>
-    </t>
-
-    <t t-inherit="web.AvatarTag" t-inherit-mode="extension">
-        <xpath expr="//img[contains(@class, 'o_m2m_avatar')]" position="attributes">
-            <attribute name="t-att-src">this.resolvedImageUrl</attribute>
+    <t t-name="tp_web_home.ImageFieldAvatarPreview" t-inherit="web.ImageField" t-inherit-mode="extension">
+        <xpath expr="//img" position="attributes">
+            <attribute name="t-on-click.stop">this.onTpAvatarPreviewClick</attribute>
+            <attribute name="t-on-keydown">this.onTpAvatarPreviewKeydown</attribute>
+            <attribute name="t-att-title">this.tpPreviewTooltip</attribute>
+            <attribute name="t-att-role">this.tpCanPreviewAvatar ? 'button' : undefined</attribute>
+            <attribute name="t-att-tabindex">this.tpCanPreviewAvatar ? '0' : undefined</attribute>
         </xpath>
     </t>
 </templates>

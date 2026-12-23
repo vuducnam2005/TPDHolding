@@ -283,6 +283,7 @@ export class TpHrMyProfile extends Component {
         this.dialog = useService("dialog");
         this.tpIdentity = useService("tp_identity");
         this.tpAvatarCrop = this.env.services?.tp_avatar_crop || null;
+        this.tpAvatarPreview = this.env.services?.tp_avatar_preview || null;
 
         this.tabs = TABS;
         this.historyFilters = HISTORY_FILTERS;
@@ -390,6 +391,35 @@ export class TpHrMyProfile extends Component {
 
     onAvatarImgError(ev) {
         this.tpIdentity.markAvatarFailed(ev);
+    }
+
+    openAvatarPreview() {
+        const src = this.avatarSrc;
+        if (!src || !this.tpAvatarPreview) {
+            return;
+        }
+        const header = this.state.data?.header;
+        const userInfo = this.state.data?.user;
+        const title = String(header?.name || userInfo?.name || this.tpIdentity?.name || "").trim();
+        const subtitle = header
+            ? [header.code, header.department_name, header.job_name]
+                  .filter((v) => v && v !== "Chưa khai báo")
+                  .join(" · ")
+            : String(userInfo?.company_name || userInfo?.login || "").trim();
+        this.tpAvatarPreview.open({
+            url: src,
+            fallbackUrl: src,
+            title,
+            subtitle,
+        });
+    }
+
+    onAvatarKeydown(ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.openAvatarPreview();
+        }
     }
 
     async loadProfile() {

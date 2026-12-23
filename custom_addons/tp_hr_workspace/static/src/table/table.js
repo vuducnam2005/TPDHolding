@@ -1613,6 +1613,7 @@ export class HrIdentityCell extends Component {
     props = useProps(standardFieldProps);
     setup() {
         this.tpIdentity = this.env.services?.tp_identity || null;
+        this.tpAvatarPreview = this.env.services?.tp_avatar_preview || null;
     }
     get isEmployee() {
         return isEmployeeListModel(this.props.record.resModel);
@@ -1625,6 +1626,36 @@ export class HrIdentityCell extends Component {
             return this.tpIdentity.versionedUrl(resModel, resId, "avatar_128", serverVer);
         }
         return `/web/image/${resModel}/${resId}/avatar_128`;
+    }
+    openAvatarPreview(ev) {
+        if (!this.isEmployee || !this.tpAvatarPreview) {
+            return;
+        }
+        ev?.preventDefault?.();
+        const resModel = this.props.record.resModel;
+        const resId = this.props.record.resId;
+        const serverVer = this.props.record.data?.tp_avatar_version || "";
+        const fullUrl = this.tpIdentity
+            ? this.tpIdentity.versionedUrl(resModel, resId, "avatar_1920", serverVer)
+            : `/web/image/${resModel}/${resId}/avatar_1920`;
+        const data = this.props.record.data || {};
+        const title = String(data[this.props.name] || data.name || "").trim();
+        const code = String(data.tp_employee_code || "").trim();
+        const dept = String(data.department_id?.display_name || "").trim();
+        const job = String(data.job_id?.display_name || data.job_title || "").trim();
+        this.tpAvatarPreview.open({
+            url: fullUrl,
+            fallbackUrl: this.avatarUrl,
+            title,
+            subtitle: [code, dept, job].filter(Boolean).join(" · "),
+        });
+    }
+    onAvatarKeydown(ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.openAvatarPreview(ev);
+        }
     }
 }
 registry.category("fields").add("tp_hr_identity", {

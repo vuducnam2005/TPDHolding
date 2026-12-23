@@ -1,5 +1,14 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-005 — 2026-12-23 — Bấm vào avatar phóng to xem rõ kiểu Facebook Lightbox (`tp_web_home 20.0.5.3.0`, `tp_hr_workspace 20.0.1.35.0`, `tp_web_login 20.0.2.5.1`, `tp_hr_attendance 20.0.6.0.6`)
+
+- **Phạm vi:**
+  - `custom_addons/tp_web_home 20.0.5.3.0`: tạo thành phần & dịch vụ dùng chung `static/src/avatar_preview/{avatar_preview_lightbox.{js,xml,scss},avatar_preview_service.js}` (`tp_avatar_preview`, nền tối mờ toàn màn hình, tự nâng URL ảnh lên `avatar_1920` kèm `?unique=<ver>`, phóng to/thu nhỏ `1x ↔ 1.85x`, kéo ảnh khi phóng to, đóng bằng `Esc`/nền/nút `×`, hỗ trợ bàn phím & `prefers-reduced-motion`); mở rộng `web.ImageField` (`native_avatar_patch.{js,xml}`) cho phép bấm xem phóng to avatar trên Hồ sơ nhân viên (xem & sửa), Danh bạ, Người dùng và Liên hệ.
+  - `custom_addons/tp_hr_workspace 20.0.1.35.0`: nối mở Lightbox phóng to khi bấm avatar trên Thông tin cá nhân (`my_profile.{js,xml}`) và Danh sách nhân viên (`HrIdentityCell` trong `table.{js,xml}`).
+  - `custom_addons/tp_web_login 20.0.2.5.1`: nối mở Lightbox phóng to khi bấm avatar trên Tài khoản & Bảo mật (`account_security.{js,xml}`).
+  - `custom_addons/tp_hr_attendance 20.0.6.0.6`: nối mở Lightbox phóng to khi bấm avatar tròn trong bảng Chấm công gần nhất (`dashboard.{js,xml,scss}`), không kích hoạt nhầm hành động sửa dòng.
+- **Kiểm tra trước DEV:** chờ kết quả kiểm tra tĩnh (`py_compile`, XML, `libsass`, `node --check`, `git diff --check`) và Playwright E2E trên DEV.
+
 ## CHG-20261223-004 — 2026-12-23 — Biên nhận phát hành DEV `403629447` & Production `rel-20261223-001` (`403629447`) cho `AVATAR-CROP-SYNC-001` (Avatar bảng Chấm công gần nhất, trình cắt ảnh dùng chung và đồng bộ/chống cache ảnh cũ)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git, không rebuild/restart/upgrade thêm ứng dụng).
