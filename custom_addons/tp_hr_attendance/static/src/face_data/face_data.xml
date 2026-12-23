@@ -196,7 +196,7 @@
                 <table class="o_tp_face_table">
                     <thead>
                         <tr>
-                            <th class="col_photo">Ảnh nhân viên</th>
+                            <th class="col_photo">Ảnh khuôn mặt</th>
                             <th class="col_name">Họ và tên</th>
                             <th class="col_code">Mã nhân viên</th>
                             <th class="col_dept">Phòng ban</th>
@@ -222,18 +222,24 @@
                         </tr>
                         <t t-if="!grp.collapsed">
                             <tr t-foreach="grp.rows" t-as="row" t-key="row.row_key" class="o_tp_face_row">
-                                <!-- 1. Ảnh nhân viên -->
+                                <!-- 1. Ảnh khuôn mặt (máy chấm công — tách biệt ảnh đại diện hồ sơ) -->
                                 <td class="col_photo">
                                     <button type="button"
                                             class="o_tp_face_avatar_btn"
-                                            t-att-title="'Xem ảnh của ' + row.employee_name"
+                                            t-att-class="{ 'o_empty_photo': !this.rowFacePhotoUrl(row) }"
+                                            t-att-title="this.rowPhotoTitle(row)"
                                             t-on-click="() => this.openPhotoLightbox(row)">
-                                        <img t-if="this.rowAvatarUrl(row)"
+                                        <img t-if="this.rowFacePhotoUrl(row)"
                                              class="o_tp_face_avatar_img"
-                                             t-att-src="this.rowAvatarUrl(row)"
-                                             t-att-alt="row.employee_name"
-                                             t-on-error="() => this.onAvatarError(row)"/>
-                                        <span t-else="" class="o_tp_face_avatar_fallback" aria-hidden="true" t-out="row.employee_initials"/>
+                                             t-att-src="this.rowFacePhotoUrl(row)"
+                                             t-att-alt="'Ảnh khuôn mặt ' + row.employee_name"
+                                             t-on-error="() => this.onFacePhotoError(row)"/>
+                                        <span t-elif="!row.can_mutate" class="o_tp_face_photo_empty o_protected" aria-hidden="true">
+                                            <i class="oi" data-icon="shield"/>
+                                        </span>
+                                        <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
+                                            <i class="oi" data-icon="face"/>
+                                        </span>
                                     </button>
                                 </td>
 
@@ -338,14 +344,20 @@
                         <article t-foreach="grp.rows" t-as="row" t-key="row.row_key" class="o_tp_face_mcard">
                             <button type="button"
                                     class="o_tp_face_avatar_btn o_mobile"
-                                    t-att-title="'Xem ảnh của ' + row.employee_name"
+                                    t-att-class="{ 'o_empty_photo': !this.rowFacePhotoUrl(row) }"
+                                    t-att-title="this.rowPhotoTitle(row)"
                                     t-on-click="() => this.openPhotoLightbox(row)">
-                                <img t-if="this.rowAvatarUrl(row)"
+                                <img t-if="this.rowFacePhotoUrl(row)"
                                      class="o_tp_face_avatar_img"
-                                     t-att-src="this.rowAvatarUrl(row)"
-                                     t-att-alt="row.employee_name"
-                                     t-on-error="() => this.onAvatarError(row)"/>
-                                <span t-else="" class="o_tp_face_avatar_fallback" aria-hidden="true" t-out="row.employee_initials"/>
+                                     t-att-src="this.rowFacePhotoUrl(row)"
+                                     t-att-alt="'Ảnh khuôn mặt ' + row.employee_name"
+                                     t-on-error="() => this.onFacePhotoError(row)"/>
+                                <span t-elif="!row.can_mutate" class="o_tp_face_photo_empty o_protected" aria-hidden="true">
+                                    <i class="oi" data-icon="shield"/>
+                                </span>
+                                <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
+                                    <i class="oi" data-icon="face"/>
+                                </span>
                             </button>
 
                             <div class="o_mcard_info">
@@ -429,16 +441,19 @@
 </div>
 </t>
 
-<!-- 1. Avatar / Face Photo Enlarged Lightbox Popup -->
+<!-- 1. Biometric Face Photo Enlarged Lightbox Popup -->
 <t t-name="tp_hr_attendance.FacePhotoLightboxDialog">
-<Dialog title="this.props.employeeName or 'Ảnh nhân viên'" size="'sm'">
+<Dialog title="this.props.employeeName or 'Ảnh khuôn mặt'" size="'sm'">
     <div class="o_tp_face_lightbox">
         <div class="o_lightbox_frame">
             <img t-if="this.hasPhoto"
                  t-att-src="this.props.photoUrl"
-                 t-att-alt="this.props.employeeName"
+                 t-att-alt="'Ảnh khuôn mặt ' + (this.props.employeeName or '')"
                  t-on-error="() => this.onImgError()"/>
-            <div t-else="" class="o_lightbox_monogram" aria-hidden="true" t-out="this.props.initials or '?'"/>
+            <div t-else="" class="o_lightbox_empty" aria-hidden="true">
+                <i class="oi" t-att-data-icon="this.props.isProtected ? 'shield' : 'face'"/>
+                <span t-out="this.props.isProtected ? 'Được bảo vệ' : 'Chưa có ảnh quét'"/>
+            </div>
         </div>
         <div class="o_lightbox_info">
             <div class="o_lightbox_name" t-out="this.props.employeeName"/>
@@ -447,7 +462,7 @@
                 <span t-if="this.props.employeeCode and this.props.departmentName"> · </span>
                 <span t-if="this.props.departmentName" t-out="this.props.departmentName"/>
             </div>
-            <div class="o_lightbox_caption" t-out="this.props.photoCaption"/>
+            <div class="o_lightbox_caption" t-att-class="{ 'o_empty': !this.hasPhoto }" t-out="this.props.photoCaption"/>
         </div>
     </div>
     <t t-set-slot="footer">
@@ -490,19 +505,22 @@
                        t-on-input="(ev) => this.state.search = ev.target.value"/>
             </div>
 
-            <!-- Quick preview of selected/inspected employee's current photo -->
+            <!-- Quick preview of selected/inspected employee's biometric face photo -->
             <div t-if="this.state.quickPreviewEmp" class="o_quick_preview_box mb-3">
-                <img t-if="this.state.quickPreviewEmp.current_photo_url"
-                     t-att-src="this.state.quickPreviewEmp.current_photo_url"
+                <img t-if="this.empFacePhoto(this.state.quickPreviewEmp)"
+                     t-att-src="this.empFacePhoto(this.state.quickPreviewEmp)"
                      t-att-alt="this.state.quickPreviewEmp.name"
-                     class="o_quick_preview_img"/>
-                <div t-else="" class="o_tp_face_avatar_fallback o_lg" t-out="this.state.quickPreviewEmp.initials"/>
+                     class="o_quick_preview_img"
+                     t-on-error="() => this.onEmpFacePhotoError(this.state.quickPreviewEmp)"/>
+                <div t-else="" class="o_tp_face_photo_empty o_lg" aria-hidden="true">
+                    <i class="oi" data-icon="face"/>
+                </div>
                 <div class="o_quick_preview_meta">
                     <strong t-out="this.state.quickPreviewEmp.name"/>
                     <div class="text-muted small">
                         <t t-out="this.state.quickPreviewEmp.code or 'Chưa có mã'"/> · <t t-out="this.state.quickPreviewEmp.department_name or 'Chưa phân phòng'"/>
                     </div>
-                    <div class="small mt-1" t-out="this.state.quickPreviewEmp.current_photo_url ? 'Ảnh hiện tại của nhân viên' : 'Nhân viên chưa có ảnh đại diện'"/>
+                    <div class="small mt-1" t-out="this.empFacePhoto(this.state.quickPreviewEmp) ? (this.state.quickPreviewEmp.face_photo_source === 'device_history' ? 'Ảnh khuôn mặt gốc đồng bộ từ máy chấm công' : 'Ảnh khuôn mặt đang dùng trên máy chấm công') : 'Nhân viên chưa có ảnh khuôn mặt trên máy chấm công'"/>
                 </div>
                 <button type="button" class="btn-close" aria-label="Đóng xem nhanh" t-on-click="() => this.state.quickPreviewEmp = null"/>
             </div>
@@ -524,11 +542,13 @@
                      t-att-aria-disabled="emp.has_active_face ? 'true' : 'false'"
                      t-on-click="() => this.selectEmployee(emp)">
                     <div class="o_emp_pick_avatar">
-                        <img t-if="this.empAvatar(emp)"
-                             t-att-src="this.empAvatar(emp)"
-                             t-att-alt="emp.name"
-                             t-on-error="() => this.onEmpAvatarError(emp)"/>
-                        <span t-else="" class="o_tp_face_avatar_fallback" aria-hidden="true" t-out="emp.initials"/>
+                        <img t-if="this.empFacePhoto(emp)"
+                             t-att-src="this.empFacePhoto(emp)"
+                             t-att-alt="'Ảnh khuôn mặt ' + emp.name"
+                             t-on-error="() => this.onEmpFacePhotoError(emp)"/>
+                        <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
+                            <i class="oi" data-icon="face"/>
+                        </span>
                     </div>
                     <div class="o_emp_pick_info">
                         <div class="o_emp_pick_name" t-out="emp.name"/>
@@ -538,9 +558,10 @@
                         </div>
                     </div>
                     <div class="o_emp_pick_right">
-                        <button type="button"
+                        <button t-if="this.empFacePhoto(emp)"
+                                type="button"
                                 class="btn btn-sm btn-link o_quick_eye_btn"
-                                title="Xem nhanh ảnh hiện tại"
+                                title="Xem nhanh ảnh khuôn mặt hiện tại"
                                 t-on-click="(ev) => this.toggleQuickPreview(emp, ev)">
                             Xem ảnh
                         </button>
@@ -557,10 +578,12 @@
         <div t-if="this.state.step === 2" class="o_step_body">
             <div t-if="this.selectedEmployee" class="o_selected_emp_bar mb-3">
                 <div class="o_emp_pick_avatar">
-                    <img t-if="this.empAvatar(this.selectedEmployee)"
-                         t-att-src="this.empAvatar(this.selectedEmployee)"
-                         t-att-alt="this.selectedEmployee.name"/>
-                    <span t-else="" class="o_tp_face_avatar_fallback" t-out="this.selectedEmployee.initials"/>
+                    <img t-if="this.empFacePhoto(this.selectedEmployee)"
+                         t-att-src="this.empFacePhoto(this.selectedEmployee)"
+                         t-att-alt="'Ảnh khuôn mặt ' + this.selectedEmployee.name"/>
+                    <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
+                        <i class="oi" data-icon="face"/>
+                    </span>
                 </div>
                 <div class="o_emp_pick_info">
                     <strong t-out="this.selectedEmployee.name"/>
@@ -699,8 +722,10 @@
     <div class="o_tp_face_modal">
         <div class="o_selected_emp_bar mb-3">
             <div class="o_emp_pick_avatar">
-                <img t-if="this.row.avatar_url" t-att-src="this.row.avatar_url" t-att-alt="this.row.employee_name"/>
-                <span t-else="" class="o_tp_face_avatar_fallback" t-out="this.row.employee_initials"/>
+                <img t-if="this.currentPhotoUrl" t-att-src="this.currentPhotoUrl" t-att-alt="'Ảnh khuôn mặt ' + this.row.employee_name"/>
+                <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
+                    <i class="oi" data-icon="face"/>
+                </span>
             </div>
             <div class="o_emp_pick_info">
                 <strong t-out="this.row.employee_name"/>
@@ -722,16 +747,19 @@
         <div class="o_compare_grid">
             <!-- Left: Current photo -->
             <div class="o_compare_col">
-                <div class="o_compare_label">Ảnh hiện tại</div>
+                <div class="o_compare_label">Ảnh khuôn mặt hiện tại</div>
                 <div class="o_compare_box">
                     <img t-if="this.currentPhotoUrl"
                          t-att-src="this.currentPhotoUrl"
-                         t-att-alt="this.row.employee_name"
+                         t-att-alt="'Ảnh khuôn mặt ' + this.row.employee_name"
                          t-on-error="() => this.onCurrentImgError()"/>
-                    <div t-else="" class="o_compare_monogram" t-out="this.row.employee_initials"/>
+                    <div t-else="" class="o_compare_empty" aria-hidden="true">
+                        <i class="oi" data-icon="face"/>
+                        <span>Chưa có bản xem trước</span>
+                    </div>
                 </div>
                 <div class="o_compare_note"
-                     t-out="this.row.photo_is_face_vault ? 'Ảnh khuôn mặt đang hoạt động' : 'Đã đăng ký trực tiếp trên máy chấm công'"/>
+                     t-out="this.currentPhotoUrl ? (this.row.face_photo_source === 'device_history' ? 'Ảnh khuôn mặt gốc từ máy chấm công' : 'Ảnh khuôn mặt đang hoạt động') : 'Đã đăng ký trực tiếp trên máy chấm công (chưa lưu bản xem trước)'"/>
             </div>
 
             <!-- Right: New photo -->
@@ -791,11 +819,13 @@
     <div class="o_tp_face_modal">
         <div class="o_selected_emp_bar mb-3">
             <div class="o_emp_pick_avatar">
-                <img t-if="this.row.avatar_url and !this.state.avatarFailed"
-                     t-att-src="this.row.avatar_url"
-                     t-att-alt="this.row.employee_name"
+                <img t-if="this.facePhotoUrl"
+                     t-att-src="this.facePhotoUrl"
+                     t-att-alt="'Ảnh khuôn mặt ' + this.row.employee_name"
                      t-on-error="() => this.state.avatarFailed = true"/>
-                <span t-else="" class="o_tp_face_avatar_fallback" t-out="this.row.employee_initials"/>
+                <span t-else="" class="o_tp_face_photo_empty" aria-hidden="true">
+                    <i class="oi" data-icon="face"/>
+                </span>
             </div>
             <div class="o_emp_pick_info">
                 <strong t-out="this.row.employee_name"/>

@@ -140,7 +140,7 @@ export class FaceAddDialog extends Component {
             errors: [],
             serverError: null,
             attempt: 0,
-            brokenEmpAvatars: {},
+            brokenEmpPhotos: {},
         });
 
         onWillUnmount(() => {
@@ -169,16 +169,18 @@ export class FaceAddDialog extends Component {
         return (this.props.devices || []).find((d) => d.id === id) || (this.props.devices || [])[0] || null;
     }
 
-    empAvatar(emp) {
-        if (!emp || !emp.avatar_url || this.state.brokenEmpAvatars[emp.id]) {
+    empFacePhoto(emp) {
+        const url = emp?.face_photo_url || "";
+        if (!url || !emp.has_face_photo || this.state.brokenEmpPhotos[url]) {
             return "";
         }
-        return emp.avatar_url;
+        return url;
     }
 
-    onEmpAvatarError(emp) {
-        if (emp?.id) {
-            this.state.brokenEmpAvatars[emp.id] = true;
+    onEmpFacePhotoError(emp) {
+        const url = emp?.face_photo_url || "";
+        if (url) {
+            this.state.brokenEmpPhotos[url] = true;
         }
     }
 
@@ -394,11 +396,20 @@ export class FaceEditDialog extends Component {
         return this.props.row || {};
     }
 
-    get currentPhotoUrl() {
-        if (this.state.currentImgFailed) {
+    get facePhotoUrl() {
+        const url = this.row.face_photo_url || "";
+        if (!url || !this.row.has_face_photo || this.state.avatarFailed) {
             return "";
         }
-        return this.row.current_photo_url || this.row.avatar_url || "";
+        return url;
+    }
+
+    get currentPhotoUrl() {
+        const url = this.row.face_photo_url || "";
+        if (!url || !this.row.has_face_photo || this.state.currentImgFailed) {
+            return "";
+        }
+        return url;
     }
 
     onCurrentImgError() {
@@ -558,6 +569,14 @@ export class FaceDeleteDialog extends Component {
         return this.props.row || {};
     }
 
+    get facePhotoUrl() {
+        const url = this.row.face_photo_url || "";
+        if (!url || !this.row.has_face_photo || this.state.avatarFailed) {
+            return "";
+        }
+        return url;
+    }
+
     get expectedHint() {
         return this.row.employee_code || this.row.employee_name || "";
     }
@@ -646,7 +665,7 @@ export class AttendanceFaceData extends Component {
             page: 1,
             pageSize: 100,
             collapsedGroups: {},
-            brokenAvatarIds: {},
+            brokenPhotoUrls: {},
         });
 
         this._destroyed = false;
@@ -806,39 +825,52 @@ export class AttendanceFaceData extends Component {
         this.state.collapsedGroups[groupKey] = !this.state.collapsedGroups[groupKey];
     }
 
-    rowAvatarUrl(row) {
-        if (!row?.employee_id || row.is_employee_deleted || !row.has_real_avatar || this.state.brokenAvatarIds[row.employee_id]) {
+    rowFacePhotoUrl(row) {
+        const url = row?.face_photo_url || "";
+        if (!url || !row.has_face_photo || this.state.brokenPhotoUrls[url]) {
             return "";
         }
-        if (this.tpIdentity && typeof this.tpIdentity.versionedUrl === "function") {
-            return this.tpIdentity.versionedUrl("hr.employee.public", row.employee_id, "avatar_128", row.avatar_version || "");
-        }
-        return row.avatar_url || "";
+        return url;
     }
 
-    onAvatarError(row) {
-        if (row?.employee_id) {
-            this.state.brokenAvatarIds[row.employee_id] = true;
+    onFacePhotoError(row) {
+        const url = row?.face_photo_url || "";
+        if (url) {
+            this.state.brokenPhotoUrls[url] = true;
         }
+    }
+
+    rowPhotoTitle(row) {
+        if (!row?.can_mutate) {
+            return "Ảnh khuôn mặt được bảo vệ theo phân quyền quản trị";
+        }
+        if (this.rowFacePhotoUrl(row)) {
+            return `Xem ảnh khuôn mặt của ${row.employee_name}`;
+        }
+        return `Chưa có ảnh khuôn mặt cho ${row.employee_name}`;
     }
 
     openPhotoLightbox(row) {
-        const photoUrl = row.photo_is_face_vault
-            ? row.current_photo_url
-            : row.has_real_avatar && !this.state.brokenAvatarIds[row.employee_id]
-              ? row.avatar_large_url || row.avatar_url
-              : "";
+        const photoUrl = this.rowFacePhotoUrl(row);
+        let photoCaption = "Nhân viên chưa có dữ liệu ảnh khuôn mặt";
+        if (photoUrl) {
+            photoCaption =
+                row.face_photo_source === "device_history"
+                    ? "Ảnh khuôn mặt gốc đồng bộ từ máy chấm công"
+                    : "Ảnh khuôn mặt đang dùng trên máy chấm công";
+        } else if (!row.can_mutate) {
+            photoCaption = "Ảnh khuôn mặt được bảo vệ theo phân quyền quản trị";
+        } else if (row.has_active_face) {
+            photoCaption = "Đã đăng ký trực tiếp trên máy chấm công (chưa lưu bản xem trước)";
+        }
         this.dialog.add(FacePhotoLightboxDialog, {
             employeeName: row.employee_name,
             employeeCode: row.employee_code,
             departmentName: row.department_name,
             initials: row.employee_initials,
             photoUrl,
-            photoCaption: row.photo_is_face_vault
-                ? "Ảnh khuôn mặt dùng cho máy chấm công"
-                : photoUrl
-                  ? "Ảnh đại diện nhân viên"
-                  : "Nhân viên chưa có ảnh đại diện",
+            photoCaption,
+            isProtected: !row.can_mutate,
         });
     }
 

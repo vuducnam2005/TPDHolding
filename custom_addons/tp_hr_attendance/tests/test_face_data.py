@@ -577,3 +577,135 @@ class TestFaceDataManagement(AttendanceCase):
                 {self.emp_b.id: {"id": self.emp_b.id}}, past_cells, past_day, test_workday, strip,
             )
             self.assertFalse(past_cells[self.emp_b.id, past_day].get("no_face_data"))
+
+    def test_08_face_console_shows_biometric_photo_never_profile_avatar(self):
+        """Face Data screen must display ONLY biometric/machine scan photos, NEVER profile avatars."""
+        from odoo.addons.tp_hr_attendance.controllers.device_gateway import _resolve_protected_face_photo
+
+        avatar_v1 = _make_portrait_b64(color=(210, 80, 70), width=400, height=400)
+        avatar_v2 = _make_portrait_b64(color=(60, 140, 210), width=400, height=400)
+        machine_scan_b64 = _make_portrait_b64(color=(120, 195, 130), width=480, height=640)
+        vault_scan_b64 = _make_portrait_b64(color=(180, 140, 100), width=480, height=640)
+
+        Emp = self.env["hr.employee"].with_company(self.company).with_context(_tp_roster_write=_ROSTER_WRITE)
+        emp_machine = Emp.create({
+            "name": "Legacy Machine Face Emp",
+            "company_id": self.company.id,
+            "department_id": self.dept.id,
+            "tp_source_code": "921",
+            "tp_employee_code": "TP921",
+            "image_1920": avatar_v1,
+        })
+        emp_no_face = Emp.create({
+            "name": "Avatar Only No Face Emp",
+            "company_id": self.company.id,
+            "department_id": self.dept.id,
+            "tp_source_code": "922",
+            "tp_employee_code": "TP922",
+            "image_1920": avatar_v1,
+        })
+
+        # Create historical attendance-machine photo (ENTI archive) + confirmed face profile with no vault blob yet
+        enti_src = internal(self.env["tp.hr.attendance.source"]).create({
+            "name": "ENTI Archive Source",
+            "company_id": self.company.id,
+            "source_type": "enti_api",
+            "active": False,
+        })
+        internal(self.env["tp.hr.attendance.enti.employee.image"]).create({
+            "source_id": enti_src.id,
+            "key_nv": "921",
+            "ma_nv": "TP921",
+            "ten_nv": emp_machine.name,
+            "employee_id": emp_machine.id,
+            "enti_image_1920": machine_scan_b64,
+            "mapping_state": "mapped",
+            "state": "downloaded",
+        })
+        prof_machine = internal(self.env["tp.hr.attendance.face.profile"]).create({
+            "source_id": self.gw_source.id,
+            "employee_id": emp_machine.id,
+            "pin": "921",
+            "desired_state": "active",
+            "sync_state": "confirmed",
+            "device_user_exists": True,
+            "device_biodata_count": 1,
+            "has_stored_photo": False,
+        })
+
+        # 1. Profile with historical machine photo MUST serve /tp/attendance/face/photo/<id>, NEVER profile avatar
+        ov1 = self.env_for(self.delegated_admin)["tp.hr.attendance.face.profile"].tp_face_overview({})
+        row_m = next(r for r in ov1["rows"] if r["employee_id"] == emp_machine.id)
+        row_nf = next(r for r in ov1["rows"] if r["employee_id"] == emp_no_face.id)
+
+        self.assertTrue(row_m["has_face_photo"])
+        self.assertEqual(row_m["face_photo_source"], "device_history")
+        self.assertIn(f"/tp/attendance/face/photo/{prof_machine.id}?", row_m["face_photo_url"])
+        self.assertEqual(row_m["current_photo_url"], row_m["face_photo_url"])
+        self.assertNotIn("/web/image/", row_m["face_photo_url"])
+        self.assertNotIn("/web/image/", row_m["current_photo_url"])
+
+        # Served bytes MUST be the historical machine JPEG, NOT the employee's profile avatar
+        raw_machine, mime_machine = _resolve_protected_face_photo(self.env, prof_machine, want_slot="current")
+        self.assertEqual(mime_machine, "image/jpeg")
+        self.assertEqual(raw_machine, base64.b64decode(machine_scan_b64))
+        self.assertNotEqual(raw_machine, base64.b64decode(avatar_v1))
+
+        # 2. Unprofiled employee WITH a profile avatar MUST have EMPTY face_photo_url & current_photo_url
+        self.assertTrue(row_nf["has_real_avatar"])
+        self.assertFalse(row_nf["has_face_photo"])
+        self.assertEqual(row_nf["face_photo_url"], "")
+        self.assertEqual(row_nf["current_photo_url"], "")
+        self.assertEqual(row_nf["face_photo_source"], "")
+        self.assertFalse(row_nf["photo_is_face_vault"])
+
+        # Also check selectable_employees in Add modal never falls back to profile avatar
+        sel_nf = next(e for e in ov1["employees"] if e["id"] == emp_no_face.id)
+        self.assertEqual(sel_nf["face_photo_url"], "")
+        self.assertEqual(sel_nf["current_photo_url"], "")
+
+        # 3. Changing employee's profile avatar MUST NOT affect face_photo_url or served biometric bytes
+        emp_machine.sudo().write({"image_1920": avatar_v2})
+        ov2 = self.env_for(self.delegated_admin)["tp.hr.attendance.face.profile"].tp_face_overview({})
+        row_m2 = next(r for r in ov2["rows"] if r["employee_id"] == emp_machine.id)
+        self.assertEqual(row_m2["face_photo_url"], row_m["face_photo_url"])
+        self.assertEqual(row_m2["face_photo_source"], "device_history")
+        raw_after_av, _ = _resolve_protected_face_photo(self.env, prof_machine, want_slot="current")
+        self.assertEqual(raw_after_av, base64.b64decode(machine_scan_b64))
+
+        # 4. Replacing face photo via vault switches source to 'vault' and keeps profile avatar untouched
+        dispatched, gw_patch = self._mock_gw()
+        with gw_patch:
+            r_edit = self.env_for(self.delegated_admin)["tp.hr.attendance.face.profile"].tp_face_register_photo(
+                emp_machine.id, vault_scan_b64, self.gw_source.id, expected_version=prof_machine.data_version, mode="edit",
+            )
+            t_edit = self.env["tp.hr.attendance.face.task"].sudo().browse(r_edit["task_id"])
+            # While pending_send, slot=active still resolves the active machine scan photo
+            raw_pending, _ = _resolve_protected_face_photo(self.env, prof_machine, want_slot="active")
+            self.assertEqual(raw_pending, base64.b64decode(machine_scan_b64))
+            # Confirm on device
+            self._deliver_step_ack(t_edit)
+            self._deliver_step_ack(t_edit)
+            self._deliver_step_ack(t_edit, pin_snapshot={"pin": "921", "user_exists": True, "biodata_face_count": 1})
+
+            ov3 = self.env_for(self.delegated_admin)["tp.hr.attendance.face.profile"].tp_face_overview({})
+            row_m3 = next(r for r in ov3["rows"] if r["employee_id"] == emp_machine.id)
+            self.assertEqual(row_m3["face_photo_source"], "vault")
+            raw_vault, _ = _resolve_protected_face_photo(self.env, prof_machine, want_slot="current")
+            self.assertNotEqual(raw_vault, base64.b64decode(machine_scan_b64))
+            self.assertNotEqual(raw_vault, base64.b64decode(avatar_v2))
+
+            # 5. Deleting face profile removes face_photo_url completely (never falls back to ENTI or avatar)
+            t_del = self.env["tp.hr.attendance.face.task"].sudo().browse(
+                self.env_for(self.delegated_admin)["tp.hr.attendance.face.profile"].tp_face_delete(prof_machine.id)["task_id"],
+            )
+            self._deliver_step_ack(t_del)
+            self._deliver_step_ack(t_del)
+            self._deliver_step_ack(t_del, pin_snapshot={"pin": "921", "user_exists": True, "biodata_face_count": 0})
+            ov4 = self.env_for(self.delegated_admin)["tp.hr.attendance.face.profile"].tp_face_overview({})
+            row_m4 = next(r for r in ov4["rows"] if r["employee_id"] == emp_machine.id)
+            self.assertFalse(row_m4["has_face_photo"])
+            self.assertEqual(row_m4["face_photo_url"], "")
+            self.assertEqual(row_m4["current_photo_url"], "")
+            raw_deleted, _ = _resolve_protected_face_photo(self.env, prof_machine, want_slot="current")
+            self.assertEqual(raw_deleted, b"")

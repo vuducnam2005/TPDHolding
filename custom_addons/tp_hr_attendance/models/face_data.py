@@ -1212,6 +1212,55 @@ class AttendanceFaceProfile(models.Model):
             ]).mapped("res_id"),
         ) if all_emp_ids else set()
 
+        # Batch-detect historical attendance-machine photos in tp.hr.attendance.enti.employee.image.
+        # STRICT SEPARATION: Face Data UI ONLY shows biometric vault photos or original
+        # attendance-machine photos — NEVER falls back to hr.employee.image_1920 profile avatars.
+        enti_photo_ver_by_emp = {}
+        if all_emp_ids:
+            enti_recs = self.env["tp.hr.attendance.enti.employee.image"].sudo().search(
+                [("employee_id", "in", all_emp_ids), ("company_id", "=", company.id)],
+                order="id asc",
+            )
+            enti_emp_by_id = {rec.id: rec.employee_id.id for rec in enti_recs if rec.employee_id}
+            if enti_emp_by_id:
+                enti_atts = self.env["ir.attachment"].sudo().search(
+                    [
+                        ("res_model", "=", "tp.hr.attendance.enti.employee.image"),
+                        ("res_field", "=", "enti_image_1920"),
+                        ("res_id", "in", list(enti_emp_by_id.keys())),
+                        ("mimetype", "not in", ("image/svg+xml", False, "")),
+                        ("file_size", ">", 0),
+                    ],
+                    order="id asc",
+                )
+                for att in enti_atts:
+                    eid = enti_emp_by_id.get(att.res_id)
+                    if eid:
+                        enti_photo_ver_by_emp[eid] = (att.checksum or str(att.id))[:12]
+
+        def _face_photo_meta(prof_rec, emp_rec, deleted=False, can_view=True, force_active_slot=False):
+            if not prof_rec or not can_view or prof_rec.sync_state in ("unregistered", "deleted_confirmed"):
+                return "", False, ""
+            has_rb_local = prof_rec.id in rb_profile_ids
+            has_vault = bool(prof_rec.has_stored_photo)
+            enti_ver = enti_photo_ver_by_emp.get(emp_rec.id, "") if (emp_rec and not deleted) else ""
+            has_enti = bool(enti_ver)
+            has_dev_face = bool((prof_rec.device_biodata_count or 0) > 0)
+            use_active = bool(
+                force_active_slot
+                or ((has_rb_local or (has_enti and has_dev_face)) and prof_rec.sync_state != "confirmed")
+            )
+            slot = "active" if use_active else "current"
+            if has_vault and not (use_active and not has_rb_local and has_enti and prof_rec.sync_state != "confirmed"):
+                source = "vault"
+                ver = str(prof_rec.data_version)
+            elif has_enti:
+                source = "device_history"
+                ver = f"{prof_rec.data_version}-{enti_ver}"
+            else:
+                return "", False, ""
+            return f"/tp/attendance/face/photo/{prof_rec.id}?v={ver}&slot={slot}", True, source
+
         def _emp_avatar(emp_rec, deleted=False):
             if not emp_rec or deleted or emp_rec.id not in real_avatar_emp_ids:
                 return "", "", ""
@@ -1272,12 +1321,8 @@ class AttendanceFaceProfile(models.Model):
 
             can_mutate = True if is_deleted else can_manage_face_target(self.env, emp, allow_self=True)
             avatar_url, avatar_large_url, avatar_ver = _emp_avatar(emp, deleted=is_deleted)
-            has_rb = prof.id in rb_profile_ids
-            vault_slot = "active" if (has_rb and prof.sync_state != "confirmed") else "current"
-            vault_url = (
-                f"/tp/attendance/face/photo/{prof.id}?v={prof.data_version}&slot={vault_slot}"
-                if (prof.has_stored_photo and can_mutate)
-                else ""
+            face_photo_url, has_face_photo, face_photo_source = _face_photo_meta(
+                prof, emp, deleted=is_deleted, can_view=can_mutate,
             )
 
             sort_key = (
@@ -1301,8 +1346,11 @@ class AttendanceFaceProfile(models.Model):
                 "avatar_large_url": avatar_large_url,
                 "has_real_avatar": bool(avatar_url),
                 "avatar_version": avatar_ver,
-                "current_photo_url": vault_url or avatar_large_url,
-                "photo_is_face_vault": bool(vault_url),
+                "face_photo_url": face_photo_url,
+                "has_face_photo": has_face_photo,
+                "face_photo_source": face_photo_source,
+                "current_photo_url": face_photo_url,
+                "photo_is_face_vault": has_face_photo,
                 "employee_code": emp_code,
                 "department_id": dept_id or False,
                 "department_name": dept_name,
@@ -1399,7 +1447,10 @@ class AttendanceFaceProfile(models.Model):
                     "avatar_large_url": avatar_large_url,
                     "has_real_avatar": bool(avatar_url),
                     "avatar_version": avatar_ver,
-                    "current_photo_url": avatar_large_url,
+                    "face_photo_url": "",
+                    "has_face_photo": False,
+                    "face_photo_source": "",
+                    "current_photo_url": "",
                     "photo_is_face_vault": False,
                     "employee_code": emp_code,
                     "department_id": dept_id or False,
@@ -1483,10 +1534,8 @@ class AttendanceFaceProfile(models.Model):
             prof_match = all_profiles.filtered(lambda p: p.employee_id.id == e.id and (not primary_source or p.source_id == primary_source))[:1]
             av_url, av_large_url, av_ver = _emp_avatar(e, deleted=False)
             has_active = bool(prof_match and (prof_match.sync_state == "confirmed" or (prof_match.sync_state == "error" and (prof_match.device_biodata_count or 0) > 0)))
-            vault_url = (
-                f"/tp/attendance/face/photo/{prof_match.id}?v={prof_match.data_version}&slot=active"
-                if (prof_match and prof_match.has_stored_photo)
-                else ""
+            face_url, has_face_pic, face_src = _face_photo_meta(
+                prof_match, e, deleted=False, can_view=True, force_active_slot=True,
             )
             selectable_employees.append({
                 "id": e.id,
@@ -1496,8 +1545,11 @@ class AttendanceFaceProfile(models.Model):
                 "avatar_large_url": av_large_url,
                 "has_real_avatar": bool(av_url),
                 "avatar_version": av_ver,
-                "current_photo_url": vault_url or av_large_url,
-                "photo_is_face_vault": bool(vault_url),
+                "face_photo_url": face_url,
+                "has_face_photo": has_face_pic,
+                "face_photo_source": face_src,
+                "current_photo_url": face_url,
+                "photo_is_face_vault": has_face_pic,
                 "code": e.tp_employee_code or "",
                 "department_id": e.department_id.id or False,
                 "department_name": e.department_id.name or "",

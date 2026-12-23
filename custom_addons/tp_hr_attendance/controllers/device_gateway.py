@@ -20,7 +20,7 @@ from odoo.addons.tp_hr_attendance.models.attendance_common import (
     require_face_admin,
     require_face_target_access,
 )
-from odoo.addons.tp_hr_attendance.models.face_data import _blob_to_bytes
+from odoo.addons.tp_hr_attendance.models.face_data import _blob_to_bytes, _detect_face_magic_mime
 from odoo.addons.tp_hr_attendance.models.device_gateway import (
     MAX_INGEST_BODY_BYTES,
     is_internal_gateway_request,
@@ -71,6 +71,78 @@ def _read_and_verify():
     if not isinstance(data, dict):
         return None, _json_response({"ok": False, "error": "invalid_payload"}, status=400)
     return data, None
+
+
+def _load_enti_machine_photo(env, prof):
+    """Load historical attendance-machine portrait from tp.hr.attendance.enti.employee.image.
+
+    STRICT SEPARATION: NEVER reads hr.employee.image_1920 (profile avatar).
+    Only serves verified raster images (JPEG/PNG/WEBP) for non-deleted active/synced profiles.
+    """
+    if not prof or not prof.employee_id or prof.is_employee_deleted:
+        return b"", ""
+    if prof.sync_state in ("unregistered", "deleted_confirmed"):
+        return b"", ""
+    enti_recs = env["tp.hr.attendance.enti.employee.image"].sudo().search(
+        [
+            ("employee_id", "=", prof.employee_id.id),
+            ("company_id", "=", prof.company_id.id),
+        ],
+        order="id desc",
+    )
+    if not enti_recs:
+        return b"", ""
+    att = env["ir.attachment"].sudo().search(
+        [
+            ("res_model", "=", "tp.hr.attendance.enti.employee.image"),
+            ("res_field", "=", "enti_image_1920"),
+            ("res_id", "in", enti_recs.ids),
+            ("mimetype", "not in", ("image/svg+xml", False, "")),
+            ("file_size", ">", 0),
+        ],
+        order="id desc",
+        limit=1,
+    )
+    raw = b""
+    if att:
+        raw = att.raw or b""
+        if not raw:
+            rec = enti_recs.filtered(lambda r: r.id == att.res_id)[:1]
+            if rec and rec.enti_image_1920:
+                raw = _blob_to_bytes(rec.enti_image_1920)
+    if not raw:
+        return b"", ""
+    mime = _detect_face_magic_mime(raw)
+    if not mime:
+        return b"", ""
+    return raw, mime
+
+
+def _resolve_protected_face_photo(env, prof, want_slot="current"):
+    """Resolve biometric portrait bytes for a face profile (vault first, then historical device scan).
+
+    NEVER falls back to hr.employee.image_1920 (profile avatar).
+    """
+    if not prof or prof.sync_state in ("unregistered", "deleted_confirmed"):
+        return b"", ""
+    Blob = env["tp.hr.attendance.face.blob"].sudo()
+    slot = str(want_slot or "current").strip().lower()
+    if slot == "active" and prof.sync_state != "confirmed":
+        rb_blob = Blob.search([("profile_id", "=", prof.id), ("slot", "=", "rollback")], limit=1)
+        if rb_blob and rb_blob.image_b64:
+            raw = _blob_to_bytes(rb_blob.image_b64)
+            if raw:
+                return raw, rb_blob.mime_type or _detect_face_magic_mime(raw) or "image/jpeg"
+        if (prof.device_biodata_count or 0) > 0:
+            raw, mime = _load_enti_machine_photo(env, prof)
+            if raw:
+                return raw, mime
+    cur_blob = Blob.search([("profile_id", "=", prof.id), ("slot", "=", "current")], limit=1)
+    if cur_blob and cur_blob.image_b64:
+        raw = _blob_to_bytes(cur_blob.image_b64)
+        if raw:
+            return raw, cur_blob.mime_type or _detect_face_magic_mime(raw) or "image/jpeg"
+    return _load_enti_machine_photo(env, prof)
 
 
 class DeviceGatewayController(http.Controller):
@@ -153,7 +225,7 @@ class DeviceGatewayController(http.Controller):
         methods=["GET"],
     )
     def protected_face_photo(self, profile_id, **kwargs):
-        """Serve protected registration portrait ONLY to authorized 3-tier admins with target access."""
+        """Serve protected biometric portrait ONLY to authorized 3-tier admins with target access."""
         try:
             require_face_admin(request.env, request.env.company)
             prof = request.env["tp.hr.attendance.face.profile"].sudo().browse(int(profile_id)).exists()
@@ -161,20 +233,14 @@ class DeviceGatewayController(http.Controller):
                 return request.make_response(b"Not Found", status=404)
             if prof.employee_id and not prof.is_employee_deleted:
                 require_face_target_access(request.env, prof.employee_id, allow_self=True)
-            Blob = request.env["tp.hr.attendance.face.blob"].sudo()
             want_slot = str(request.params.get("slot") or "current").strip().lower()
-            blob = False
-            if want_slot == "active" and prof.sync_state != "confirmed":
-                blob = Blob.search([("profile_id", "=", prof.id), ("slot", "=", "rollback")], limit=1)
-            if not blob:
-                blob = Blob.search([("profile_id", "=", prof.id), ("slot", "=", "current")], limit=1)
-            if not blob or not blob.image_b64:
+            raw, mime = _resolve_protected_face_photo(request.env, prof, want_slot=want_slot)
+            if not raw:
                 return request.make_response(b"Not Found", status=404)
-            raw = _blob_to_bytes(blob.image_b64)
             return request.make_response(
                 raw,
                 headers=[
-                    ("Content-Type", blob.mime_type or "image/jpeg"),
+                    ("Content-Type", mime or "image/jpeg"),
                     ("Content-Length", str(len(raw))),
                     ("Cache-Control", "no-store, no-cache, must-revalidate, private"),
                     ("Pragma", "no-cache"),

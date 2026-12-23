@@ -1,5 +1,14 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-008 — 2026-12-23 — Tách biệt tuyệt đối ảnh khuôn mặt máy chấm công khỏi ảnh đại diện nhân viên trên màn “Dữ liệu khuôn mặt” (`tp_hr_attendance 20.0.6.0.7`)
+
+- **Phạm vi:**
+  - `custom_addons/tp_hr_attendance/controllers/device_gateway.py`: mở rộng endpoint bảo vệ `/tp/attendance/face/photo/<profile_id>` ưu tiên ảnh vault `tp.hr.attendance.face.blob` và dự phòng duy nhất bằng ảnh gốc quét máy chấm công `tp.hr.attendance.enti.employee.image.enti_image_1920` (giữ nguyên 3 cấp Admin RBAC, `DEC-062/076`, `Cache-Control: no-store, private`, tuyệt đối không fallback `hr.employee.image_1920`).
+  - `custom_addons/tp_hr_attendance/models/face_data.py`: nạp theo lô ảnh máy chấm công trong `tp_face_overview`, trả `face_photo_url`, `has_face_photo`, `face_photo_source` và `current_photo_url = face_photo_url` (không fallback ảnh đại diện hồ sơ cho cả bảng, popup và danh sách chọn thêm).
+  - `custom_addons/tp_hr_attendance/static/src/face_data/{face_data.js,face_data.xml,face_data.scss}`: đổi cột 1 sang `"Ảnh khuôn mặt"`, hiển thị duy nhất ảnh khuôn mặt máy chấm công ở bảng desktop, thẻ mobile, popup phóng to và hộp thoại Thêm/Sửa/Xóa (hiển thị khung biểu tượng khuôn mặt khi chưa có ảnh quét, không lấy ảnh đại diện).
+  - `custom_addons/tp_hr_attendance/tests/test_face_data.py`: bổ sung `test_08_face_console_shows_biometric_photo_never_profile_avatar`.
+- **Kiểm tra trước DEV:** `py_compile`, `ET.parse`, `libsass` (`38,488` B), `node --check`, `git diff --check` (`0`) PASS; tiếp theo chạy `TestFaceDataManagement` và Playwright E2E trên DEV.
+
 ## CHG-20261223-007 — 2026-12-23 — Biên nhận phát hành DEV `2932cf569` & Production `rel-20261223-002` (`2932cf569`) cho `AVATAR-PREVIEW-001` (Lightbox phóng to ảnh đại diện kiểu Facebook)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git, không rebuild/restart/upgrade thêm ứng dụng).
