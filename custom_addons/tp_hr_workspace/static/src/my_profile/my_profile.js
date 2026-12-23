@@ -282,12 +282,14 @@ export class TpHrMyProfile extends Component {
         this.notification = useService("notification");
         this.dialog = useService("dialog");
         this.tpIdentity = useService("tp_identity");
+        this.tpAvatarCrop = this.env.services?.tp_avatar_crop || null;
 
         this.tabs = TABS;
         this.historyFilters = HISTORY_FILTERS;
         this.state = proxy({
             loading: true,
             saving: false,
+            savingAvatar: false,
             editing: false,
             activeTab: "overview",
             historyFilter: "all",
@@ -369,7 +371,7 @@ export class TpHrMyProfile extends Component {
         if (this.state.data?.has_employee) {
             const empId = this.state.data.header?.id;
             const liveEmpHas = empId ? this.tpIdentity.hasImage("hr.employee", empId) : null;
-            if (liveEmpHas === false) {
+            if (liveEmpHas === false || (liveEmpHas === null && !this.state.data.values?.has_image)) {
                 return "";
             }
             return (
@@ -378,7 +380,16 @@ export class TpHrMyProfile extends Component {
             );
         }
         const rawUserAvatar = this.state.data?.user?.avatar_url || "";
+        const partnerId = this.tpIdentity.partnerId || this.state.data?.user?.partner_id;
+        const livePartnerHas = partnerId ? this.tpIdentity.hasImage("res.partner", partnerId) : null;
+        if (livePartnerHas === false || (livePartnerHas === null && !this.state.data?.user?.has_image)) {
+            return "";
+        }
         return this.tpIdentity.avatarUrl || (rawUserAvatar ? this.tpIdentity.versionedUrl(rawUserAvatar) : "");
+    }
+
+    onAvatarImgError(ev) {
+        this.tpIdentity.markAvatarFailed(ev);
     }
 
     async loadProfile() {
@@ -592,10 +603,54 @@ export class TpHrMyProfile extends Component {
         }
     }
 
+    async _commitAvatar(imageB64) {
+        const res = await this.orm.call("res.users", "tp_update_my_avatar", [imageB64]);
+        this.state.pendingImageB64 = undefined;
+        this.state.previewImageUrl = "";
+        if (this.state.data?.has_employee) {
+            if (this.state.data.header) {
+                this.state.data.header.avatar_url = res?.avatar_url || this.state.data.header.avatar_url;
+                this.state.data.header.avatar_version = res?.version || this.state.data.header.avatar_version;
+            }
+            if (this.state.data.values) {
+                this.state.data.values.has_image = Boolean(res?.has_image);
+            }
+        } else if (this.state.data?.user) {
+            this.state.data.user.avatar_url = res?.avatar_url || this.state.data.user.avatar_url;
+            this.state.data.user.avatar_version = res?.version || this.state.data.user.avatar_version;
+            this.state.data.user.has_image = Boolean(res?.has_image);
+        }
+        this.tpIdentity.resetAvatarFailure();
+        if (res?.version) {
+            this.tpIdentity.notifyLocalAvatarUpdate(res);
+        } else {
+            await this.tpIdentity.refreshCurrent();
+        }
+        this.notification.add(
+            imageB64 ? _t("Đã cập nhật ảnh đại diện thành công.") : _t("Đã gỡ ảnh đại diện."),
+            { type: "success" }
+        );
+        return res;
+    }
+
     onAvatarFileChange(ev) {
         const file = ev.target.files?.[0];
         ev.target.value = "";
-        if (!file) {
+        if (!file || this.state.savingAvatar) {
+            return;
+        }
+        if (this.tpAvatarCrop) {
+            this.tpAvatarCrop.open({
+                source: file,
+                onSave: async (croppedB64) => {
+                    this.state.savingAvatar = true;
+                    try {
+                        await this._commitAvatar(croppedB64);
+                    } finally {
+                        this.state.savingAvatar = false;
+                    }
+                },
+            });
             return;
         }
         if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type)) {
@@ -619,9 +674,20 @@ export class TpHrMyProfile extends Component {
         reader.readAsDataURL(file);
     }
 
-    clearAvatarSelection() {
-        this.state.pendingImageB64 = false;
-        this.state.previewImageUrl = "";
+    async clearAvatarSelection() {
+        if (this.state.savingAvatar || this.state.saving) {
+            return;
+        }
+        this.state.savingAvatar = true;
+        this.state.profileSaveError = null;
+        try {
+            await this._commitAvatar(false);
+        } catch (err) {
+            this.state.profileSaveError = saveError(err, { verb: _t("gỡ ảnh đại diện") });
+            this.state.profileAttempt++;
+        } finally {
+            this.state.savingAvatar = false;
+        }
     }
 
     async saveProfile() {

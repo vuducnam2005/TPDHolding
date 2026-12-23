@@ -5,6 +5,7 @@ import { post } from "@web/core/network/http_service";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { imageUrl, redirect } from "@web/core/utils/urls";
+import { session } from "@web/session";
 
 /**
  * Compute deterministic 1-2 character uppercase initials from a display name.
@@ -181,6 +182,33 @@ export const tpIdentityService = {
         let seedTimer = null;
         let destroyed = false;
 
+        // Hydrate authoritative avatar version immediately from session_info so the very first render
+        // after login or F5 never falls back to stale res.users.write_date under 1-year immutable cache.
+        const initialVer = String(session?.tp_avatar_version || "").trim();
+        if (initialVer) {
+            const initialHasImage =
+                session?.tp_avatar_has_image !== undefined
+                    ? Boolean(session.tp_avatar_has_image)
+                    : !initialVer.endsWith("-0");
+            const initPid = user.partnerId || session?.partner_id || 0;
+            const initUid = user.userId || session?.uid || 0;
+            const initEid = Number(session?.tp_employee_id || 0) || 0;
+            state.overridePartnerId = initPid || null;
+            state.overrideVersion = initialVer;
+            if (initPid) {
+                state.versions.partner[String(initPid)] = { version: initialVer, hasImage: initialHasImage };
+                seededKeys.add(`partner:${initPid}`);
+            }
+            if (initUid) {
+                state.versions.user[String(initUid)] = { version: initialVer, hasImage: initialHasImage };
+                seededKeys.add(`user:${initUid}`);
+            }
+            if (initEid) {
+                state.versions.employee[String(initEid)] = { version: initialVer, hasImage: initialHasImage };
+                seededKeys.add(`employee:${initEid}`);
+            }
+        }
+
         const notifyListeners = (items) => {
             for (const listener of [...changeListeners]) {
                 try {
@@ -217,7 +245,7 @@ export const tpIdentityService = {
             }
         };
 
-        const applyEntityVersion = (model, id, version, hasImage = true) => {
+        const applyEntityVersion = (model, id, version, hasImage = null) => {
             const bucket = bucketForModel(model);
             const rid = Number(id);
             const nextVer = String(version || "");
@@ -233,13 +261,23 @@ export const tpIdentityService = {
             if (existingSeq >= 0 && nextSeq >= 0 && nextSeq < existingSeq) {
                 return false;
             }
-            if (existing?.version === nextVer && existing?.hasImage === Boolean(hasImage)) {
+            const nextHas =
+                hasImage === null || hasImage === undefined
+                    ? existing?.version === nextVer
+                        ? existing?.hasImage ?? null
+                        : nextVer.endsWith("-0")
+                          ? false
+                          : null
+                    : Boolean(hasImage);
+            if (existing?.version === nextVer && existing?.hasImage === nextHas) {
                 return false;
             }
-            state.versions[bucket][key] = { version: nextVer, hasImage: Boolean(hasImage) };
-            const failKey = `${model}:${rid}`;
-            if (state.failedUrls[failKey] && state.failedUrls[failKey] !== nextVer) {
-                delete state.failedUrls[failKey];
+            state.versions[bucket][key] = { version: nextVer, hasImage: nextHas };
+            for (const m of bucket === "employee" ? ["hr.employee", "hr.employee.public"] : [model]) {
+                const failKey = `${m}:${rid}`;
+                if (state.failedUrls[failKey] !== undefined && state.failedUrls[failKey] !== nextVer) {
+                    delete state.failedUrls[failKey];
+                }
             }
             state.versionSeq += 1;
             return true;
@@ -437,7 +475,7 @@ export const tpIdentityService = {
             }
             if (parseVersionSeq(tokenHint) >= 0) {
                 const strTok = String(tokenHint);
-                applyEntityVersion(model, rid, strTok, !strTok.endsWith("-0"));
+                applyEntityVersion(model, rid, strTok, strTok.endsWith("-0") ? false : null);
                 return;
             }
             if (seededKeys.has(seedKey) || pendingSeed[bucket].has(rid)) {
@@ -584,7 +622,7 @@ export const tpIdentityService = {
 
         const hasImage = (model, id) => {
             const info = getEntityInfo(model, id);
-            return info ? Boolean(info.hasImage) : null;
+            return info && info.hasImage !== null && info.hasImage !== undefined ? Boolean(info.hasImage) : null;
         };
 
         const versionedUrl = (urlOrModel, idOrFallback = null, fieldName = "avatar_128", serverUnique = "") => {
@@ -645,9 +683,14 @@ export const tpIdentityService = {
                 return computeInitials(getName());
             },
             get avatarUrl() {
+                void state.versionSeq;
                 const partnerId = getPartnerId();
                 const unique = cacheBuster(getWriteDate(), state.revision, getSelfVersion());
                 if (!partnerId) {
+                    return "";
+                }
+                const info = state.versions.partner[String(partnerId)];
+                if (info && info.hasImage === false) {
                     return "";
                 }
                 if (state.avatarFailed && state.failedVersion === String(unique || "")) {
@@ -694,6 +737,28 @@ export const tpIdentityService = {
             resetAvatarFailure() {
                 state.avatarFailed = false;
                 state.failedVersion = "";
+            },
+            notifyLocalAvatarUpdate(payload) {
+                if (!payload || !payload.version) {
+                    return;
+                }
+                const userIds = Array.isArray(payload.user_ids)
+                    ? payload.user_ids
+                    : payload.user_id
+                      ? [payload.user_id]
+                      : [];
+                applyAvatarItems([
+                    {
+                        partner_id: Number(payload.partner_id || 0),
+                        employee_id: Number(payload.employee_id || 0),
+                        user_ids: userIds,
+                        version: String(payload.version),
+                        has_image:
+                            payload.has_image !== undefined
+                                ? Boolean(payload.has_image)
+                                : !String(payload.version).endsWith("-0"),
+                    },
+                ]);
             },
             onAvatarChange(cb) {
                 if (typeof cb !== "function") {

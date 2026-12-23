@@ -38,9 +38,16 @@
                         </div>
                         <t t-elif="this.state.data and !this.state.data.has_employee">
                             <div class="o_tp_hr_header">
-                                <div class="o_tp_hr_avatar">
-                                    <img t-if="this.avatarSrc" t-att-src="this.avatarSrc" t-att-alt="this.state.data.user.name"/>
+                                <div class="o_tp_hr_avatar tp-myprofile-avatar-wrap">
+                                    <img t-if="this.avatarSrc" t-att-src="this.avatarSrc" t-att-alt="this.state.data.user.name" t-on-error="(ev) => this.onAvatarImgError(ev)"/>
                                     <div t-else="" class="tp-myprofile-avatar-fallback" t-out="this.tpIdentity.initials"/>
+                                    <div class="tp-myprofile-avatar-actions">
+                                        <label class="btn btn-sm btn-light tp-myprofile-upload-btn" title="Đổi ảnh đại diện">
+                                            <span>Đổi ảnh</span>
+                                            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="d-none" t-att-disabled="this.state.savingAvatar" t-on-change="(ev) => this.onAvatarFileChange(ev)"/>
+                                        </label>
+                                        <button t-if="this.avatarSrc" type="button" class="btn btn-sm btn-outline-danger tp-myprofile-clear-btn" title="Xóa ảnh" t-att-disabled="this.state.savingAvatar" t-on-click="() => this.clearAvatarSelection()">Xóa</button>
+                                    </div>
                                 </div>
                                 <div class="o_tp_hr_identity">
                                     <h1 class="o_tp_hr_name" t-out="this.state.data.user.name"/>
@@ -63,14 +70,14 @@
                         <t t-elif="this.state.data?.has_employee">
                             <div class="o_tp_hr_header">
                                 <div class="o_tp_hr_avatar tp-myprofile-avatar-wrap">
-                                    <img t-if="this.avatarSrc" t-att-src="this.avatarSrc" t-att-alt="this.state.data.header.name"/>
+                                    <img t-if="this.avatarSrc" t-att-src="this.avatarSrc" t-att-alt="this.state.data.header.name" t-on-error="(ev) => this.onAvatarImgError(ev)"/>
                                     <div t-else="" class="tp-myprofile-avatar-fallback" t-out="this.tpIdentity.initials"/>
-                                    <div t-if="this.state.editing" class="tp-myprofile-avatar-actions">
+                                    <div class="tp-myprofile-avatar-actions">
                                         <label class="btn btn-sm btn-light tp-myprofile-upload-btn" title="Đổi ảnh đại diện">
                                             <span>Đổi ảnh</span>
-                                            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="d-none" t-on-change="(ev) => this.onAvatarFileChange(ev)"/>
+                                            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="d-none" t-att-disabled="this.state.savingAvatar" t-on-change="(ev) => this.onAvatarFileChange(ev)"/>
                                         </label>
-                                        <button t-if="this.avatarSrc" type="button" class="btn btn-sm btn-outline-danger tp-myprofile-clear-btn" title="Xóa ảnh" t-on-click="() => this.clearAvatarSelection()">Xóa</button>
+                                        <button t-if="this.avatarSrc" type="button" class="btn btn-sm btn-outline-danger tp-myprofile-clear-btn" title="Xóa ảnh" t-att-disabled="this.state.savingAvatar" t-on-click="() => this.clearAvatarSelection()">Xóa</button>
                                     </div>
                                 </div>
                                 <div class="o_tp_hr_identity">

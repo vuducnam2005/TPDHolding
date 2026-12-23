@@ -12,6 +12,8 @@ from odoo.tools.date_utils import all_timezones
 
 from odoo.addons.base.models.res_users import check_identity
 
+from .avatar_utils import validate_and_normalize_avatar
+
 _MOBILE_PLATFORMS = ('android', 'iphone', 'ipad', 'ipod', 'blackberry', 'windows phone', 'webos')
 _PLATFORM_LABELS = {
     'windows': 'Windows',
@@ -312,25 +314,8 @@ class AccountSecurity(models.Model):
         if 'lang' in values and values['lang'] not in dict(self.env['res.lang'].get_installed()):
             raise UserError(self.env._('Ngôn ngữ chưa được kích hoạt.'))
         if 'image_1920' in values:
-            image = values['image_1920']
-            if image in (False, None, ''):
-                values = dict(values, image_1920=False)
-            else:
-                if not isinstance(image, str) or len(image) > 7 * 1024 * 1024:
-                    raise UserError(self.env._('Ảnh không hợp lệ hoặc vượt quá 5 MB.'))
-                payload = image.split(',', 1)[1].strip() if image.startswith('data:') and ',' in image else image.strip()
-                try:
-                    decoded = base64.b64decode(payload, validate=True)
-                except (ValueError, binascii.Error) as error:
-                    raise UserError(self.env._('Ảnh không hợp lệ hoặc vượt quá 5 MB.')) from error
-                if len(decoded) > 5 * 1024 * 1024:
-                    raise UserError(self.env._('Ảnh không hợp lệ hoặc vượt quá 5 MB.'))
-                if not (
-                    decoded.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n', b'GIF87a', b'GIF89a'))
-                    or (decoded.startswith(b'RIFF') and decoded[8:12] == b'WEBP')
-                ):
-                    raise UserError(self.env._('Chỉ hỗ trợ ảnh PNG, JPG, GIF hoặc WebP.'))
-                values = dict(values, image_1920=payload)
+            cleaned = validate_and_normalize_avatar(self.env, values['image_1920'])
+            values = dict(values, image_1920=cleaned)
         user = self.env.user.with_user(self.env.uid)
         if 'image_1920' in values and hasattr(user, 'tp_save_my_profile') and user.employee_id:
             user.tp_save_my_profile({'image_1920': values['image_1920']})
@@ -338,6 +323,39 @@ class AccountSecurity(models.Model):
         if values:
             user.write(values)
         return True
+
+    @api.model
+    def tp_update_my_avatar(self, image_b64):
+        """Update ONLY the logged-in user's own avatar (never touches other profile fields)."""
+        if self.env.user.share:
+            raise AccessError(self.env._('Chức năng dành cho tài khoản nội bộ.'))
+        cleaned = validate_and_normalize_avatar(self.env, image_b64)
+        self.tp_save_my_preferences({'image_1920': cleaned})
+        user = self.env.user.sudo()
+        partner = user.partner_id.sudo() if user.partner_id else self.env['res.partner']
+        emp = user._tp_main_employee().sudo() if hasattr(user, '_tp_main_employee') else user.employee_ids[:1].sudo()
+        if emp:
+            emp.invalidate_recordset(['image_1920', 'avatar_128', 'tp_avatar_seq', 'tp_avatar_version'])
+        if partner:
+            partner.invalidate_recordset(['image_1920', 'avatar_128', 'tp_avatar_seq', 'tp_avatar_version'])
+        version = user._tp_avatar_version() if hasattr(user, '_tp_avatar_version') else (
+            str(int(partner.write_date.timestamp())) if (partner and partner.write_date) else '0'
+        )
+        has_image = bool(cleaned)
+        avatar_url = (
+            user._tp_avatar_url('avatar_128', prefer_employee=False)
+            if hasattr(user, '_tp_avatar_url')
+            else (f'/web/image/res.partner/{partner.id}/avatar_128?unique={version}' if partner else '')
+        )
+        return {
+            'user_id': user.id,
+            'user_ids': [user.id],
+            'partner_id': partner.id if partner else 0,
+            'employee_id': emp.id if emp else 0,
+            'version': version,
+            'has_image': has_image,
+            'avatar_url': avatar_url,
+        }
 
     @api.model
     @check_identity

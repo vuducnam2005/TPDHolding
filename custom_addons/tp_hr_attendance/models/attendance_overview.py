@@ -319,19 +319,33 @@ class AttendanceDayOverview(models.Model):
             domain += ['|', ('name', 'ilike', term), ('tp_employee_code', 'ilike', term)]
         found = Public.search(domain)
         rank = {}
+        avatar_ver = {}
+        has_avatar_ver = 'tp_avatar_version' in self.env['hr.employee']._fields
+        real_avatar_ids = (
+            self.env['hr.employee']._tp_real_avatar_ids(found.ids)
+            if hasattr(self.env['hr.employee'], '_tp_real_avatar_ids')
+            else set()
+        )
         for emp in self.env['hr.employee'].sudo().browse(found.ids):
             department = emp.department_id
             rank[emp.id] = (not department, department.tp_sequence if department else 0, department.id or 0,
                             emp.sequence, emp.id)
+            av = str(emp.tp_avatar_version or '') if has_avatar_ver else ''
+            if not av and emp.write_date:
+                av = str(int(emp.write_date.timestamp()))
+            avatar_ver[emp.id] = av
         people = {}
         for emp in found.sorted(lambda record: rank.get(record.id, (True, 0, 0, 0, record.id))):
             dept_name = (emp.department_id.name or '').strip() if emp.department_id else ''
             job_name = (emp.job_id.name or '').strip() if emp.job_id else ''
             job_title = (emp.job_title or '').strip()
+            has_av = emp.id in real_avatar_ids
+            av = avatar_ver.get(emp.id, '')
             people[emp.id] = {
                 'id': emp.id, 'code': emp.tp_employee_code or '', 'name': emp.name or '',
                 'department': dept_name, 'department_id': emp.department_id.id or False,
                 'job': job_title or job_name, 'position': job_name or job_title,
+                'has_avatar': has_av, 'avatar_version': av,
             }
         if start and end:
             day_domain = [('company_id', '=', company.id), ('work_date', '>=', start), ('work_date', '<=', end),
@@ -1331,6 +1345,9 @@ class AttendanceDayOverview(models.Model):
         rows = []
         for mark in recent_marks(marks, limit):
             person = people[mark['employee_id']]
+            av = person.get('avatar_version') or ''
+            has_av = bool(person.get('has_avatar'))
+            qs = f'?unique={av}' if av else ''
             rows.append({
                 'key': f"{mark['key']}:{mark['time']}",
                 'employee_id': person['id'],
@@ -1341,6 +1358,9 @@ class AttendanceDayOverview(models.Model):
                 'department': person['department'],
                 'job_title': person.get('position') or '',
                 'location': mark.get('location') or '',
+                'has_avatar': has_av,
+                'avatar_version': av,
+                'avatar_url': f"/web/image/hr.employee.public/{person['id']}/avatar_128{qs}" if has_av else '',
             })
         mode = 'events' if marks and all(mark['event'] for mark in marks) else 'daily'
         title, hint = RECENT_TITLES[mode]

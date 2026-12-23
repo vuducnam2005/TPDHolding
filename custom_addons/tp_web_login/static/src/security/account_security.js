@@ -27,6 +27,7 @@ export class AccountSecurity extends Component {
         this.action = useService("action");
         this.dialog = useService("dialog");
         this.tpIdentity = this.env.services?.tp_identity || null;
+        this.tpAvatarCrop = this.env.services?.tp_avatar_crop || null;
         this.state = proxy({
             data: null,
             error: "",
@@ -71,20 +72,19 @@ export class AccountSecurity extends Component {
         }
         if (this.tpIdentity) {
             const partnerId = this.tpIdentity.partnerId || this.state.data?.partner_id;
-            if (partnerId && this.tpIdentity.partnerId === partnerId && this.tpIdentity.avatarUrl) {
+            if (partnerId && this.tpIdentity.partnerId === partnerId) {
                 return this.tpIdentity.avatarUrl;
             }
-            const ver = this.state.avatarVersion ? `local-${this.state.avatarVersion}` : "";
-            return this.tpIdentity.versionedUrl("res.users", uid, "avatar_128", ver);
+            return this.tpIdentity.versionedUrl("res.users", uid, "avatar_128");
         }
         return `/web/image/res.users/${uid}/avatar_128?v=${this.state.avatarVersion}`;
     }
 
     get isAvatarFailed() {
-        if (this.tpIdentity && this.state.data?.user_id && !this.state.avatarVersion) {
-            return this.tpIdentity.avatarFailed;
+        if (this.tpIdentity && this.state.data?.user_id) {
+            return this.tpIdentity.avatarFailed || !this.avatarSrc;
         }
-        return this.state.avatarFailed;
+        return this.state.avatarFailed || !this.avatarSrc;
     }
 
     get totalPages() {
@@ -450,12 +450,38 @@ export class AccountSecurity extends Component {
         }
     }
 
+    async _commitAvatar(croppedB64) {
+        const res = await this.orm.call("res.users", "tp_update_my_avatar", [croppedB64]);
+        this.state.avatarFailed = false;
+        this.state.avatarVersion++;
+        this.state.notice = "Đã cập nhật ảnh đại diện thành công.";
+        if (this.tpIdentity) {
+            this.tpIdentity.resetAvatarFailure();
+            if (res?.version) {
+                this.tpIdentity.notifyLocalAvatarUpdate(res);
+            } else {
+                await this.tpIdentity.refreshCurrent();
+            }
+        }
+        return res;
+    }
+
     async avatar(event) {
         const file = event.target.files?.[0];
+        event.target.value = "";
         if (!file) {
             return;
         }
         this._clearScreenErrors();
+        if (this.tpAvatarCrop) {
+            this.tpAvatarCrop.open({
+                source: file,
+                onSave: async (croppedB64) => {
+                    await this._commitAvatar(croppedB64);
+                },
+            });
+            return;
+        }
         if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
             this.state.fieldErrors = [
                 {
@@ -467,7 +493,6 @@ export class AccountSecurity extends Component {
             ];
             this.state.error = "Vui lòng chọn ảnh tối đa 5 MB.";
             this.state.errorAttempt++;
-            event.target.value = "";
             return;
         }
         const reader = new FileReader();
@@ -486,7 +511,6 @@ export class AccountSecurity extends Component {
             this.state.errorAttempt++;
         };
         reader.readAsDataURL(file);
-        event.target.value = "";
     }
 
     back() {

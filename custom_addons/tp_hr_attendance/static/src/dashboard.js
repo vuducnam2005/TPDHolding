@@ -3,6 +3,7 @@ import { browser } from "@web/core/browser/browser";
 import { ConnectionAbortedError, ConnectionLostError } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { computeInitials } from "@tp_web_home/identity/identity_service";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { AdminDeleteDayDialog, AdminEditDayDialog } from "./admin_edit";
@@ -30,6 +31,8 @@ export class AttendanceDashboard extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.dialog = useService("dialog");
+        this.tpIdentity = this.env.services?.tp_identity || null;
+        this._unsubAvatar = null;
         const saved = readStore(STORE_KEY);
         const mode = MODES.some(([key]) => key === saved.mode) ? saved.mode : "day";
         const range = mode === "range" && saved.from && saved.to;
@@ -56,6 +59,7 @@ export class AttendanceDashboard extends Component {
             attempt: 0,
             data: null,
             fresh: {},
+            failedAvatars: {},
             liveStatus: { phase: "idle", receivedClock: "", updatedAtMs: 0, serverOffsetMs: 0 },
         });
         this.modes = MODES;
@@ -80,10 +84,25 @@ export class AttendanceDashboard extends Component {
             onEvent: (payload) => this.onLiveBusEvent(payload),
         });
 
+        if (this.tpIdentity && typeof this.tpIdentity.onAvatarChange === "function") {
+            this._unsubAvatar = this.tpIdentity.onAvatarChange((items) => {
+                for (const item of items || []) {
+                    const eid = Number(item?.employee_id || 0);
+                    if (eid && this.state.failedAvatars[eid]) {
+                        delete this.state.failedAvatars[eid];
+                    }
+                }
+            });
+        }
+
         onWillStart(() => this.load());
         onWillUnmount(() => {
             browser.clearTimeout(this.timers.search);
             browser.clearTimeout(this.timers.highlight);
+            if (typeof this._unsubAvatar === "function") {
+                this._unsubAvatar();
+                this._unsubAvatar = null;
+            }
             this.closeGroup?.();
             this.request++; // Ignore any answer that arrives after leaving the screen.
         });
@@ -211,6 +230,56 @@ export class AttendanceDashboard extends Component {
     }
     isFresh(key) {
         return Boolean(this.state.fresh[key]);
+    }
+    recentHasAvatar(row) {
+        const eid = Number(row?.employee_id || 0);
+        if (!eid) {
+            return false;
+        }
+        if (this.tpIdentity) {
+            void this.tpIdentity.state.versionSeq;
+            const liveHas = this.tpIdentity.hasImage("hr.employee", eid);
+            const ver = this.tpIdentity.getVersion("hr.employee", eid) || row.avatar_version || "";
+            if (this.state.failedAvatars[eid] && this.state.failedAvatars[eid] === String(ver)) {
+                return false;
+            }
+            if (this.tpIdentity.isEntityFailed("hr.employee.public", eid)) {
+                return false;
+            }
+            if (liveHas !== null) {
+                return liveHas;
+            }
+        } else if (this.state.failedAvatars[eid]) {
+            return false;
+        }
+        return Boolean(row.has_avatar);
+    }
+    recentAvatarUrl(row) {
+        const eid = Number(row?.employee_id || 0);
+        if (!eid) {
+            return "";
+        }
+        const serverVer = row.avatar_version || "";
+        if (this.tpIdentity) {
+            return this.tpIdentity.versionedUrl("hr.employee.public", eid, "avatar_128", serverVer);
+        }
+        return row.avatar_url || `/web/image/hr.employee.public/${eid}/avatar_128${serverVer ? `?unique=${encodeURIComponent(serverVer)}` : ""}`;
+    }
+    recentAvatarInitials(row) {
+        return computeInitials(row?.name);
+    }
+    recentAvatarTone(row) {
+        const eid = Math.abs(Number(row?.employee_id || 0));
+        return eid % 6;
+    }
+    onRecentAvatarError(row, ev) {
+        const eid = Number(row?.employee_id || 0);
+        if (!eid) {
+            return;
+        }
+        const ver = (this.tpIdentity?.getVersion("hr.employee", eid)) || row.avatar_version || "";
+        this.state.failedAvatars[eid] = String(ver);
+        this.tpIdentity?.markEntityFailed("hr.employee.public", eid, ev);
     }
 
     // -------------------------------------------------------------------- charts

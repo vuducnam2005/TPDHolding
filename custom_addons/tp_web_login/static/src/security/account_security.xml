@@ -392,8 +392,8 @@
                         <button type="button" class="btn btn-primary" t-att-disabled="this.state.busy" t-on-click="() => this.savePreferences()">Lưu tùy chọn</button>
                     </div>
                     <div class="tp-avatar-upload">
-                        <label class="tp-field-label" for="tp-security-avatar">Đổi ảnh đại diện (PNG/JPG, tối đa 5 MB)</label>
-                        <input id="tp-security-avatar" type="file" accept="image/*" class="form-control tp-field-input" t-att-disabled="this.state.busy" t-on-change="this.avatar"/>
+                        <label class="tp-field-label" for="tp-security-avatar">Đổi ảnh đại diện (PNG, JPG, GIF hoặc WebP, tối đa 5 MB)</label>
+                        <input id="tp-security-avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control tp-field-input" t-att-disabled="this.state.busy" t-on-change="this.avatar"/>
                     </div>
                     <p t-if="this.state.saved" class="text-success mt-2 mb-0" role="status">Đã lưu tùy chọn cá nhân. Tải lại trang để áp dụng ngôn ngữ hoặc múi giờ mới.</p>
                 </details>

@@ -19,6 +19,7 @@
         <field name="arch" type="xml">
             <list string="Danh sách nhân viên" js_class="tp_hr_table" limit="20" groups_limit="20" expand="1" delete="false" default_order="sequence, id">
  <field name="sequence" column_invisible="True"/>
+ <field name="tp_avatar_version" column_invisible="True"/>
  <field name="department_id" string="Đơn vị / Phòng ban" optional="show"/>
  <field name="tp_employee_code" string="Mã nhân viên"/>
  <field name="name" string="Họ và tên" widget="tp_hr_identity"/>
@@ -90,6 +91,7 @@
 <xpath expr="//div[@name='button_box']/button[@name='action_open_versions']" position="attributes"><attribute name="invisible">1</attribute></xpath>
 <xpath expr="//div[@name='employee_photo_and_info']" position="replace">
  <div class="o_tp_hr_header">
+  <field name="tp_avatar_version" invisible="1"/>
   <div class="o_tp_hr_avatar"><field name="image_1920" widget="image" options="{'size':[72,72], 'preview_image':'avatar_128'}"/></div>
   <div class="o_tp_hr_identity"><h1 class="o_tp_hr_name"><field name="name" placeholder="Họ và tên" required="True"/></h1>
    <div class="o_tp_hr_badges"><span class="o_tp_hr_badge_code" invisible="not tp_employee_code"><i class="oi" data-icon="person" aria-hidden="true"/><field name="tp_employee_code" readonly="1"/></span><span invisible="not department_id"><svg class="o_tp_hr_line_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9Z M2 13l10 6 10-6 M2 17l10 6 10-6"/></svg><field name="department_id" readonly="1" context="{'form_view_ref': 'tp_hr_workspace.department_form'}"/></span><span invisible="not job_id"><i class="oi" data-icon="work" aria-hidden="true"/><field name="job_id" readonly="1" context="{'form_view_ref': 'tp_hr_workspace.job_form'}"/></span></div>

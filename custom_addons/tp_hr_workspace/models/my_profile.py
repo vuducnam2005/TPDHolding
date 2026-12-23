@@ -9,8 +9,8 @@ from odoo.exceptions import AccessError, ValidationError
 from odoo.tools.mail import html_to_inner_content
 
 from .hr_history import extract_history_item
-
-MAX_AVATAR_BYTES = 5 * 1024 * 1024
+from .identity import image_kind
+from odoo.addons.tp_web_login.models.avatar_utils import MAX_AVATAR_BYTES, validate_and_normalize_avatar
 
 SELF_EDITABLE_SCALAR_FIELDS = {
     'image_1920': 'Ảnh đại diện',
@@ -76,24 +76,7 @@ def _format_dt_vn(env, dt_val):
 
 
 def _clean_image_b64(env, value):
-    if value in (False, None, ''):
-        return False
-    if not isinstance(value, str):
-        raise ValidationError(env._('Định dạng ảnh đại diện không hợp lệ.'))
-    payload = value.split(',', 1)[1] if value.startswith('data:') and ',' in value else value
-    payload = payload.strip()
-    try:
-        raw = base64.b64decode(payload, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise ValidationError(env._('Dữ liệu ảnh đại diện không hợp lệ.')) from exc
-    if len(raw) > MAX_AVATAR_BYTES:
-        raise ValidationError(env._('Ảnh đại diện vượt quá giới hạn 5 MB.'))
-    if not (
-        raw.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n', b'GIF87a', b'GIF89a'))
-        or (raw.startswith(b'RIFF') and raw[8:12] == b'WEBP')
-    ):
-        raise ValidationError(env._('Chỉ hỗ trợ ảnh PNG, JPG, GIF hoặc WebP.'))
-    return payload
+    return validate_and_normalize_avatar(env, value)
 
 
 class ResUsersSelfProfile(models.Model):
@@ -126,7 +109,7 @@ class ResUsersSelfProfile(models.Model):
                     'company_name': self.env.company.name,
                     'avatar_url': avatar_url,
                     'avatar_version': avatar_version,
-                    'has_image': bool(partner and partner.with_context(bin_size=False).image_1920),
+                    'has_image': bool(partner and image_kind(partner) == 'photo'),
                 },
             }
 
@@ -163,7 +146,7 @@ class ResUsersSelfProfile(models.Model):
             ]
 
         editable_values = {
-            'has_image': bool(emp.image_1920),
+            'has_image': image_kind(emp) == 'photo',
             'work_email': emp.work_email or '',
             'work_phone': emp.work_phone or '',
             'mobile_phone': emp.mobile_phone or '',

@@ -198,7 +198,23 @@
                                 t-on-click="() => this.openRecentEdit(row)"
                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.openRecentEdit(row)">
                                 <td class="o_code"><span class="o_cell_code" t-att-title="row.code or '—'" t-out="row.code or '—'"/></td>
-                                <th scope="row" class="o_name"><span class="o_cell_clamp" t-att-title="row.name" t-out="row.name"/></th>
+                                <th scope="row" class="o_name">
+                                    <div class="o_recent_person">
+                                        <span class="o_recent_avatar" t-att-class="'o_tone_' + this.recentAvatarTone(row)" aria-hidden="true">
+                                            <img t-if="this.recentHasAvatar(row)"
+                                                 class="o_recent_avatar_img"
+                                                 t-att-src="this.recentAvatarUrl(row)"
+                                                 alt=""
+                                                 width="32"
+                                                 height="32"
+                                                 loading="lazy"
+                                                 decoding="async"
+                                                 t-on-error="(ev) => this.onRecentAvatarError(row, ev)"/>
+                                            <span t-else="" class="o_recent_avatar_init" t-out="this.recentAvatarInitials(row)"/>
+                                        </span>
+                                        <span class="o_cell_clamp" t-att-title="row.name" t-out="row.name"/>
+                                    </div>
+                                </th>
                                 <td class="o_clock"><time t-out="row.time"/></td>
                                 <td class="o_dept"><span class="o_cell_clamp" t-att-class="{'o_is_missing': !row.department}" t-att-title="row.department or 'Chưa cập nhật'" t-out="row.department or 'Chưa cập nhật'"/></td>
                                 <td class="o_job"><span class="o_cell_clamp" t-att-class="{'o_is_missing': !row.job_title}" t-att-title="row.job_title or 'Chưa cập nhật'" t-out="row.job_title or 'Chưa cập nhật'"/></td>

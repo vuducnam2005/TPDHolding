@@ -27,6 +27,8 @@ patch(ImageField.prototype, {
     setup() {
         super.setup();
         this.tpIdentity = useOptionalIdentity(this);
+        this.tpAvatarCrop = this.env?.services?.tp_avatar_crop || null;
+        this._tpPendingRemove = false;
         useEffect(
             (seq) => {
                 void seq;
@@ -36,10 +38,78 @@ patch(ImageField.prototype, {
                     if (ver && ver !== this._tpLastFailedVer) {
                         this.state.isValid = true;
                     }
+                    this._tpPendingRemove = false;
+                    this.lastURL = undefined;
                 }
             },
             () => [this.tpIdentity?.state?.versionSeq]
         );
+    },
+
+    _tpShouldUseAvatarCropper() {
+        const record = this.props.record;
+        return Boolean(
+            this.tpAvatarCrop &&
+                record &&
+                !this.props.readonly &&
+                this.fieldType !== "many2one" &&
+                AVATAR_MODELS.has(record.resModel) &&
+                this.props.name === "image_1920"
+        );
+    },
+
+    onFileRemove() {
+        this._tpPendingRemove = true;
+        this.lastURL = undefined;
+        return super.onFileRemove();
+    },
+
+    async onFileUploaded(info) {
+        if (!this._tpShouldUseAvatarCropper() || !info?.data) {
+            this._tpPendingRemove = false;
+            return await super.onFileUploaded(info);
+        }
+        const record = this.props.record;
+        const fieldName = this.props.name;
+        const fileNameField = this.props.fileNameField;
+        const model = record.resModel;
+        const resId = record.resId;
+        this.tpAvatarCrop.open({
+            source: info,
+            onSave: async (croppedB64) => {
+                this._tpPendingRemove = false;
+                if (resId && this.orm) {
+                    // Persist ONLY the cropped avatar without saving other dirty form fields.
+                    const res = await this.orm.call(model, "tp_update_avatar", [[resId], croppedB64]);
+                    this.state.isValid = true;
+                    this.lastURL = undefined;
+                    if (this.tpIdentity && res?.version) {
+                        this.tpIdentity.notifyLocalAvatarUpdate(res);
+                    }
+                    // Keep form record in sync without marking unrelated fields dirty.
+                    if (record.data && "tp_avatar_version" in record.fields && res?.version) {
+                        record.data.tp_avatar_version = res.version;
+                    }
+                    if (!record.dirty && typeof record.load === "function") {
+                        await record.load();
+                    }
+                    return;
+                }
+                // New unsaved record: stage cropped 512x512 JPEG into the form record.
+                this.state.isValid = true;
+                this.lastURL = undefined;
+                const changes = {
+                    [fieldName]: {
+                        filename: "avatar.jpg",
+                        content: croppedB64,
+                    },
+                };
+                if (fileNameField && fileNameField in record.fields) {
+                    changes[fileNameField] = "avatar.jpg";
+                }
+                await record.update(changes);
+            },
+        });
     },
 
     _tpTargetEntity() {
@@ -77,23 +147,29 @@ patch(ImageField.prototype, {
             void tpIdentity.state.versionSeq;
             const data = this.props.record.data[imageFieldName];
             const content = data?.content || this.props.record.data[this.props.name]?.content;
-            if (!content && !this.props.record.dirty) {
-                const live = tpIdentity.getEntityInfo(info.model, info.id);
-                if (live?.version) {
-                    if (live.hasImage === false && !this.props.record.data[this.props.name]) {
-                        return PLACEHOLDER;
-                    }
-                    if (!this.state.isValid) {
-                        return PLACEHOLDER;
-                    }
-                    this.lastURL = tpIdentity.versionedUrl(
-                        info.model,
-                        info.id,
-                        imageFieldName || this.props.name,
-                        live.version
-                    );
-                    return this.lastURL;
+            if (!content) {
+                if (this._tpPendingRemove) {
+                    return PLACEHOLDER;
                 }
+                const serverVer = this.props.record.data?.tp_avatar_version || "";
+                const live = tpIdentity.getEntityInfo(info.model, info.id);
+                const resolvedVer = live?.version || serverVer;
+                if (live?.hasImage === false) {
+                    return PLACEHOLDER;
+                }
+                if (live?.hasImage !== true && this.props.record.data[this.props.name] === false) {
+                    return PLACEHOLDER;
+                }
+                if (!this.state.isValid) {
+                    return PLACEHOLDER;
+                }
+                this.lastURL = tpIdentity.versionedUrl(
+                    info.model,
+                    info.id,
+                    imageFieldName || this.props.name,
+                    resolvedVer
+                );
+                return this.lastURL;
             }
         }
         return super.getUrl(imageFieldName);

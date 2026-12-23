@@ -5,7 +5,7 @@ from io import BytesIO
 from PIL import Image
 
 from odoo import Command
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -182,3 +182,79 @@ class TestAvatarSyncAndOrgMenu(TransactionCase):
         self.assertEqual(locations[self.emp_staff.id]["user_id"], self.u_staff.id)
         with self.assertRaises(AccessError):
             self.emp_staff.with_user(self.u_staff).read(["tp_avatar_manual"])
+
+    def test_04_avatar_validation_exif_svg_rejection_and_dedicated_rpc_rbac(self):
+        """AVATAR-CROP-SYNC-001: backend validation blocks SVG/script/corrupt/oversized payloads,
+        normalizes EXIF orientation upright, enforces RBAC on tp_update_avatar & tp_update_my_avatar,
+        keeps other fields untouched, and never creates/mutates biometric face records."""
+        # 1. Build a phone-like EXIF-rotated JPEG (raw 120x60 with Orientation=6 -> upright 60x120)
+        exif = Image.Exif()
+        exif[0x0112] = 6  # Rotate 90 CW
+        exif_buf = BytesIO()
+        Image.new("RGB", (120, 60), (40, 120, 210)).save(exif_buf, format="JPEG", exif=exif.tobytes())
+        exif_b64 = base64.b64encode(exif_buf.getvalue()).decode("ascii")
+
+        UsersStaff = self.env["res.users"].with_user(self.u_staff)
+        self.emp_staff.sudo().write({"work_phone": "0901234567"})
+        res = UsersStaff.tp_update_my_avatar(exif_b64)
+        self.assertTrue(res["has_image"])
+        self.assertEqual(res["employee_id"], self.emp_staff.id)
+        self.assertEqual(res["partner_id"], self.u_staff.partner_id.id)
+        self.assertEqual(res["version"], self.emp_staff.sudo()._tp_get_avatar_version())
+        self.assertEqual(res["version"], self.u_staff.partner_id.sudo()._tp_get_avatar_version())
+        # Other profile field untouched
+        self.assertEqual(self.emp_staff.sudo().work_phone, "0901234567")
+
+        # Verify saved image was EXIF-transposed upright (60x120) and EXIF tag stripped
+        saved_raw = base64.b64decode(self.emp_staff.sudo().with_context(bin_size=False).image_1920)
+        with Image.open(BytesIO(saved_raw)) as saved_img:
+            self.assertEqual(saved_img.size, (60, 120))
+            self.assertFalse(saved_img.getexif().get(0x0112))
+
+        # Verify real-photo detection distinguishes raster photo vs Odoo default SVG
+        self.assertIn(self.emp_staff.id, self.env["hr.employee"]._tp_real_avatar_ids([self.emp_staff.id]))
+        self.assertTrue(self.u_staff.sudo()._tp_has_real_avatar())
+
+        # 2. Reject SVG, script, executable, corrupted JPEG and oversized payloads across EVERY entry point
+        svg_b64 = base64.b64encode(b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>').decode("ascii")
+        html_b64 = base64.b64encode(b"<html><script>alert(1)</script></html>").decode("ascii")
+        bad_jpg_b64 = base64.b64encode(b"\xff\xd8\xff\xe0corrupted-not-a-valid-jpeg").decode("ascii")
+        big_b64 = base64.b64encode(b"\xff\xd8\xff" + b"\x00" * (5 * 1024 * 1024 + 64)).decode("ascii")
+        for payload in (svg_b64, html_b64, bad_jpg_b64, big_b64):
+            with self.assertRaises(ValidationError):
+                UsersStaff.tp_update_my_avatar(payload)
+            with self.assertRaises(ValidationError):
+                self.emp_staff.with_user(self.u_no_emp).tp_update_avatar(payload)
+            with self.assertRaises(ValidationError):
+                self.emp_staff.with_user(self.u_no_emp).write({"image_1920": payload})
+
+        # 3. Direct RPC RBAC: regular employee CANNOT call hr.employee.tp_update_avatar on colleagues or self
+        good_b64 = _img_b64((15, 160, 90), fmt="PNG")
+        with self.assertRaises(AccessError):
+            self.emp_no_user.with_user(self.u_staff).tp_update_avatar(good_b64)
+        with self.assertRaises(AccessError):
+            self.emp_staff.with_user(self.u_other).tp_update_avatar(good_b64)
+
+        # HR officer CAN update employee avatar via dedicated tp_update_avatar without altering other fields
+        self.emp_no_user.sudo().write({"work_phone": "0988777666"})
+        hr_res = self.emp_no_user.with_user(self.u_no_emp).tp_update_avatar(good_b64)
+        self.assertTrue(hr_res["has_image"])
+        self.assertEqual(hr_res["employee_id"], self.emp_no_user.id)
+        self.assertEqual(self.emp_no_user.sudo().work_phone, "0988777666")
+
+        # 4. Clearing avatar via tp_update_my_avatar(False) sets has_image=False & '-0' token
+        clr = UsersStaff.tp_update_my_avatar(False)
+        self.assertFalse(clr["has_image"])
+        self.assertTrue(clr["version"].endswith("-0"))
+        self.assertNotIn(self.emp_staff.id, self.env["hr.employee"]._tp_real_avatar_ids([self.emp_staff.id]))
+
+        # 5. Strict biometric separation: avatar updates must NEVER touch tp.hr.attendance.face / task
+        if "tp.hr.attendance.face" in self.env:
+            face_before = self.env["tp.hr.attendance.face"].sudo().search_count([("employee_id", "=", self.emp_staff.id)])
+            task_before = self.env["tp.hr.attendance.face.task"].sudo().search_count([])
+            UsersStaff.tp_update_my_avatar(good_b64)
+            self.assertEqual(
+                self.env["tp.hr.attendance.face"].sudo().search_count([("employee_id", "=", self.emp_staff.id)]),
+                face_before,
+            )
+            self.assertEqual(self.env["tp.hr.attendance.face.task"].sudo().search_count([]), task_before)

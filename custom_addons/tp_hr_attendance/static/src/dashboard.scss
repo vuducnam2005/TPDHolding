@@ -132,14 +132,14 @@ button.o_tp_att_ov_kpi {
     &:focus-visible { outline: 3px solid rgba(37, 99, 235, .3); outline-offset: 2px; } }
 .o_tp_att_ov_recent_table { width: 100%; table-layout: fixed; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 13.5px;
     color: var(--att-navy);
-    col.o_col_code { width: 9.5%; }
-    col.o_col_name { width: 27.5%; }
-    col.o_col_clock { width: 13.5%; }
-    col.o_col_dept { width: 27.5%; }
+    col.o_col_code { width: 9%; }
+    col.o_col_name { width: 30%; }
+    col.o_col_clock { width: 13%; }
+    col.o_col_dept { width: 26%; }
     col.o_col_job { width: 22%; }
     thead th { position: sticky; top: 0; z-index: 1; padding: 8px 10px; text-align: left; font-size: 12.5px; font-weight: 600;
         color: #475569; background: var(--ov-head); border-bottom: 1px solid #dde5f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    td, tbody th { padding: 6.5px 10px; vertical-align: middle; border-bottom: 1px solid #edf1f6; }
+    td, tbody th { padding: 5.5px 10px; vertical-align: middle; border-bottom: 1px solid #edf1f6; }
     tbody tr:last-child > * { border-bottom: 0; }
     tbody tr { transition: background-color 200ms ease; }
     tbody tr:hover { background: var(--ov-hover); }
@@ -147,6 +147,18 @@ button.o_tp_att_ov_kpi {
     .o_code { white-space: nowrap; color: #475569; font-variant-numeric: tabular-nums; padding-right: 6px; }
     .o_cell_code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     tbody .o_name { font-weight: 700; color: var(--att-navy); }
+    .o_recent_person { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .o_recent_avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: inline-grid;
+        place-items: center; border: 1px solid rgba(15, 23, 42, .08); background: #e8f0fe; color: #1d4ed8;
+        font-size: 12px; font-weight: 700; letter-spacing: .01em; line-height: 1; user-select: none;
+        &.o_tone_0 { background: #e8f0fe; color: #1d4ed8; }
+        &.o_tone_1 { background: #e6f6f0; color: #047857; }
+        &.o_tone_2 { background: #f3ecfe; color: #6d28d9; }
+        &.o_tone_3 { background: #fff3e6; color: #c2410c; }
+        &.o_tone_4 { background: #e6f4f9; color: #0369a1; }
+        &.o_tone_5 { background: #fcebf3; color: #be185d; } }
+    .o_recent_avatar_img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .o_recent_avatar_init { display: block; }
     .o_clock { white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 8px; padding-right: 12px; }
     td.o_clock { font-weight: 600; color: var(--att-navy); }
     tbody .o_dept { color: #334155; }
@@ -222,20 +234,20 @@ button.o_tp_att_ov_kpi {
     .o_tp_att_ov_donut { max-width: 184px; }
     .o_tp_att_ov_recent_table {
         col.o_col_code { width: 8.5%; }
-        col.o_col_name { width: 26.5%; }
+        col.o_col_name { width: 29%; }
         col.o_col_clock { width: 12%; }
-        col.o_col_dept { width: 28.5%; }
-        col.o_col_job { width: 24.5%; }
+        col.o_col_dept { width: 26.5%; }
+        col.o_col_job { width: 24%; }
     }
 }
 @container tpov (min-width: 1320px) {
     .o_tp_att_ov_donut { max-width: 188px; }
     .o_tp_att_ov_recent_table {
         col.o_col_code { width: 8%; }
-        col.o_col_name { width: 25.5%; }
+        col.o_col_name { width: 28%; }
         col.o_col_clock { width: 11.5%; }
-        col.o_col_dept { width: 29.5%; }
-        col.o_col_job { width: 25.5%; }
+        col.o_col_dept { width: 27.5%; }
+        col.o_col_job { width: 25%; }
     }
 }
 @container tpov (min-width: 960px) and (max-width: 1079.98px) {
@@ -282,7 +294,11 @@ button.o_tp_att_ov_kpi {
 }
 // Narrow: the two compact cards stack as rows; 5-column recent table scrolls horizontally inside its own wrapper only.
 @container tpov (max-width: 639.98px) {
-    .o_tp_att_ov_recent_table { min-width: 600px; }
+    .o_tp_att_ov_recent_table {
+        min-width: 610px;
+        .o_recent_person { gap: 8px; }
+        .o_recent_avatar { width: 28px; height: 28px; font-size: 11px; }
+    }
 }
 @container tpov (max-width: 539.98px) {
     .o_tp_att_ov_kpis { grid-template-columns: minmax(0, 1fr); gap: 8px; }

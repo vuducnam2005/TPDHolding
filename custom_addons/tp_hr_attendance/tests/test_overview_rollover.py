@@ -265,3 +265,68 @@ class TestOverviewRollover(AttendanceCase):
             # Order stays newest first: 17:30 > 08:15 > 08:10 > 08:05
             times = [r['time'] for r in recent if r['employee_id'] in (self.emp_a.id, self.emp_b.id, emp_empty.id)]
             self.assertEqual(times, ['17:30', '08:15', '08:10', '08:05'])
+
+    def test_05_recent_avatar_fields_homonyms_batch_and_updates(self):
+        """AVATAR-CROP-SYNC-001: recent marks include versioned public avatar_128 URL strictly by employee_id
+        (even for homonyms), distinguish real uploaded photos from empty/SVG placeholders, and advance version
+        immediately after avatar update."""
+        import base64
+        from io import BytesIO
+        from PIL import Image
+        from odoo.addons.tp_organization.models.hr_employee import _ROSTER_WRITE
+
+        buf1 = BytesIO()
+        Image.new('RGB', (64, 64), (30, 100, 220)).save(buf1, format='JPEG')
+        img1 = base64.b64encode(buf1.getvalue()).decode('ascii')
+
+        buf2 = BytesIO()
+        Image.new('RGB', (64, 64), (210, 60, 40)).save(buf2, format='JPEG')
+        img2 = base64.b64encode(buf2.getvalue()).decode('ascii')
+
+        d9 = date(2026, 12, 9)
+        Employee = self.env['hr.employee'].with_company(self.company).with_context(_tp_roster_write=_ROSTER_WRITE)
+        emp_hom_photo = Employee.create({
+            'name': 'Nguyễn Văn Trùng Tên',
+            'company_id': self.company.id,
+            'department_id': self.dept.id,
+            'tp_source_code': '995',
+            'tp_employee_code': 'TP995',
+            'image_1920': img1,
+        })
+        emp_hom_empty = Employee.create({
+            'name': 'Nguyễn Văn Trùng Tên',
+            'company_id': self.company.id,
+            'department_id': self.dept.id,
+            'tp_source_code': '996',
+            'tp_employee_code': 'TP996',
+            'image_1920': False,
+        })
+        self.seed(emp_hom_photo, d9, '08:10', None, late=0)
+        self.seed(emp_hom_empty, d9, '08:20', None, late=0)
+
+        t_check = datetime(2026, 12, 9, 10, 0, 0)
+        for actor in (self.manager, self.viewer):
+            Day = self.env_for(actor)['tp.hr.attendance.day']
+            with patch.object(self.DayModel, '_tp_now_utc', return_value=t_check):
+                ov = Day.tp_overview({'mode': 'day', 'date': '2026-12-09', 'follow_current': False})
+            recent = ov['recent']
+            r_photo = next(r for r in recent if r['employee_id'] == emp_hom_photo.id)
+            r_empty = next(r for r in recent if r['employee_id'] == emp_hom_empty.id)
+            self.assertTrue(r_photo['has_avatar'])
+            self.assertIn(f"/web/image/hr.employee.public/{emp_hom_photo.id}/avatar_128?unique=", r_photo['avatar_url'])
+            self.assertTrue(r_photo['avatar_version'])
+            self.assertFalse(r_empty['has_avatar'])
+            self.assertEqual(r_empty['avatar_url'], '')
+
+        # Updating photo via tp_update_avatar immediately advances avatar_version & URL in recent payload
+        old_ver = emp_hom_photo.sudo()._tp_get_avatar_version()
+        emp_hom_photo.sudo().tp_update_avatar(img2)
+        new_ver = emp_hom_photo.sudo()._tp_get_avatar_version()
+        self.assertNotEqual(old_ver, new_ver)
+        with patch.object(self.DayModel, '_tp_now_utc', return_value=t_check):
+            ov2 = self.env_for(self.viewer)['tp.hr.attendance.day'].tp_overview(
+                {'mode': 'day', 'date': '2026-12-09', 'follow_current': False},
+            )
+        r_photo_after = next(r for r in ov2['recent'] if r['employee_id'] == emp_hom_photo.id)
+        self.assertEqual(r_photo_after['avatar_version'], new_ver)
+        self.assertIn(f'unique={new_ver}', r_photo_after['avatar_url'])

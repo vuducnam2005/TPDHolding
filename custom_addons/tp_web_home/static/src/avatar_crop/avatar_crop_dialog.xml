@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tp_web_home.AvatarCropDialog">
+        <Dialog title="'Căn chỉnh ảnh đại diện'" size="'md'" withBodyPadding="false">
+            <div class="tp-avcrop" t-att-class="{ 'is-saving': this.state.saving }">
+                <InlineErrors
+                    errors="this.fieldErrors"
+                    server="this.state.serverError"
+                    attempt="this.state.attempt"/>
+
+                <div class="tp-avcrop-layout">
+                    <div class="tp-avcrop-stage-col">
+                        <div id="tp-avatar-crop-stage"
+                             class="tp-avcrop-stage"
+                             t-att-class="{ 'is-dragging': this.state.dragging, 'is-empty': !this.state.ready }"
+                             tabindex="0"
+                             role="application"
+                             aria-label="Vùng căn chỉnh ảnh đại diện. Kéo để di chuyển vị trí, dùng phím mũi tên hoặc thanh thu phóng để điều chỉnh."
+                             t-on-pointerdown="(ev) => this.onStagePointerDown(ev)"
+                             t-on-pointermove="(ev) => this.onStagePointerMove(ev)"
+                             t-on-pointerup="(ev) => this.onStagePointerUp(ev)"
+                             t-on-pointercancel="(ev) => this.onStagePointerUp(ev)"
+                             t-on-wheel="(ev) => this.onStageWheel(ev)"
+                             t-on-keydown="(ev) => this.onStageKeyDown(ev)">
+                            <canvas t-ref="this.stageCanvasRef" class="tp-avcrop-canvas"/>
+                            <div t-if="this.state.loading" class="tp-avcrop-overlay" role="status">
+                                <span>Đang mở ảnh…</span>
+                            </div>
+                            <div t-elif="!this.state.ready" class="tp-avcrop-overlay">
+                                <button type="button" class="btn btn-primary btn-sm" t-on-click="() => this.triggerChooseOther()">
+                                    Chọn ảnh từ máy
+                                </button>
+                            </div>
+                        </div>
+                        <p class="tp-avcrop-hint">Kéo ảnh để căn giữa khuôn mặt, cuộn hoặc kéo thanh trượt để phóng to.</p>
+                    </div>
+
+                    <div class="tp-avcrop-side">
+                        <div class="tp-avcrop-previews">
+                            <span class="tp-avcrop-label">Xem trước hiển thị</span>
+                            <div class="tp-avcrop-preview-row">
+                                <div class="tp-avcrop-preview-item">
+                                    <canvas t-ref="this.previewLgRef" class="tp-avcrop-circle is-lg" aria-label="Xem trước ảnh đại diện cỡ hồ sơ"/>
+                                    <span>Hồ sơ</span>
+                                </div>
+                                <div class="tp-avcrop-preview-item">
+                                    <canvas t-ref="this.previewSmRef" class="tp-avcrop-circle is-sm" aria-label="Xem trước ảnh đại diện cỡ danh sách"/>
+                                    <span>Danh sách</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tp-avcrop-zoom-box">
+                            <div class="tp-avcrop-zoom-head">
+                                <label class="tp-avcrop-label" for="tp-avcrop-zoom-range">Phóng to / Thu nhỏ</label>
+                                <span class="tp-avcrop-zoom-val" t-out="this.zoomPercent + '%'"/>
+                            </div>
+                            <div class="tp-avcrop-zoom-row">
+                                <button type="button"
+                                        class="btn btn-light btn-sm tp-avcrop-icon-btn"
+                                        title="Thu nhỏ"
+                                        aria-label="Thu nhỏ"
+                                        t-att-disabled="!this.canSave or this.state.zoom &lt;= this.minZoom"
+                                        t-on-click="() => this.stepZoom(-0.15)">
+                                    <i class="oi" data-icon="remove" aria-hidden="true"/>
+                                </button>
+                                <input id="tp-avcrop-zoom-range"
+                                       type="range"
+                                       class="tp-avcrop-slider"
+                                       t-att-min="this.minZoom"
+                                       t-att-max="this.maxZoom"
+                                       step="0.01"
+                                       t-att-value="this.state.zoom"
+                                       t-att-disabled="!this.canSave"
+                                       aria-label="Mức phóng to ảnh đại diện"
+                                       t-on-input="(ev) => this.onZoomInput(ev)"/>
+                                <button type="button"
+                                        class="btn btn-light btn-sm tp-avcrop-icon-btn"
+                                        title="Phóng to"
+                                        aria-label="Phóng to"
+                                        t-att-disabled="!this.canSave or this.state.zoom &gt;= this.maxZoom"
+                                        t-on-click="() => this.stepZoom(0.15)">
+                                    <i class="oi" data-icon="add" aria-hidden="true"/>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="tp-avcrop-tools">
+                            <button type="button"
+                                    class="btn btn-outline-secondary btn-sm tp-avcrop-tool-btn"
+                                    t-att-disabled="!this.canSave"
+                                    t-on-click="() => this.rotate90()">
+                                <i class="oi" data-icon="rotate_right" aria-hidden="true"/>
+                                <span>Xoay 90°</span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary btn-sm tp-avcrop-tool-btn"
+                                    t-att-disabled="!this.canSave"
+                                    t-on-click="() => this.resetView()">
+                                <i class="oi" data-icon="refresh" aria-hidden="true"/>
+                                <span>Đặt lại</span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline-primary btn-sm tp-avcrop-tool-btn tp-avcrop-pick-btn"
+                                    t-att-disabled="this.state.saving"
+                                    t-on-click="() => this.triggerChooseOther()">
+                                <i class="oi" data-icon="photo_camera" aria-hidden="true"/>
+                                <span>Chọn ảnh khác</span>
+                            </button>
+                            <input type="file"
+                                   class="d-none"
+                                   t-ref="this.fileInputRef"
+                                   t-att-accept="this.accept"
+                                   t-on-change="(ev) => this.onOtherFileChange(ev)"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <t t-set-slot="footer">
+                <div class="tp-avcrop-footer">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            t-att-disabled="this.state.saving"
+                            t-on-click="() => this.onCancel()">Hủy</button>
+                    <button type="button"
+                            class="btn btn-primary tp-avcrop-save-btn"
+                            t-att-disabled="!this.canSave"
+                            t-on-click="() => this.onSave()">
+                        <span t-if="this.state.saving" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"/>
+                        <t t-out="this.state.saving ? 'Đang lưu ảnh…' : 'Lưu ảnh'"/>
+                    </button>
+                </div>
+            </t>
+        </Dialog>
+    </t>
+</templates>
