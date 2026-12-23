@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-009 — 2026-12-23 — Sửa fixture `seed_source()` và bổ sung kiểm bảo vệ Admin tối cao trong `test_08` (`tp_hr_attendance 20.0.6.0.7`)
+
+- **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/tests/test_face_data.py` dùng `self.seed_source()` và kiểm bổ sung biên bảo vệ Admin tối cao khi có ảnh lịch sử máy chấm công (`10/10` ca test hiện hữu vòng đầu DEV đã PASS).
+
 ## CHG-20261223-008 — 2026-12-23 — Tách biệt tuyệt đối ảnh khuôn mặt máy chấm công khỏi ảnh đại diện nhân viên trên màn “Dữ liệu khuôn mặt” (`tp_hr_attendance 20.0.6.0.7`)
 
 - **Phạm vi:**

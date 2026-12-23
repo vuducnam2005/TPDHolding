@@ -606,12 +606,7 @@ class TestFaceDataManagement(AttendanceCase):
         })
 
         # Create historical attendance-machine photo (ENTI archive) + confirmed face profile with no vault blob yet
-        enti_src = internal(self.env["tp.hr.attendance.source"]).create({
-            "name": "ENTI Archive Source",
-            "company_id": self.company.id,
-            "source_type": "enti_api",
-            "active": False,
-        })
+        enti_src = self.seed_source()
         internal(self.env["tp.hr.attendance.enti.employee.image"]).create({
             "source_id": enti_src.id,
             "key_nv": "921",
@@ -621,6 +616,27 @@ class TestFaceDataManagement(AttendanceCase):
             "enti_image_1920": machine_scan_b64,
             "mapping_state": "mapped",
             "state": "downloaded",
+        })
+        # Also attach a historical machine photo to supreme admin to verify delegated admin NEVER gets its URL
+        internal(self.env["tp.hr.attendance.enti.employee.image"]).create({
+            "source_id": enti_src.id,
+            "key_nv": "995",
+            "ma_nv": "TP995",
+            "ten_nv": self.emp_supreme.name,
+            "employee_id": self.emp_supreme.id,
+            "enti_image_1920": machine_scan_b64,
+            "mapping_state": "mapped",
+            "state": "downloaded",
+        })
+        internal(self.env["tp.hr.attendance.face.profile"]).create({
+            "source_id": self.gw_source.id,
+            "employee_id": self.emp_supreme.id,
+            "pin": "995",
+            "desired_state": "active",
+            "sync_state": "confirmed",
+            "device_user_exists": True,
+            "device_biodata_count": 1,
+            "has_stored_photo": False,
         })
         prof_machine = internal(self.env["tp.hr.attendance.face.profile"]).create({
             "source_id": self.gw_source.id,
@@ -637,6 +653,11 @@ class TestFaceDataManagement(AttendanceCase):
         ov1 = self.env_for(self.delegated_admin)["tp.hr.attendance.face.profile"].tp_face_overview({})
         row_m = next(r for r in ov1["rows"] if r["employee_id"] == emp_machine.id)
         row_nf = next(r for r in ov1["rows"] if r["employee_id"] == emp_no_face.id)
+        row_sup = next(r for r in ov1["rows"] if r["employee_id"] == self.emp_supreme.id)
+        self.assertFalse(row_sup["can_mutate"])
+        self.assertFalse(row_sup["has_face_photo"])
+        self.assertEqual(row_sup["face_photo_url"], "")
+        self.assertEqual(row_sup["current_photo_url"], "")
 
         self.assertTrue(row_m["has_face_photo"])
         self.assertEqual(row_m["face_photo_source"], "device_history")
