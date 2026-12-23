@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-006 — 2026-12-23 — Phóng cân đúng tỉ lệ cho ảnh chân dung nhỏ (`< 420px`) trong Avatar Lightbox (`tp_web_home 20.0.5.3.0`)
+
+- **Phạm vi:** Bổ sung `_applyLoadedSizing` trong `custom_addons/tp_web_home/static/src/avatar_preview/avatar_preview_lightbox.js` để ảnh gốc nhỏ (`< 420px`) hiển thị rõ ràng hơn trên desktop (tối đa `420px` / `2.4x`, giữ nguyên tỉ lệ gốc, tự co vừa màn hình mobile).
+- **Kiểm tra:** `node --check` PASS, `git diff --check` (`0`); Playwright E2E 5 màn hình DEV trước đó PASS (`0` lỗi console/page, `0px` tràn ngang).
+
 ## CHG-20261223-005 — 2026-12-23 — Bấm vào avatar phóng to xem rõ kiểu Facebook Lightbox (`tp_web_home 20.0.5.3.0`, `tp_hr_workspace 20.0.1.35.0`, `tp_web_login 20.0.2.5.1`, `tp_hr_attendance 20.0.6.0.6`)
 
 - **Phạm vi:**

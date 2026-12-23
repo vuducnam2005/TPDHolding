@@ -28,6 +28,8 @@ export class AvatarPreviewLightbox extends Component {
             offsetX: 0,
             offsetY: 0,
             dragging: false,
+            baseW: 0,
+            baseH: 0,
         });
 
         this._onKeydown = (ev) => {
@@ -78,6 +80,7 @@ export class AvatarPreviewLightbox extends Component {
             this.closeBtnRef()?.focus?.({ preventScroll: true });
             const img = this.imgRef();
             if (img && img.complete && img.naturalWidth > 0) {
+                this._applyLoadedSizing(img);
                 this.state.loading = false;
             }
         });
@@ -98,11 +101,31 @@ export class AvatarPreviewLightbox extends Component {
         });
     }
 
-    get imgStyle() {
-        if (!this.state.zoomed) {
-            return "";
+    _applyLoadedSizing(img) {
+        const nw = img?.naturalWidth || 0;
+        const nh = img?.naturalHeight || 0;
+        const maxSide = Math.max(nw, nh);
+        if (nw > 0 && nh > 0 && maxSide < 420) {
+            const scale = Math.min(420 / maxSide, 2.4);
+            this.state.baseW = Math.round(nw * scale);
+            this.state.baseH = Math.round(nh * scale);
+        } else {
+            this.state.baseW = 0;
+            this.state.baseH = 0;
         }
-        return `transform: translate3d(${Math.round(this.state.offsetX)}px, ${Math.round(this.state.offsetY)}px, 0) scale(${ZOOM_SCALE});`;
+    }
+
+    get imgStyle() {
+        const parts = [];
+        if (this.state.baseW > 0 && this.state.baseH > 0) {
+            parts.push(`width: ${this.state.baseW}px`, `height: ${this.state.baseH}px`);
+        }
+        if (this.state.zoomed) {
+            parts.push(
+                `transform: translate3d(${Math.round(this.state.offsetX)}px, ${Math.round(this.state.offsetY)}px, 0) scale(${ZOOM_SCALE})`
+            );
+        }
+        return parts.length ? `${parts.join("; ")};` : "";
     }
 
     close() {
@@ -115,8 +138,9 @@ export class AvatarPreviewLightbox extends Component {
         }
     }
 
-    onImgLoad() {
+    onImgLoad(ev) {
         if (!this._destroyed) {
+            this._applyLoadedSizing(ev?.target || this.imgRef());
             this.state.loading = false;
             this.state.error = false;
         }

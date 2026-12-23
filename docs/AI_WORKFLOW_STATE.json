@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-23T05:37:23.222793+00:00",
-  "last_change_id": "CHG-20261223-005",
-  "code_digest": "c6d5f544cca97594ad1824e5b1721b8aae589495e255c5e8f5ac187139b569d3",
+  "updated_at": "2026-12-23T05:45:52.342728+00:00",
+  "last_change_id": "CHG-20261223-006",
+  "code_digest": "ee29256c9f92d4bbb9b31f572efab48cf415972d4b61fb19063ca20548a208a2",
   "code_file_count": 1026,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "e23d04adba4a4628eb01a3ea8fe691e8954fa4de15ae89091e65699368a8e23a",
-    "docs/CHANGELOG.md": "60fcc0cc10b2db9155722e1d6a93d3c731db4670121c1f0c26cf30d53bf62e84",
+    "docs/PROJECT_STATUS.md": "746d5d9a3be803aac73015f8f80520ca3efdf730d1f0f49fc0f7d4ed59712915",
+    "docs/CHANGELOG.md": "08cb58e6562e7acd0e6b13782be1f11996c851226012e5e1f2ad53018448d9fe",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile 4/4 PASS; XML 6/6 PASS; libsass 2/2 PASS; node --check 7/7 PASS; git diff --check 0"
+    "node --check PASS; git diff --check 0; Playwright 5-screen lightbox E2E PASS on DEV"
   ]
 }
