@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-23T08:34:45.361373+00:00",
-  "last_change_id": "CHG-20261223-010",
-  "code_digest": "84352c8e91652dc2e5833aae0f148fdaaee9df97a1c3675e82b12cd8765937b3",
+  "updated_at": "2026-12-23T08:37:51.936697+00:00",
+  "last_change_id": "CHG-20261223-011",
+  "code_digest": "8cff7b488244aaea9d2cc4ed387ba953a9789c22bd560450f255594cd9e877ae",
   "code_file_count": 1026,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "1de1020f9b64368618c2f8b1193a1ffc832aac8c1d4b7870ef2f16a0085064ce",
-    "docs/CHANGELOG.md": "8913a8e4e1d256ce65d79ace0b500abc518efa026e3f6467dae85f3c06c23dab",
+    "docs/PROJECT_STATUS.md": "ccd157639d73e56617e8e82eb3ca72fe1bd8260c12e78b84aa405b3445b2f145",
+    "docs/CHANGELOG.md": "36f5bee10665a7bbad56f4d1ea0f1c390eb83396952c62f6ad930c64cb3d6d99",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",

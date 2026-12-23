@@ -105,7 +105,13 @@ def _load_enti_machine_photo(env, prof):
     )
     raw = b""
     if att:
-        raw = att.raw or b""
+        att_raw = att.raw
+        if hasattr(att_raw, "content"):
+            raw = bytes(att_raw.content or b"")
+        elif isinstance(att_raw, (bytes, bytearray, memoryview)):
+            raw = bytes(att_raw)
+        elif att_raw:
+            raw = _blob_to_bytes(att_raw)
         if not raw:
             rec = enti_recs.filtered(lambda r: r.id == att.res_id)[:1]
             if rec and rec.enti_image_1920:

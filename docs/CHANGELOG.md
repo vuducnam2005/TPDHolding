@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-011 — 2026-12-23 — Giải nén `BinaryValue.content` từ `ir.attachment.raw` trong `_load_enti_machine_photo` (`tp_hr_attendance 20.0.6.0.7`)
+
+- **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/controllers/device_gateway.py` đọc `bytes(att_raw.content)` cho Odoo 20 `BinaryValue` khi phục vụ ảnh gốc quét máy chấm công qua `/tp/attendance/face/photo/<profile_id>`.
+
 ## CHG-20261223-010 — 2026-12-23 — Bổ sung `device_serial`/`employee_name_snap` cho fixture `test_08` (`tp_hr_attendance 20.0.6.0.7`)
 
 - **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/tests/test_face_data.py` bổ sung `device_serial`, `employee_name_snap`, `employee_code_snap` cho bản ghi giả lập `tp.hr.attendance.face.profile` trong `test_08`.
