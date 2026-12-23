@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-007 — 2026-12-23 — Biên nhận phát hành DEV `2932cf569` & Production `rel-20261223-002` (`2932cf569`) cho `AVATAR-PREVIEW-001` (Lightbox phóng to ảnh đại diện kiểu Facebook)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git, không rebuild/restart/upgrade thêm ứng dụng).
+- **Biên nhận:** DEV (`127.0.0.1:8079`, `dev-2932cf56`) Playwright E2E PASS toàn bộ 5 điểm bấm avatar Desktop `1440×900` & Mobile `390×844` (`0` lỗi console/page, `0px` tràn ngang, zoom `1.85x`, phóng cân ảnh nhỏ `330×420px`, đóng bằng `Esc`/nền/nút `×`); Production (`https://tpdholding.vn`, `rel-20261223-002 / 2932cf569153c244910dc8130ecb99e72ffc0a48`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261223T125110` (`10,581,379` B, SHA-256 `4B69127A…9353F86`, `16,727` TOC, filestore SHA-256 `D5ADA9D8…E5ED84DB`), image `tanphat-one-prod:rel-20261223-002`, 4 module nâng cấp sạch (`tp_web_home 20.0.5.3.0`, `tp_hr_workspace 20.0.1.35.0`, `tp_web_login 20.0.2.5.1`, `tp_hr_attendance 20.0.6.0.6`), `/web/health` `200` (`production`, `2932cf56`), public bundles `web.assets_web.min.css` & `web.assets_web.min.js` `HTTP 200` có đủ Lightbox, `PROD2_ODOO_ERR_COUNT=0`, SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ (`tp-postgres`, `tp-dev-postgres`, `tp-device-gateway`, `tp-9router`, `vmms`, laptop `9router`) nguyên vẹn.
+
 ## CHG-20261223-006 — 2026-12-23 — Phóng cân đúng tỉ lệ cho ảnh chân dung nhỏ (`< 420px`) trong Avatar Lightbox (`tp_web_home 20.0.5.3.0`)
 
 - **Phạm vi:** Bổ sung `_applyLoadedSizing` trong `custom_addons/tp_web_home/static/src/avatar_preview/avatar_preview_lightbox.js` để ảnh gốc nhỏ (`< 420px`) hiển thị rõ ràng hơn trên desktop (tối đa `420px` / `2.4x`, giữ nguyên tỉ lệ gốc, tự co vừa màn hình mobile).
