@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-013 — 2026-12-23 — Biên nhận phát hành DEV `d0b7ea6af` & Production `rel-20261223-003` (`d0b7ea6af`) cho `FACE-PHOTO-SEPARATION-001` (Tách biệt ảnh khuôn mặt máy chấm công khỏi ảnh đại diện nhân viên)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).
+- **Biên nhận:** DEV (`127.0.0.1:8079`, `dev-d0b7ea6a`) Odoo automated **`11/11 PASS`** (`TestFaceDataManagement` gồm `test_08` mới + `TestOverviewRollover`), Playwright E2E PASS Desktop `1440×900` & Mobile `390×844` (`39/39` ảnh từ `/tp/attendance/face/photo/...`, `0` rò rỉ ảnh đại diện, `0` lỗi console/page/HTTP, `0px` tràn ngang, `TP001` trả ảnh gốc `4,761` B `image/jpeg`); Production (`https://tpdholding.vn`, `rel-20261223-003 / d0b7ea6afa2402070d5faf4bc1f5bf443cbdd040`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261223T155317` (`10,593,891` B, SHA-256 `826B4E02…C9303ED`, `16,727` TOC, filestore SHA-256 `17AE2E17…2D4A214A`), image `tanphat-one-prod:rel-20261223-003` (`6e847954ba66`), nâng cấp sạch `tp_hr_attendance 20.0.6.0.7`, `/web/health` `200`, `/dang-nhap` `200`, ẩn danh `/tp/attendance/face/photo/1` bị chặn `303`, bundle công khai `3d39e08` (`JS 200`) & `0ad22ab` (`CSS 200`) có đủ mã mới, `PROD3_ODOO_ERR_COUNT=0`, kiểm đọc `tp_face_overview` xác nhận `38/38` ảnh máy chấm công (`TP001` `device_history` `4,761` B, `TP060` `vault` `64,830` B, `0` rò rỉ, `7/7` dòng chưa có dữ liệu trống ảnh), SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ (`tp-postgres`, `tp-dev-postgres`, `tp-device-gateway`, `tp-9router`, `vmms`, laptop `9router`) nguyên vẹn.
+
 ## CHG-20261223-012 — 2026-12-23 — Nới cột `Mã nhân viên` (`108px`) và dùng inline SVG cho ô `Chưa có ảnh khuôn mặt` (`tp_hr_attendance 20.0.6.0.7`)
 
 - **Phạm vi:** Cập nhật `custom_addons/tp_hr_attendance/static/src/face_data/{face_data.scss,face_data.xml}` nới `.col_code` lên `108px` tránh chạm tiêu đề `PHÒNG BAN` ở `1440px` và hiển thị inline SVG khung khuôn mặt / lá chắn sắc nét cho nhân viên chưa có ảnh quét hoặc tài khoản được bảo vệ.

@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-23T08:48:16.623269+00:00",
-  "last_change_id": "CHG-20261223-012",
+  "updated_at": "2026-12-23T09:01:24.830398+00:00",
+  "last_change_id": "CHG-20261223-013",
   "code_digest": "0704177c3d89c5cf3176920053a899200ddd841c59a9f717afa5ebed7a15c5bb",
   "code_file_count": 1026,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "0cf88af22918b542df62deddcfb8be2de764786f7fb400074704bccd7e429905",
-    "docs/CHANGELOG.md": "3f301fe106c2c9e6a7ba6fab91196976dcb6397bbb28a8450ef744c4c2c7817e",
+    "docs/PROJECT_STATUS.md": "32ebb1da66ed062fca16fd3b12e84ad0686e68c21eb4703dd6a5acedfab2641b",
+    "docs/CHANGELOG.md": "408ab18a17563c39ac16ddb6083d97308687e23c5289b27abddb8de855a064f8",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "XML + libsass + git diff --check PASS (visual polish from DEV E2E screenshots)"
+    "Pure-docs release receipt for DEV d0b7ea6af & Production rel-20261223-003 (tp_hr_attendance 20.0.6.0.7): Odoo tests 11/11 PASS, DEV Playwright E2E PASS, Production live read-only & public bundle verified"
   ]
 }
