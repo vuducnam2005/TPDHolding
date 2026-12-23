@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-23T04:47:56.062945+00:00",
-  "last_change_id": "CHG-20261223-002",
-  "code_digest": "c266824c9bfc0e7f0adaee568ded47d3b9392bd8b7c3fd147dbe753f50320e58",
+  "updated_at": "2026-12-23T04:55:33.368413+00:00",
+  "last_change_id": "CHG-20261223-003",
+  "code_digest": "1691531849caf53511899daef68b772f9baec648cd2036162cadb47dec4e4b51",
   "code_file_count": 1023,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "c6907152fd28b4c7733c302b8c3bf764ec11847dd490ff7a2cc886730eb40ae6",
-    "docs/CHANGELOG.md": "499e7f642b553ccb111fe6edc1f4e54fb487b309ec6ce97113282560acdade5f",
+    "docs/PROJECT_STATUS.md": "97eef1b2d64204cf32f202db813ff8cb3325f6eec97d73ce31ce9bef53dccc27",
+    "docs/CHANGELOG.md": "91d4c1dbfa9cf82ef5ebe3acfe9d79bf35592802a395e3e30efd9dd47634bb1b",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "fix tp_get_avatar_versions hr.employee lookup and raw bytes decode in test_04; py_compile PASS"
+    "flush image_1920 and filter res_field=image_1920 in _real_photo_ids; py_compile PASS"
   ]
 }

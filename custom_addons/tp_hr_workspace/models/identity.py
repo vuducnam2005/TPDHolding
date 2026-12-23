@@ -113,10 +113,11 @@ def _real_photo_ids(env, model_name, res_ids):
     ids = [int(rid) for rid in (res_ids or ()) if rid]
     if not ids:
         return set()
+    env[model_name].flush_model(['image_1920'])
     return set(
         env['ir.attachment'].sudo().search([
             ('res_model', '=', model_name),
-            ('res_field', 'in', ('image_1920', 'image_128')),
+            ('res_field', '=', 'image_1920'),
             ('res_id', 'in', ids),
             ('mimetype', 'not in', ('image/svg+xml', False, '')),
             ('file_size', '>', 0),

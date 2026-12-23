@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-003 — 2026-12-23 — Flush và kiểm đúng `image_1920` trong `_real_photo_ids` (`tp_hr_workspace 20.0.1.34.0`)
+
+- **Phạm vi:** Cập nhật `_real_photo_ids` trong `custom_addons/tp_hr_workspace/models/identity.py` gọi `env[model_name].flush_model(['image_1920'])` và lọc `res_field='image_1920'` để tránh còn bóng `image_128` trong giao dịch ngay sau thao tác xóa avatar.
+- **Kiểm tra:** `35/36` ca kiểm thử DEV vòng trước đã PASS; chờ xác nhận `5/5 PASS` của `TestAvatarSyncAndOrgMenu` và chạy Playwright E2E trên DEV.
+
 ## CHG-20261223-002 — 2026-12-23 — Sửa tra cứu `hr.employee` trong `tp_get_avatar_versions` & đọc raw bytes trong `test_04` (`tp_hr_workspace 20.0.1.34.0`)
 
 - **Phạm vi:** Sửa `self.env['hr.employee'].sudo()` trong `UserIdentity.tp_get_avatar_versions` (`custom_addons/tp_hr_workspace/models/identity.py`) và dùng `_raw_avatar_bytes` đọc ảnh `image_1920` trong `test_04` (`custom_addons/tp_hr_workspace/tests/test_avatar_sync_e2e.py`).
