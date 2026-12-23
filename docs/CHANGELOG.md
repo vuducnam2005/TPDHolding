@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261223-002 — 2026-12-23 — Sửa tra cứu `hr.employee` trong `tp_get_avatar_versions` & đọc raw bytes trong `test_04` (`tp_hr_workspace 20.0.1.34.0`)
+
+- **Phạm vi:** Sửa `self.env['hr.employee'].sudo()` trong `UserIdentity.tp_get_avatar_versions` (`custom_addons/tp_hr_workspace/models/identity.py`) và dùng `_raw_avatar_bytes` đọc ảnh `image_1920` trong `test_04` (`custom_addons/tp_hr_workspace/tests/test_avatar_sync_e2e.py`).
+- **Kiểm tra:** `py_compile` PASS, `git diff --check` (`0`); chờ chạy lại bộ Odoo test + Playwright E2E trên DEV.
+
 ## CHG-20261223-001 — 2026-12-23 — Avatar trong bảng “Chấm công gần nhất”, trình cắt/căn chỉnh avatar dùng chung (`Căn chỉnh ảnh đại diện`) và đồng bộ/chống cache ảnh cũ (`tp_web_login 20.0.2.5.0`, `tp_web_home 20.0.5.2.0`, `tp_hr_workspace 20.0.1.34.0`, `tp_hr_attendance 20.0.6.0.5`)
 
 - **Phạm vi:**
@@ -7,7 +12,7 @@
   - `custom_addons/tp_web_home 20.0.5.2.0`: tạo thành phần OWL 3 dùng chung `static/src/avatar_crop/{avatar_crop_dialog.{js,xml,scss},avatar_crop_service.js}` (khung cắt 1:1 + xem trước tròn 64/36px, kéo chuột/cảm ứng, zoom 100–300%/wheel/pinch, xoay 90°, đặt lại, chọn ảnh khác, xuất ảnh thật `512×512` JPEG, không CDN); cập nhật `identity_service.js` hydrate `session.tp_avatar_version`/`tp_avatar_has_image`/`tp_employee_id` ngay khi tải trang (khắc phục lỗi 1-year `immutable` cache theo `user.writeDate`) và thêm `notifyLocalAvatarUpdate()`; cập nhật `native_avatar_patch.js` mở trình cắt cho `ImageField` (`hr.employee`/`res.users`/`res.partner`) và lưu độc lập qua `tp_update_avatar` không làm lưu trường đang chỉnh dở.
   - `custom_addons/tp_hr_workspace 20.0.1.34.0`: chuẩn hóa Pillow khi ghi avatar; thêm `_tp_real_avatar_ids()` lọc theo lô ảnh thật vs SVG mặc định Odoo; bổ sung `tp_update_avatar` giữ đúng phân quyền 3 cấp Admin & tự sửa bản thân; bổ sung `tp_avatar_version`/`tp_avatar_has_image`/`tp_employee_id` vào `ir.http.session_info()`; thêm `tp_avatar_version` ẩn vào `employee_list`/`employee_form`; nối trình cắt vào `Thông tin cá nhân` (`my_profile.{js,xml}`) độc lập form; bổ sung unit test `test_04_avatar_validation_exif_svg_rejection_and_dedicated_rpc_rbac`.
   - `custom_addons/tp_hr_attendance 20.0.6.0.5`: nạp theo lô `has_avatar`/`avatar_version`/`avatar_url` trong `attendance_overview.py`; hiển thị `[Avatar tròn] Họ và tên` trong cột `Họ và tên` (giữ đủ 5 cột, monogram fallback 6 tông màu khi thiếu ảnh/ảnh lỗi, cập nhật tức thì qua `tp_identity.onAvatarChange`, không chạm dữ liệu khuôn mặt máy chấm công); bổ sung unit test `test_05_recent_avatar_fields_homonyms_batch_and_updates`.
-- **Kiểm tra trước DEV:** `py_compile` (`12/12` PASS), XML parse (`5/5` PASS), `libsass` (`4,037` B & `27,685` B PASS), `node --check` (`7/7` PASS), `git diff --check` (`0`).
+- **Kiểm tra trước DEV & sửa từ vòng test đầu:** `py_compile` (`12/12` PASS), XML parse (`5/5` PASS), `libsass` (`4,037` B & `27,685` B PASS), `node --check` (`7/7` PASS), `git diff --check` (`0`); sửa `self.env['hr.employee'].sudo()` trong `tp_get_avatar_versions` và `_raw_avatar_bytes` trong `test_04`.
 
 ## CHG-20261222-005 — 2026-12-22 — Biên nhận phát hành DEV `5ab3cf09c` & Production `rel-20261222-002` (`5ab3cf09c`) cho sửa phân quyền 3 cấp Admin, tự động cắt khoảng trắng đăng nhập/mật khẩu và tối ưu mật độ Tổng quan chấm công
 

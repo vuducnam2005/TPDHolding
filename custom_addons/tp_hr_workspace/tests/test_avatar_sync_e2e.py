@@ -206,7 +206,8 @@ class TestAvatarSyncAndOrgMenu(TransactionCase):
         self.assertEqual(self.emp_staff.sudo().work_phone, "0901234567")
 
         # Verify saved image was EXIF-transposed upright (60x120) and EXIF tag stripped
-        saved_raw = base64.b64decode(self.emp_staff.sudo().with_context(bin_size=False).image_1920)
+        from odoo.addons.tp_hr_workspace.models.identity import _raw_avatar_bytes
+        saved_raw = _raw_avatar_bytes(self.emp_staff.sudo().with_context(bin_size=False).image_1920)
         with Image.open(BytesIO(saved_raw)) as saved_img:
             self.assertEqual(saved_img.size, (60, 120))
             self.assertFalse(saved_img.getexif().get(0x0112))

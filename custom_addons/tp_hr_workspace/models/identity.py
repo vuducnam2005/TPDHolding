@@ -615,7 +615,7 @@ class UserIdentity(models.Model):
         res_employee = {}
         emp_ids = _clean_ids(targets.get('hr.employee'))
         if emp_ids:
-            emps = self.sudo().with_context(active_test=False).browse(emp_ids).exists()
+            emps = self.env['hr.employee'].sudo().with_context(active_test=False).browse(emp_ids).exists()
             allowed_emps = emps.filtered(lambda e: not e.company_id or e.company_id.id in self.env.companies.ids)
             real_emps = self.env['hr.employee']._tp_real_avatar_ids(allowed_emps.ids)
             for e in allowed_emps:
