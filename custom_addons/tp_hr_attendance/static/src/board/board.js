@@ -6,7 +6,7 @@ import { saveError } from "@tp_web_home/validation/validation";
 import { AdminEditDayDialog, AdminEditSheetRowDialog } from "../admin_edit";
 import { cellNote, downloadBase64, formatDate, lateText, readStore, stepPeriod, writeStore } from "../common";
 import { useAttendanceLive } from "../live";
-import { AttPager, AttRealtimeBar, PersonDialog } from "../parts";
+import { AttPager, PersonDialog } from "../parts";
 
 const STORE_KEY = "tp_hr_attendance.sheet";
 const MODES = [["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"]];
@@ -26,7 +26,7 @@ const DAY_STATES = [
 
 export class AttendanceBoard extends Component {
     static template = "tp_hr_attendance.Board";
-    static components = { AttPager, AttRealtimeBar, InlineErrors };
+    static components = { AttPager, InlineErrors };
     props = useProps();
 
     setup() {

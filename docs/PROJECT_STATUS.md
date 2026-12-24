@@ -1,5 +1,11 @@
 # TPD Holding — Trạng thái dự án
 
+**CHG-20261224-003 — ATT-UI-CLEAN-001: Gỡ dải trạng thái `<AttRealtimeBar>` (“Đã nhận lượt chấm lúc … · Đã cập nhật / Có sự kiện chờ xử lý / Dữ liệu cũ …”) khỏi các màn hình Chấm công (`tp_hr_attendance 20.0.6.0.9`) — CODE_READY_FOR_DEV.**
+
+- **Phạm vi sửa (`custom_addons/tp_hr_attendance 20.0.6.0.9`, giữ nguyên 100% cơ chế cập nhật realtime bus, tự chuyển ngày, dữ liệu và phân quyền):**
+  - `static/src/dashboard.{xml,js}`, `static/src/board/board.{xml,js}`, `static/src/mine.{xml,js}`: gỡ thẻ `<AttRealtimeBar>` và tham chiếu component thừa trên **Tổng quan chấm công**, **Bảng chấm công** và **Công của tôi** (giữ nguyên export `AttRealtimeBar` trong `parts.js` để không phá tương thích import).
+- **Next:** Kiểm tra tĩnh (`XML`, `node --check`, `git diff --check`), commit & push `origin/dev`, triển khai DEV (`deploy-dev -Modules 'tp_hr_attendance'`), kiểm chứng Playwright E2E trên cả 3 màn hình chấm công (`0` phần tử `.o_tp_att_rt_bar`, `0` lỗi console/page), rồi backup và phát hành Production `rel-20261224-002` (`https://tpdholding.vn`, `USER-STANDING-20261208-TPD-AUTO`).
+
 **CHG-20261224-002 — Biên nhận phát hành DEV `0a8d0353f` & Production `rel-20261224-001` (`0a8d0353f199e87c01ef67acd4c879e7ee2ec775`) cho `ATT-RECENT-ALL-001` (Cho phép kéo xem toàn bộ lượt chấm công trong ngày trên bảng “Chấm công gần nhất” thay vì dừng ở 10 lượt: `tp_hr_attendance 20.0.6.0.8`) — DEPLOYED_AND_VERIFIED_LIVE.**
 
 - **DEV/REVIEW (`127.0.0.1:8079`, `tp_tanphat_review`, `dev-0a8d0353`):**
@@ -1328,7 +1334,7 @@ Xem [nghiệm thu](demo/ANN_ADMIN_003_ACCEPTANCE.md) và [runbook](../ops/runboo
 - **Kho Thiết bị, Yêu cầu Phê duyệt, Văn phòng Số, Công cụ Cá nhân & Bảo mật Admin (`A06` + `A07`: `tp_equipment 20.0.1.7.5`, `tp_request 20.0.2.0.3`, `tp_digital_office 20.0.1.0.3`, `tp_personal_tools 20.0.2.0.3`, `tp_admin_delegation 20.0.2.3.1`):** Đặt `mode="primary"` + `priority="5"` trên `equipment_form`/`category_form` và backfill UUID `tp_qr_token`; chặn xóa đính kèm chéo bản ghi trong `tp_request.delete_attachment`, đồng bộ tệp minh chứng hai chiều giữa Giải trình công ↔ Yêu cầu phê duyệt, hỗ trợ chọn người nhận `'users'`/`'department_members'` tại Quản trị Request và gỡ sạch 3 toast `danger`; bổ sung record rules đối tượng nhận `tp.announcement`, `savepoint()` idempotent khi xác nhận đọc, khóa sửa đầu việc biên bản họp đã ban hành và chuẩn múi giờ `ZoneInfo`; sửa lỗi bus/Store trên `tp_personal_tools` Discuss; mở rộng `DEC-062` (`guards.py`) chặn Admin ủy quyền sửa chéo tài khoản ngân hàng, hợp đồng, học vấn, kỹ năng của Admin khác (kể cả qua lệnh O2M/M2M), bảo vệ khóa bí mật ENTI trong `ProtectedConfig` và sửa dứt điểm `TestFullAdminEquipmentScope`.
 - **Kiểm chứng Toàn diện (`tp_tanphat_test` / 18079):** Kiểm tra tĩnh toàn bộ 20 addons đạt **`360` `.py`, `171` `.xml`, `143` `.js`, `54` `.scss`, `114` file `ruff` (`0` lỗi)**, `git diff --check` `rc=0`; nâng cấp `-u` 20 module trên `tp_tanphat_test` đạt **`rc=0, error_lines=0`**; chạy bộ test tự động Odoo đạt **497/497 PASS (`0 failed, 0 errors`)** trên 16 suite (`tp_hr_attendance` 157, `tp_contract` 81, `tp_admin_delegation` 68, `tp_branding` 34, `tp_web_home` 26, `tp_web_login` 22, `tp_request` 19, `tp_personal_tools` 15, `tp_equipment` 13, `tp_hr_bank` 12, `tp_hr_workspace` 12, `tp_enterprise_governance` 9, `tp_crm_project_bridge` 9, `tp_i18n_vi` 8, `tp_digital_office` 6, `tp_enterprise_ops` 6 — sửa xanh cả 3 test cũ từng đỏ trên `HEAD`); Playwright Live Chromium E2E trên 5 độ phân giải (`1440×900`, `1280×800`, `1024×768`, `390×844`, `360×800`) đạt **`25/25 PASS`, `pageErrorsCount: 0`** với 23 ảnh bằng chứng tại `.local/ui-system-audit/20261127T210000_ICT/evidence/after_test_18079/`. Next: commit/push đúng phạm vi lên `origin/main` và thực thi `.local/ui-system-audit/20261127T210000_ICT/deploy_to_server_pc.py` ngay khi kết nối mạng LAN/VPN tới `server-pc` (`192.168.1.73:22`) thông suốt, sau đó chạy hồi quy trình duyệt công khai trên `https://tpone.tadic.vn`.
 
-Last change: `CHG-20261224-002`
+Last change: `CHG-20261224-003`
 
 ## Lịch sử
 

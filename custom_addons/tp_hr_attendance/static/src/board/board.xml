@@ -6,7 +6,6 @@
         <div>
             <h1>Bảng chấm công</h1>
             <p class="o_tp_att_subtitle" t-out="this.title"/>
-            <AttRealtimeBar t-if="this.data?.source" source="this.data.source" liveState="this.state.liveStatus" refreshing="this.state.refreshing"/>
         </div>
         <div class="o_tp_att_actions">
             <button t-if="this.hasAiAssistant" type="button" class="btn btn-outline-primary o_tp_ai_trigger_btn" t-on-click="() => this.openAiAssistant()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Trợ lý AI</span></button>

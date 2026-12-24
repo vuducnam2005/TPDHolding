@@ -116,7 +116,6 @@
                 <span>Ngày <b t-out="this.groups.date_label"/><t t-if="this.groups.is_today"> (hôm nay)</t></span>
                 <span>Màn hình cập nhật: <b class="o_tp_att_screen_updated" t-out="this.state.screenUpdatedAt or '—'"/></span>
                 <span class="o_tp_att_source_meta">Nguồn chấm công: <span class="o_tp_att_source_badge" t-att-class="'o_' + this.sourceStatus.tone" t-out="this.sourceStatus.label"/><t t-if="this.sourceStatus.at"> (<b t-out="this.sourceStatus.at"/>)</t></span>
-                <AttRealtimeBar source="this.data.source" liveState="this.state.liveStatus" refreshing="this.state.refreshing"/>
                 <span t-if="this.groups.note" class="o_tp_att_muted" t-out="this.groups.note"/>
             </p>
             <div class="o_tp_att_ov_kpis">

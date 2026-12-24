@@ -44,7 +44,6 @@
                         <t t-out="this.data.employee.department or 'Chưa có phòng ban'"/>
                     </span>
                 </div>
-                <AttRealtimeBar t-if="this.data.source" source="this.data.source" liveState="this.state.liveStatus" refreshing="this.state.refreshing"/>
             </div>
             <div class="o_tp_mine_actions">
                 <button t-if="this.hasAiAssistant" type="button" class="btn o_tp_mine_btn_tertiary o_tp_ai_trigger_btn" t-on-click="() => this.openAiAssistant()">

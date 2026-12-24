@@ -11,7 +11,7 @@ import { CHART_COLORS, baseOptions, useLiveChart } from "./charts";
 import { GROUP_COLORS, OVERVIEW_GROUP_ORDER, STATE_ORDER, attendanceIssue, downloadBase64, formatDate, readStore, stepPeriod, writeStore } from "./common";
 import { GroupDialog } from "./group_dialog";
 import { useAttendanceLive } from "./live";
-import { AttPager, AttRealtimeBar, PersonDialog } from "./parts";
+import { AttPager, PersonDialog } from "./parts";
 
 const STORE_KEY = "tp_hr_attendance.overview.v2";
 const MODES = [["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"], ["range", "Khoảng ngày"]];
@@ -24,7 +24,7 @@ const GROUP_CARDS = [
 
 export class AttendanceDashboard extends Component {
     static template = "tp_hr_attendance.Dashboard";
-    static components = { AttPager, AttRealtimeBar, InlineErrors };
+    static components = { AttPager, InlineErrors };
     props = useProps();
 
     setup() {

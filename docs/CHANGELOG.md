@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261224-003 — 2026-12-24 — Gỡ dải trạng thái `<AttRealtimeBar>` khỏi các màn hình Chấm công (`tp_hr_attendance 20.0.6.0.9`)
+
+- **Phạm vi:** Gỡ hiển thị `<AttRealtimeBar>` (“Đã nhận lượt chấm lúc … · Đã cập nhật / Có sự kiện chờ xử lý / Dữ liệu cũ …”) trên **Tổng quan chấm công** (`dashboard.{xml,js}`), **Bảng chấm công** (`board/board.{xml,js}`) và **Công của tôi** (`mine.{xml,js}`); giữ nguyên cập nhật realtime và tự chuyển ngày ở nền.
+
 ## CHG-20261224-002 — 2026-12-24 — Biên nhận phát hành DEV `0a8d0353f` & Production `rel-20261224-001` (`0a8d0353f`) cho `ATT-RECENT-ALL-001` (Kéo xem toàn bộ lượt chấm công trong ngày trên “Chấm công gần nhất”)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).

@@ -23,7 +23,7 @@ import {
 } from "./common";
 import { AdminDeleteDayDialog, AdminEditDayDialog } from "./admin_edit";
 import { useAttendanceLive } from "./live";
-import { AttPager, AttRealtimeBar } from "./parts";
+import { AttPager } from "./parts";
 
 /**
  * "Công của tôi" (HR-ATTENDANCE-MINE-UI-001).
@@ -259,7 +259,7 @@ export class WithdrawDialog extends Component {
 
 export class MyAttendance extends Component {
     static template = "tp_hr_attendance.Mine";
-    static components = { AttPager, AttRealtimeBar, InlineErrors };
+    static components = { AttPager, InlineErrors };
     props = useProps();
 
     setup() {
