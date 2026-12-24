@@ -46,6 +46,7 @@
                 </div>
 
                 <!-- Filter Bar -->
+                <MobileFilterToggle t-if="this.state.data" values="[this.state.filters.department_id, this.state.filters.category_id, this.state.filters.location_id]"/>
                 <div t-if="this.state.data" class="o_tp_eq_filter_row" role="region" aria-label="Bộ lọc tổng quan">
                     <select t-if="this.state.data.options.companies.length > 1"
                             aria-label="Công ty / đơn vị"

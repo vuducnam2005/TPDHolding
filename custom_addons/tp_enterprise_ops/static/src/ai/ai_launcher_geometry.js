@@ -10,11 +10,11 @@ export const EDGE_MARGIN_PX = 8;
 export const MOBILE_BREAKPOINT_PX = 768;
 
 export function fabSize(viewportWidth) {
-    return viewportWidth < MOBILE_BREAKPOINT_PX ? 50 : 58;
+    return viewportWidth < MOBILE_BREAKPOINT_PX ? 48 : 58;
 }
 
 export function dockGap(viewportWidth) {
-    return viewportWidth < MOBILE_BREAKPOINT_PX ? 14 : 24;
+    return viewportWidth < MOBILE_BREAKPOINT_PX ? 12 : 24;
 }
 
 /** True once the pointer travelled far enough to be a drag instead of a click. */

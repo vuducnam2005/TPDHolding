@@ -1,7 +1,7 @@
 {
     "name": "TPD Holding — Chấm công",
     "summary": "Chấm công tự động trực tiếp từ máy chấm công, quản lý dữ liệu khuôn mặt và xuất bảng công theo kỳ",
-    "version": "20.0.6.0.9",
+    "version": "20.0.6.0.10",
     "category": "Human Resources/Attendances",
     "license": "LGPL-3",
     "author": "Tan Phat JSC",
@@ -50,6 +50,7 @@
             "tp_hr_attendance/static/src/attendance.scss",
             "tp_hr_attendance/static/src/dashboard.scss",
             "tp_hr_attendance/static/src/admin.scss",
+            "tp_hr_attendance/static/src/mobile.scss",
         ],
     },
     "installable": True,

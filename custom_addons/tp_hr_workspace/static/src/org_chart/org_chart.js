@@ -9,6 +9,7 @@ export class TpHrOrgChart extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.tpIdentity = useService("tp_identity");
+        this.ui = useService("ui");
         this.pageRef = signal(null);
         this.viewportRef = signal(null);
         this.canvasRef = signal(null);
@@ -37,7 +38,14 @@ export class TpHrOrgChart extends Component {
         this._panOrigin = null;
 
         onWillStart(() => this.loadData());
+        // Phones show the inspector as a sheet, so Escape closes it there.
+        this._onKeydown = (ev) => {
+            if (ev.key === "Escape" && this.ui.isSmall && this.state.selectedNode) {
+                this.closeInspector();
+            }
+        };
         onMounted(() => {
+            window.addEventListener("keydown", this._onKeydown);
             const busService = this.env.services?.bus_service;
             if (busService) {
                 this._unsubBus = busService.subscribe("tp_organization/work_info_updated", () => {
@@ -62,6 +70,7 @@ export class TpHrOrgChart extends Component {
             });
         });
         onWillUnmount(() => {
+            window.removeEventListener("keydown", this._onKeydown);
             if (this._searchTimer) {
                 clearTimeout(this._searchTimer);
             }
@@ -359,11 +368,14 @@ export class TpHrOrgChart extends Component {
         if (ev) {
             ev.stopPropagation();
         }
+        this._inspectorOpener = this.ui.isSmall ? document.activeElement : null;
         this.state.selectedNode = node;
     }
 
     closeInspector() {
         this.state.selectedNode = null;
+        this._inspectorOpener?.focus?.();
+        this._inspectorOpener = null;
     }
 
     onCardKeydown(node, ev) {

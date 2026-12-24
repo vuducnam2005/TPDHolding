@@ -12,6 +12,7 @@
             <button class="btn btn-secondary" t-on-click="this.load" t-att-disabled="this.state.loading" aria-label="Làm mới" title="Làm mới">Làm mới</button>
         </div>
     </header>
+    <MobileFilterToggle values="[this.state.department, this.state.job, this.state.employment, this.state.status !== 'active']"/>
     <div class="o_tp_hr_filters">
         <label>Đơn vị<select aria-label="Lọc đơn vị" t-on-change="(ev) => this.changeFilter(ev, 'department')"><option value="" t-att-selected="!this.state.department">Tất cả trong quyền</option><option t-foreach="this.state.catalog" t-as="row" t-key="row.id" t-att-value="row.id" t-att-selected="('' + row.id) === this.state.department" t-out="row.is_virtual ? row.name + ' (Phòng ảo)' : row.name"/></select></label>
         <label>Chức vụ<select aria-label="Lọc chức vụ" t-on-change="(ev) => this.changeFilter(ev, 'job')"><option value="" t-att-selected="!this.state.job">Tất cả chức vụ</option><option t-foreach="this.state.jobs" t-as="row" t-key="row.id" t-att-value="row.id" t-att-selected="('' + row.id) === this.state.job" t-out="row.name"/></select></label>

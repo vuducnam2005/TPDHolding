@@ -3,6 +3,7 @@ import { registry } from "@web/core/registry";
 import { session } from "@web/session";
 import { useService } from "@web/core/utils/hooks";
 import { isNavFeatureReleased, navRelease } from "@tp_web_home/navigation/nav_catalog";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 export const HR_COLORS = ['#287fc0','#17a99a','#8a68cc','#dc9930','#d2657b','#659a3e','#5369c3','#c47836','#3a9ebc','#a964a1','#899d34','#587f9e','#c34c69','#368c71'];
 export function departmentColor(id, catalog = []) {
     if (!id) return '#8493a5';
@@ -35,6 +36,7 @@ export function chartSegments(rows, total, catalog = []) {
 }
 export class HrOverview extends Component {
     static template = "tp_hr_workspace.Overview";
+    static components = { MobileFilterToggle };
     setup() {
         this.tpScope = useScope();
         this.orm = useService("orm"); this.action = useService("action");

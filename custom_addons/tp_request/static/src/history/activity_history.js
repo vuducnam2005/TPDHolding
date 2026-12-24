@@ -3,9 +3,11 @@ import { Component, onMounted, onWillStart, onWillUnmount, proxy, useProps } fro
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { extractErrorMessage, openRequestDetail } from "../prefs";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 export class TpRequestActivityHistory extends Component {
     static template = "tp_request.ActivityHistory";
+    static components = { MobileFilterToggle };
     props = useProps();
 
     setup() {

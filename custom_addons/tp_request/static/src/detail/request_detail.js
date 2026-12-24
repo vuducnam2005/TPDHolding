@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Component, markup, onMounted, onWillStart, onWillUnmount, proxy, useProps } from "@odoo/owl";
+import { Component, markup, onMounted, onPatched, onWillStart, onWillUnmount, proxy, useProps } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { router } from "@web/core/browser/router";
 import { registry } from "@web/core/registry";
@@ -53,6 +53,7 @@ export class TpRequestDetail extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.dialog = useService("dialog");
+        this.ui = useService("ui");
         this.APPROVAL_BADGE = APPROVAL_BADGE;
         this.EXEC_BADGE = EXEC_BADGE;
         this.PRIORITY_BADGE = PRIORITY_BADGE;
@@ -195,6 +196,13 @@ export class TpRequestDetail extends Component {
 
         onWillStart(() => this.load());
         onMounted(() => window.addEventListener("keydown", this._onKeyDown));
+        onPatched(() => {
+            const error = this.state.decisionError || this.state.interveneError || this.state.execError;
+            if (error && error !== this._shownActionError) {
+                this.revealActionError();
+            }
+            this._shownActionError = error;
+        });
         onWillUnmount(() => window.removeEventListener("keydown", this._onKeyDown));
     }
 
@@ -395,6 +403,13 @@ export class TpRequestDetail extends Component {
             label: `Bản hiện tại trên hệ thống (v${this.state.data?.content_version || 1})`,
         });
         return opts;
+    }
+
+    /** Phones: the action buttons are pinned to the bottom, so bring the message into view. */
+    revealActionError() {
+        if (this.ui.isSmall) {
+            document.querySelector(".tp_req_page .tp_req_alert.is-danger")?.scrollIntoView({ block: "center" });
+        }
     }
 
     get visibleCompareDiffs() {

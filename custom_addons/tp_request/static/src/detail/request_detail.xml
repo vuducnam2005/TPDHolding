@@ -1266,7 +1266,7 @@
                                           t-att-value="this.state.interveneNote"
                                           t-on-input="(ev) => { this.state.interveneNote = ev.target.value; this.state.interveneError = ''; }"/>
                             </div>
-                            <div class="tp_req_decision_btns">
+                            <div class="tp_req_decision_btns" t-on-click="() => this.revealActionError()">
                                 <button type="button" class="tp_req_btn tp_req_btn_success"
                                         t-on-click="() => this.doIntervene('approve')" t-att-disabled="this.state.busy">
                                     <i class="oi" data-icon="check_circle" aria-hidden="true"/>
@@ -1353,7 +1353,7 @@
                                           t-on-input="(ev) => { this.state.decisionNote = ev.target.value; this.state.decisionError = ''; }"/>
                             </div>
 
-                            <div class="tp_req_decision_btns">
+                            <div class="tp_req_decision_btns" t-on-click="() => this.revealActionError()">
                                 <button type="button" class="tp_req_btn tp_req_btn_success"
                                         t-if="d.permissions.can_approve"
                                         t-on-click="this.doApprove" t-att-disabled="this.state.busy">
@@ -1540,7 +1540,7 @@
                                               t-on-input="(ev) => { this.state.execResultNote = ev.target.value; this.state.execError = ''; }"/>
                                 </div>
 
-                                <div class="tp_req_decision_btns">
+                                <div class="tp_req_decision_btns" t-on-click="() => this.revealActionError()">
                                     <button type="button" class="tp_req_btn tp_req_btn_success"
                                             t-on-click="this.completeExecution" t-att-disabled="this.state.busy">
                                         <i class="oi" data-icon="task_alt" aria-hidden="true"/>

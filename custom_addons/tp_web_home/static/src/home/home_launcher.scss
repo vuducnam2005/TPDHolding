@@ -2432,13 +2432,39 @@ body.o_web_client:has(.o_action.o_tp_web_home) {
         .tp-banner-slogan {
             font-size: 15.5px;
         }
+        // MOBILE-UI-002: 2x2 so all four figures and the app grid share the first screen.
         .tp-home-kpi-grid {
-            grid-template-columns: 1fr;
-            gap: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
         }
         .tp-kpi-card {
-            min-height: 78px;
-            padding: 12px 14px;
+            min-height: 76px;
+            padding: 10px;
+            gap: 8px;
+        }
+        .tp-kpi-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+
+            .tp-svg {
+                width: 18px;
+                height: 18px;
+            }
+        }
+        .tp-kpi-label {
+            font-size: 12.5px;
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+        .tp-kpi-value-row {
+            flex-wrap: wrap;
+            gap: 2px 6px;
+        }
+        .tp-kpi-value {
+            font-size: 22px;
         }
         .tp-dept-grid,
         .tp-dept-grid[data-tile-count] {
@@ -2474,7 +2500,13 @@ body.o_web_client:has(.o_action.o_tp_web_home) {
             max-width: 100%;
         }
         .tp-skeleton-kpi-row {
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 339.98px) {
+        .tp-home-kpi-grid,
+        .tp-skeleton-kpi-row {
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 
@@ -2566,13 +2598,27 @@ body.o_web_client:has(.o_action.o_tp_web_home) {
         }
     }
 }
-@media (max-width: 380px) {
+// MOBILE-UI-002: two even columns for any number of tiles; an odd last tile keeps its own size.
+@media (max-width: 767.98px) {
     .o_tp_web_home .tp-apps-panel .tp-dept-grid[data-tile-count] {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
 
+        > .tp-dept-tile,
         > .tp-dept-tile:last-child {
             grid-column: auto;
+            min-width: 0;
         }
+    }
+    .o_tp_web_home .tp-apps-panel .tp-dept-grid[data-tile-count="1"] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .tp-apps-panel .tp-apps-all-link {
+        min-height: 44px;
+    }
+}
+@media (max-width: 339.98px) {
+    .o_tp_web_home .tp-apps-panel .tp-dept-grid[data-tile-count] {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@ import { useService } from "@web/core/utils/hooks";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { TpAiChatPanel } from "./ai/ai_drawer";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 const RAIL_PREF_KEY = "tp_enterprise_ops.sidebar_rail";
 const MONTH_OPTIONS = [
@@ -56,7 +57,7 @@ function foldSearchText(value) {
 
 class TpEnterpriseOpsBase extends Component {
     static template = "tp_enterprise_ops.Workspace";
-    static components = { InlineErrors, TpAiChatPanel };
+    static components = { InlineErrors, TpAiChatPanel, MobileFilterToggle };
     props = useProps();
     initialTab = "recruitment";
     monthOptions = MONTH_OPTIONS;

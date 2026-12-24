@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tp_web_home.MobileFilterToggle">
+        <button t-if="this.ui.isSmall" type="button" class="btn btn-outline-secondary tp-mfilter"
+                t-att-aria-expanded="this.state.open ? 'true' : 'false'"
+                t-on-click="() => this.state.open = !this.state.open">
+            <i class="oi" data-icon="filter_alt" aria-hidden="true"/>
+            <span t-out="this.props.label || 'Bộ lọc'"/>
+            <span t-if="this.count" class="tp-mfilter-badge" t-out="this.count"/>
+            <i class="oi ms-auto" t-att-data-icon="this.state.open ? 'expand_less' : 'expand_more'" aria-hidden="true"/>
+        </button>
+    </t>
+</templates>

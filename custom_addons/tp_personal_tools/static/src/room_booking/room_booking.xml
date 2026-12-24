@@ -52,6 +52,7 @@
                             </label>
                             <strong class="tp-rb-daytitle" t-esc="this.dayTitle()"/>
                         </div>
+                        <MobileFilterToggle values="[this.state.filters.location, this.state.filters.min_capacity]"/>
                         <div class="tp-rb-filters">
                             <label t-if="b and b.locations.length" class="tp-rb-filter">
                                 <span>Địa điểm</span>

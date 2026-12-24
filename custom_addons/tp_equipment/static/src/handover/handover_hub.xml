@@ -61,6 +61,7 @@
                 </div>
 
                 <!-- Filter Bar -->
+                <MobileFilterToggle values="[this.state.filters.query, this.state.filters.move_type, this.state.filters.state, this.state.filters.date_from, this.state.filters.date_to]"/>
                 <div class="o_tp_eq_filter_row">
                     <div class="o_tp_eq_search_box">
                         <i class="oi" data-icon="search" aria-hidden="true"/>

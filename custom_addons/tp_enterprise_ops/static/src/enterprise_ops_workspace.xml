@@ -187,6 +187,7 @@
                     <!-- Filter Bar, Requisitions & Pipeline Kanban -->
                     <t t-if="this.state.recData">
                         <div class="tp-ops-card">
+                            <MobileFilterToggle values="[this.state.recFilters.search, this.state.recFilters.department_id, this.state.recFilters.stage_id]"/>
                             <div class="tp-ops-filter-bar mb-3">
                                 <input type="search"
                                        class="tp-ops-input tp-ops-filter-search"
@@ -358,6 +359,7 @@
 
                     <div class="tp-ops-card">
                         <!-- DEC-044 Filter Bar -->
+                        <MobileFilterToggle values="[this.state.surveySearch, this.state.surveyStateFilter !== 'all']"/>
                         <div class="tp-ops-filter-bar mb-3">
                             <input type="search"
                                    class="tp-ops-input tp-ops-filter-search"
@@ -603,6 +605,7 @@
                         </t>
                         <t t-else="">
                             <!-- DEC-044 Filter Bar on Payroll Reconciliation -->
+                            <MobileFilterToggle values="[this.state.payrollSearch, this.state.payrollDeptFilter !== 'all', this.state.payrollDiffFilter !== 'all']"/>
                             <div class="tp-ops-filter-bar mb-3">
                                 <input type="search"
                                        class="tp-ops-input tp-ops-filter-search"

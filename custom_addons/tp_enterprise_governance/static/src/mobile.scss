@@ -1,0 +1,47 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        .tp-gov-btn {
+            white-space: nowrap;
+        }
+
+        // "Danh mục" above the page title, both full width.
+        :has(> .tp-gov-mobile-toggle) {
+            flex-wrap: wrap;
+        }
+
+        .tp-gov-btn,
+        .tp-gov-input,
+        .tp-gov-select {
+            min-height: 44px;
+            max-width: 100%;
+        }
+
+        .tp-gov-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .tp-gov-topbar {
+            flex-wrap: wrap;
+            gap: 8px;
+
+            > * {
+                min-width: 0;
+                max-width: 100%;
+            }
+        }
+
+        .tp-gov-filter-bar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+
+            > * {
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+            }
+        }
+    }
+}

@@ -29,6 +29,7 @@ import { TpColleaguePicker } from "../shared/colleague_picker";
 import { TpShareToDiscussDialog } from "../shared/share_to_discuss_dialog";
 import { TpCalendarEventDialog } from "./calendar_event_dialog";
 import { TpCalendarPopover } from "./calendar_popover";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 const { DateTime } = luxon;
 
@@ -182,6 +183,7 @@ export class TpPersonalCalendarController extends AttendeeCalendarController {
     static components = {
         ...AttendeeCalendarController.components,
         InlineErrors,
+        MobileFilterToggle,
         TpColleaguePicker,
     };
 

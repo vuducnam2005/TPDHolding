@@ -1,0 +1,59 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        .o_tp_pd_toolbar .btn {
+            flex: 1 1 auto;
+        }
+
+        .o_tp_pd_kpis {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .o_tp_pd_kpi {
+            min-width: 0;
+            padding: 10px;
+        }
+
+        .o_tp_pd_filters {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+
+            > * {
+                width: 100%;
+                min-width: 0;
+            }
+
+            :is(select, input) {
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+                min-height: 44px;
+            }
+        }
+
+        .o_tp_pd_dates {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 6px;
+        }
+
+        .o_tp_partner_seg {
+            display: flex;
+
+            > button {
+                flex: 1 1 0;
+                min-height: 44px;
+            }
+        }
+    }
+}
+
+/* The partner form forces 14px; iOS zooms the page when an input is under 16px. */
+@media (max-width: 767.98px), (max-width: 1023.98px) and (pointer: coarse) {
+    html body.o_web_client .o_tp_partner_hero_field .o_field_widget :is(input, select, textarea) {
+        font-size: 16px !important;
+    }
+}

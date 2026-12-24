@@ -83,6 +83,7 @@
 
                     <div class="tp-do-card">
                         <!-- DEC-044 Filter Bar -->
+                        <MobileFilterToggle values="[this.state.filters.search, this.state.filters.category, this.state.filters.ack_filter, this.state.filters.department_id, this.state.filters.project_id, this.state.filters.date_from, this.state.filters.date_to, this.state.filters.state]"/>
                         <div class="tp-do-filter-bar">
                             <input type="search" class="tp-do-input tp-do-search-input"
                                    placeholder="Tìm theo mã số, tiêu đề, nội dung..."

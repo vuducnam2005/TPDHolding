@@ -116,6 +116,7 @@
                             </button>
                         </div>
 
+                        <MobileFilterToggle values="[this.state.category, this.state.typeId]"/>
                         <div class="tp_req_dash_selects">
                             <div class="tp_req_sel_wrap">
                                 <label class="tp_req_sr_only" for="tp_dash_cat">Nhóm yêu cầu</label>

@@ -908,3 +908,137 @@ body:has(.tp-native-login),
         transition: none !important;
     }
 }
+
+/* MOBILE-UI-002 — slim brand header and tighter rhythm: the whole form sits in the first view. */
+@media (max-width: 767.98px) {
+    .tp-native-login {
+        padding: 10px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .tp-native-login .tp-auth-identity {
+        padding: 12px 16px;
+        gap: 0;
+    }
+
+    .tp-native-login .tp-auth-identity .tp-auth-main,
+    .tp-native-login .tp-auth-identity .tp-auth-copyright {
+        display: none;
+    }
+
+    .tp-native-login .tp-auth-panel {
+        padding: 16px 16px 18px;
+    }
+
+    .tp-native-login .tp-auth-heading {
+        margin-bottom: 12px;
+    }
+
+    .tp-native-login .tp-auth-heading h1 {
+        font-size: 24px;
+        margin-bottom: 2px;
+    }
+
+    .tp-native-login .btn,
+    .tp-native-login .list-group-item,
+    .tp-native-login .o_user_switch_btn {
+        min-height: 44px;
+    }
+}
+
+/* DEV/REVIEW strip (never rendered on Production): one line. Its layout is inline, hence !important. */
+@media (max-width: 767.98px) {
+    .tp-dev-ssr-banner {
+        flex-wrap: nowrap !important;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .tp-dev-ssr-banner > span:nth-child(2) {
+        display: none;
+    }
+
+    body:has(> .tp-dev-ssr-banner) .tp-native-login {
+        padding-top: 36px;
+    }
+}
+
+/* Phone held sideways: brand on the left, compact form on the right, nothing cut off. */
+@media (max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape) {
+    .tp-native-login {
+        justify-content: flex-start;
+        padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px));
+    }
+
+    .tp-native-login .tp-auth-frame {
+        display: grid;
+        grid-template-columns: 172px minmax(0, 1fr);
+        max-width: 820px;
+        min-height: 0;
+        border-radius: 14px;
+    }
+
+    .tp-native-login .tp-auth-identity {
+        justify-content: center;
+        padding: 14px 12px;
+        gap: 8px;
+        border-radius: 13px 0 0 13px;
+    }
+
+    .tp-native-login .tp-native-wordmark {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .tp-native-login .tp-auth-main,
+    .tp-native-login .tp-auth-copyright,
+    .tp-native-login .tp-passkey-hint {
+        display: none;
+    }
+
+    .tp-native-login .tp-auth-panel {
+        padding: 10px 18px;
+        border-radius: 0 13px 13px 0;
+    }
+
+    .tp-native-login .tp-auth-content {
+        max-width: none;
+        padding: 0;
+    }
+
+    .tp-native-login .tp-auth-heading {
+        margin-bottom: 4px;
+    }
+
+    .tp-native-login .tp-auth-heading h1 {
+        font-size: 19px;
+        margin: 0;
+    }
+
+    .tp-native-login .tp-auth-heading p {
+        display: none;
+    }
+
+    .tp-native-login .mb-3 {
+        margin-bottom: 6px !important;
+    }
+
+    .tp-native-login .form-label {
+        margin-bottom: 2px;
+    }
+
+    .tp-native-login .form-control,
+    .tp-native-login .o_show_password,
+    .tp-native-login .btn-primary {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .tp-native-login .tp-auth-divider {
+        margin: 6px 0;
+    }
+
+    .tp-native-login .o_login_auth {
+        margin-top: 0;
+    }
+}

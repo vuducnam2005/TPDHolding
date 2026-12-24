@@ -1,0 +1,183 @@
+// MOBILE-UI-002 — wide tables as labelled cards; marks and labels come from mobile_table_cards.js.
+@media (max-width: 767.98px) {
+    html body.o_web_client .o_action_manager,
+    html body.o_web_client .o_dialog {
+        // One vertical scroll: the page scrolls, not a frame around the table.
+        :is(.o_list_renderer, .o_tp_att_table_wrap, .o_tp_att_ov_recent_wrap, .tp_req_table_wrap, .o_tp_eq_table_scroll, .tp-do-table-wrap):has(table[data-tp-cards]) {
+            max-height: none;
+            overflow: visible;
+        }
+
+        table[data-tp-cards] {
+            display: block;
+            width: 100% !important; // the list renderer writes inline widths
+            min-width: 0 !important;
+            background: transparent;
+            border: 0;
+
+            > tbody,
+            > tfoot {
+                display: block;
+            }
+
+            > thead {
+                position: static;
+                display: block;
+                overflow-x: auto;
+                overscroll-behavior-x: contain;
+                scrollbar-width: none;
+                background: transparent;
+
+                > tr {
+                    display: flex;
+                    gap: 6px;
+                    width: max-content;
+                    padding: 8px 0;
+                }
+
+                > tr > th {
+                    position: static !important; // the options column is pinned by a utility class
+                    display: flex;
+                    align-items: center;
+                    width: auto !important;
+                    min-width: 0 !important;
+                    max-width: none;
+                    min-height: 40px;
+                    padding: 0 12px;
+                    border: 1px solid #d3e0ef;
+                    border-radius: 999px;
+                    background: #fff;
+                    color: #334155;
+                    font-size: 13px;
+                    white-space: nowrap;
+
+                    &:empty,
+                    > .o_resize {
+                        display: none;
+                    }
+                }
+
+                // Nothing to tap in the header: the labels are already on the cards.
+                &:not(:has(button, .o_column_sortable)) {
+                    display: none;
+                }
+            }
+
+            > tbody > tr {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                height: auto;
+                margin: 0 0 8px;
+                padding: 8px 12px;
+                border: 1px solid #dbe4ee;
+                border-radius: 10px;
+                background: #fff;
+
+                > td,
+                > th {
+                    position: relative;
+                    left: auto;
+                    right: auto;
+                    display: block;
+                    width: auto !important;
+                    min-width: 0 !important;
+                    max-width: 100% !important;
+                    height: auto;
+                    min-height: 26px;
+                    padding: 3px 0 3px 40% !important; // module sheets pad cells per list class
+                    border: 0;
+                    background: transparent;
+                    box-shadow: none;
+                    text-align: left !important;
+                    white-space: normal;
+                    overflow: visible;
+                    overflow-wrap: anywhere;
+
+                    &::before {
+                        content: attr(data-label);
+                        position: absolute;
+                        left: 0;
+                        top: 4px;
+                        width: calc(40% - 8px);
+                        overflow: hidden;
+                        color: #64748b;
+                        font-size: 12.5px;
+                        font-weight: 500;
+                        text-overflow: ellipsis;
+                        white-space: nowrap;
+                    }
+
+                    &:is([data-label=""], [colspan]:not([colspan="1"])) {
+                        padding-left: 0 !important;
+
+                        &::before {
+                            display: none;
+                        }
+                    }
+
+                    &[data-empty] {
+                        display: none !important;
+                    }
+                }
+
+                // The record's name is the card title.
+                > td:is([name="name"], [name="display_name"]) {
+                    order: -1;
+                    padding: 2px 44px 4px 0 !important;
+                    color: #0f172a;
+                    font-size: 15px;
+                    font-weight: 650;
+
+                    &::before {
+                        display: none;
+                    }
+                }
+
+                > td.o_list_record_selector {
+                    position: absolute;
+                    top: 2px;
+                    right: 2px;
+                    left: auto;
+                    display: grid;
+                    place-items: center;
+                    width: 44px !important;
+                    height: 44px;
+                    padding: 0 !important;
+                    z-index: 1;
+                }
+
+                &.o_group_header {
+                    flex-direction: row;
+                    align-items: center;
+                    padding: 4px 8px;
+                    background: #e8f1fb;
+
+                    > th {
+                        flex: 1 1 auto;
+                        padding: 0 !important;
+                    }
+
+                    > :is(td, th):not(.o_group_name):not(:has(button)) {
+                        display: none;
+                    }
+                }
+            }
+
+            > tfoot > tr {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px 12px;
+
+                > td:empty {
+                    display: none;
+                }
+            }
+
+            .tp-avatar-zoomable {
+                width: 40px;
+                height: 40px;
+            }
+        }
+    }
+}

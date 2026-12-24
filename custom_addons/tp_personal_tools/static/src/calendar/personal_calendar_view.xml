@@ -309,6 +309,7 @@
                     <div t-else="" class="tp-cal-agenda-stage flex-grow-1 d-flex flex-column overflow-hidden">
                         <!-- Agenda Filter Bar (DEC-044) -->
                         <div class="tp-cal-agenda-toolbar">
+                            <MobileFilterToggle values="this.activeAgendaFilterChips"/>
                             <div class="d-flex flex-wrap align-items-end gap-2">
                                 <div class="tp-cal-filter-field">
                                     <label class="tp-cal-mini-label">Từ ngày</label>

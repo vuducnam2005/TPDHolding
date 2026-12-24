@@ -6,6 +6,7 @@ import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { ptPrefs } from "../prefs";
 import { TpPartnerPrefs } from "../sidebar/sidebar";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 /** Display order and look of the eight CRM KPI cards (numbers and rights come from the server). */
 export const CARD_META = {
@@ -82,7 +83,7 @@ function withViews(action) {
  */
 export class TpPartnerDashboard extends Component {
     static template = "tp_partner.Dashboard";
-    static components = { TpPartnerPrefs };
+    static components = { TpPartnerPrefs, MobileFilterToggle };
 
     cardMeta = CARD_META;
     prefs = ptPrefs;

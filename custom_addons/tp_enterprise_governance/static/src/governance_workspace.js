@@ -5,10 +5,11 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 class TpGovernanceBase extends Component {
     static template = "tp_enterprise_governance.Workspace";
-    static components = { InlineErrors };
+    static components = { InlineErrors, MobileFilterToggle };
     props = useProps();
     initialTab = "wbs";
 

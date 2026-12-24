@@ -82,6 +82,7 @@
             <button type="button" class="o_tp_att_icon_btn" t-att-disabled="!this.data" t-on-click="() => this.step(1)" aria-label="Khoảng sau" title="Khoảng sau"><i class="oi" data-icon="chevron_forward" aria-hidden="true"/></button>
         </div>
       </div>
+      <MobileFilterToggle values="[this.state.department, this.state.search, this.state.status !== 'attention']"/>
       <div class="o_tp_att_ov_which">
         <label class="o_tp_att_field"><span>Phòng ban</span>
             <select t-on-change="this.onDepartment" aria-label="Lọc phòng ban">

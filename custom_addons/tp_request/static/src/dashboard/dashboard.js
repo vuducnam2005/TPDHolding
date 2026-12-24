@@ -16,6 +16,7 @@ import {
     splitDateTime,
     writeListState,
 } from "../prefs";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 const PERIOD_OPTIONS = [
     { key: "7d", label: "7 ngày" },
@@ -68,7 +69,7 @@ function fmtPercent(val) {
 
 export class TpRequestDashboard extends Component {
     static template = "tp_request.Dashboard";
-    static components = { TpRequestCreateModal, InlineErrors };
+    static components = { TpRequestCreateModal, InlineErrors, MobileFilterToggle };
 
     setup() {
         this.orm = useService("orm");

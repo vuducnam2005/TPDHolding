@@ -13,6 +13,7 @@ import { TpTime24Field } from "@tp_web_home/inputs/time24";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { TpMeetingParticipantPicker } from "../shared/meeting_participant_picker";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 // OFFICE-ROOM-002 — "Đặt phòng họp": day board (rooms × time) on the shared calendar data.
 // Selecting a cell reserves nothing; only `tp_room_book` (checked again under the room lock) books.
@@ -122,7 +123,7 @@ function isConnectionError(err) {
 
 export class TpRoomBookingBoard extends Component {
     static template = "tp_personal_tools.RoomBookingBoard";
-    static components = { InlineErrors, TpMeetingParticipantPicker, TpTime24Field };
+    static components = { InlineErrors, TpMeetingParticipantPicker, TpTime24Field, MobileFilterToggle };
     props = useProps();
 
     setup() {

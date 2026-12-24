@@ -583,6 +583,7 @@
                         <t t-set="dd" t-value="this.state.dossierData"/>
                         <div class="tp-gov-card">
                             <!-- DEC-044 Filter Bar -->
+                            <MobileFilterToggle values="[this.state.dossierFilters.search, this.state.dossierFilters.project_id, this.state.dossierFilters.phase_stage, this.state.dossierFilters.state]"/>
                             <div class="tp-gov-filter-bar">
                                 <input type="search" class="tp-gov-input tp-gov-filter-search"
                                        aria-label="Tìm kiếm bộ hồ sơ dự án"

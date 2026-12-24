@@ -1,0 +1,310 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        // To-do list: one card per task instead of a sideways table.
+        .o_tp_personal_todo .tp-todo-table {
+            display: block;
+            min-width: 0;
+
+            thead {
+                display: none;
+            }
+
+            tbody {
+                display: grid;
+                gap: 8px;
+            }
+
+            .tp-todo-list-row {
+                display: grid;
+                align-content: start;
+                grid-template-columns: 44px minmax(0, 1fr) 44px;
+                gap: 4px 6px;
+                align-items: center;
+                padding: 8px;
+                height: auto;
+                border: 1px solid var(--tp-pt-border);
+                border-radius: 10px;
+                background: #fff;
+
+                > td {
+                    display: block;
+                    height: auto;
+                    min-height: 0;
+                    padding: 0;
+                    border: 0;
+                    background: transparent;
+                }
+
+                > td:nth-child(1) {
+                    grid-area: 1 / 1;
+                }
+
+                > td:nth-child(2) {
+                    grid-area: 1 / 2;
+                    min-width: 0;
+                }
+
+                > td:nth-child(8) {
+                    grid-area: 1 / 3;
+                }
+
+                > td:nth-child(3) {
+                    grid-area: 2 / 2;
+                }
+
+                > td:nth-child(5) {
+                    grid-area: 3 / 2;
+
+                    > .text-muted {
+                        display: none;
+                    }
+                }
+
+                > td:nth-child(4),
+                > td:nth-child(6),
+                > td:nth-child(7) {
+                    display: none;
+                }
+            }
+        }
+
+        .o_tp_personal_todo {
+            .tp-todo-table-wrap {
+                overflow: visible;
+                border: 0;
+                background: transparent;
+            }
+
+            .tp-todo-list-title {
+                overflow-wrap: anywhere;
+            }
+
+            .tp-todo-check-toggle {
+                position: relative;
+
+                &::after {
+                    content: "";
+                    position: absolute;
+                    inset: -11px;
+                }
+            }
+
+            .tp-todo-board-scroll {
+                scroll-snap-type: x proximity;
+                overscroll-behavior-x: contain;
+                scroll-padding-left: 12px;
+            }
+
+            .tp-todo-column {
+                width: 82vw;
+                min-width: 82vw;
+                max-width: 340px;
+                scroll-snap-align: start;
+            }
+
+            .tp-todo-check-toggle {
+                position: relative;
+
+                &::before {
+                    content: "";
+                    position: absolute;
+                    inset: -13px; // 20px box, 46px hit area
+                }
+            }
+
+            .tp-todo-card-menu-wrap > .tp-pt-icon-btn {
+                width: 40px !important; // beats the inline 28px of the desktop card
+                height: 40px !important;
+                min-width: 40px;
+                min-height: 40px;
+            }
+
+            // The menu hangs from the whole board, so it opened below the screen: pin it to the thumb.
+            .tp-todo-card-menu-wrap > .tp-todo-dropdown-menu {
+                position: fixed;
+                inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+                width: auto;
+                max-width: none;
+                max-height: 60vh;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                padding: 8px;
+                border-radius: 16px;
+                box-shadow: 0 0 0 100vmax rgba(15, 23, 42, .32);
+
+                .tp-todo-menu-item {
+                    min-height: 44px;
+                    font-size: 15px;
+                }
+            }
+        }
+
+        .tp-todo-drawer {
+            inset: 0;
+            height: 100vh;
+            height: 100dvh;
+            max-width: 100vw;
+            border-left: 0;
+            z-index: 1065;
+
+            .tp-todo-drawer-header {
+                padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
+            }
+
+            .tp-todo-drawer-body {
+                padding: 12px;
+                overscroll-behavior: contain;
+            }
+
+            .tp-todo-drawer-footer {
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+            }
+
+            .tp-todo-tag-pill {
+                min-height: 40px;
+            }
+        }
+
+        // Calendar
+        .o_tp_personal_calendar {
+            .tp-cal-topbar {
+                padding: 8px 10px;
+
+                .tp-cal-topbar-nav {
+                    display: flex;
+                    flex: 1 1 100%;
+                    min-width: 0;
+                    align-items: center;
+                    gap: 6px;
+                }
+
+                .tp-cal-period-label {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                    white-space: normal;
+                    line-height: 1.25;
+                }
+
+                .tp-cal-mode-btn {
+                    min-height: 44px;
+                }
+            }
+
+            .tp-cal-agenda-row {
+                padding: 10px 12px;
+                gap: 4px;
+
+                > * {
+                    min-width: 0;
+                    max-width: 100%;
+                }
+
+                .tp-cal-ag-title {
+                    overflow-wrap: anywhere;
+                }
+            }
+        }
+
+        .o_popover:has(.tp-cal-popover) {
+            position: fixed;
+            inset: auto 0 0 0 !important; // the popover service writes inline coordinates
+            max-width: none;
+            width: 100%;
+            margin: 0;
+            border-radius: 16px 16px 0 0;
+            box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.36);
+
+            > .popover-arrow {
+                display: none;
+            }
+        }
+
+        .tp-cal-popover {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: none;
+            max-height: 80vh;
+            max-height: 80dvh;
+            border-radius: 16px 16px 0 0;
+
+            .tp-cal-popover-body {
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+
+            .tp-cal-popover-footer {
+                flex-wrap: wrap;
+                padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            }
+        }
+
+        // Participant picker, 3 tabs in one row.
+        .tp-mpp-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .tp-mpp-tab {
+            min-height: 44px;
+            padding: 4px;
+            font-size: 13px;
+            white-space: normal;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .tp-mpp-search {
+            min-height: 44px;
+        }
+    }
+
+    // Room booking: the narrow layout follows `is-mobile`, set by the component at the same width.
+    html body.o_web_client .tp-rb {
+        --rb-room-col: 112px;
+        --rb-hour-w: 64px;
+
+        .tp-rb-datenav {
+            flex-wrap: wrap;
+        }
+
+        .tp-rb-input,
+        .tp-rb-link {
+            min-height: 44px;
+        }
+    }
+}
+
+@media (pointer: coarse) and (min-width: 768px) and (max-width: 1023.98px) {
+    html body.o_web_client .o_tp_personal_calendar .tp-cal-topbar-right {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+}
+
+// Phone held sideways: the toolbar leaves about 180px, so the calendar keeps a usable height
+// and the page scrolls instead of squeezing the grid to nothing.
+@media (max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape) {
+    html body.o_web_client .o_tp_personal_calendar {
+        overflow-y: auto !important;
+        overscroll-behavior-y: contain;
+
+        .tp-cal-body {
+            flex: 0 0 auto !important;
+            height: 340px;
+        }
+    }
+}
+
+// Touch devices wrap the calendar in Odoo's swiper, which has no height of its own:
+// without this the Day, Week and Month views render 0px tall.
+@media (max-width: 767.98px), (max-width: 1023.98px) and (pointer: coarse) {
+    html body.o_web_client .o_tp_personal_calendar .tp-cal-fc-stage {
+        :is(.o_actionswiper, .o_actionswiper_overflow_container, .o_actionswiper_target_container) {
+            height: 100%;
+        }
+    }
+}

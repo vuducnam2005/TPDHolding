@@ -12,6 +12,7 @@ import { GROUP_COLORS, OVERVIEW_GROUP_ORDER, STATE_ORDER, attendanceIssue, downl
 import { GroupDialog } from "./group_dialog";
 import { useAttendanceLive } from "./live";
 import { AttPager, PersonDialog } from "./parts";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 const STORE_KEY = "tp_hr_attendance.overview.v2";
 const MODES = [["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"], ["range", "Khoảng ngày"]];
@@ -24,7 +25,7 @@ const GROUP_CARDS = [
 
 export class AttendanceDashboard extends Component {
     static template = "tp_hr_attendance.Dashboard";
-    static components = { AttPager, InlineErrors };
+    static components = { AttPager, InlineErrors, MobileFilterToggle };
     props = useProps();
 
     setup() {

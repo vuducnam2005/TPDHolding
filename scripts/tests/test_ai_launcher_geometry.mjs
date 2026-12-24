@@ -55,9 +55,9 @@ test("stored position is validated and only layout data is accepted", () => {
 
 test("sizes follow the desktop / mobile spec", () => {
     assert.equal(geo.fabSize(1440), 58);
-    assert.equal(geo.fabSize(390), 50);
+    assert.equal(geo.fabSize(390), 48);
     assert.equal(geo.dockGap(1280), 24);
-    assert.equal(geo.dockGap(360), 14);
+    assert.equal(geo.dockGap(360), 12);
     assert.equal(geo.tipSide(20, 1440), "right");
     assert.equal(geo.tipSide(1300, 1440), "left");
 });

@@ -16,6 +16,7 @@
             </header>
 
             <!-- Report Controls Bar -->
+            <MobileFilterToggle values="[this.state.preset !== '30d', this.state.periodBasis !== 'submitted', this.state.category, this.state.typeId, this.state.departmentId]"/>
             <div class="tp_req_card tp_req_report_controls">
                 <div class="tp_req_history_filter_row">
                     <div class="tp_req_seg">

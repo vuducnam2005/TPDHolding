@@ -1,5 +1,12 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261224-005 — 2026-12-24 — `MOBILE-UI-002`: Tối ưu toàn bộ giao diện điện thoại (11 module `tp_*`)
+
+- **Nền dùng chung (`tp_web_home 20.0.5.3.1`):** ô nhập 16px, vùng chạm 40–44px, nút `Bộ lọc` gập thanh lọc, hộp thoại dạng bottom sheet, bảng rộng thành thẻ có nhãn. Từ 768px trở lên các phần chỉ dành cho điện thoại tắt hẳn.
+- **Từng phân hệ:** `tp_web_login 20.0.2.5.2`, `tp_hr_workspace 20.0.1.35.1`, `tp_hr_attendance 20.0.6.0.10`, `tp_request 20.0.2.9.6`, `tp_digital_office 20.0.2.4.3`, `tp_personal_tools 20.0.2.5.1`, `tp_equipment 20.0.2.0.1`, `tp_enterprise_ops 20.0.2.3.1`, `tp_enterprise_governance 20.0.1.1.1`, `tp_partner 20.0.3.1.1`.
+- **Sửa lỗi có sẵn:** lịch cảm ứng cao 0px, menu việc cá nhân mở ngoài màn hình, trang kho thiết bị không cuộn trên máy ngang, ô `Đơn vị` bị bóp hẹp, ô nhập form đối tác 14px.
+- **Không đổi:** giao diện PC từ 1024px, model, schema, quyền, URL, API. Bằng chứng: `docs/demo/MOBILE_UI_002_ACCEPTANCE.md`.
+
 ## CHG-20261224-004 — 2026-12-24 — Biên nhận phát hành DEV `031f514d3` & Production `rel-20261224-002` (`031f514d3`) cho `ATT-UI-CLEAN-001` (Gỡ dải trạng thái `<AttRealtimeBar>`)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).

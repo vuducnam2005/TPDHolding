@@ -1,0 +1,82 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        .tp-ai-widget {
+            --tp-ai-fab: 48px;
+            --tp-ai-gap: 12px;
+        }
+
+        // Keep the launcher clear of a sticky action bar.
+        &:has(.tp_req_action_card.is-approve > .tp_req_decision_btns, .tp_req_owner_actions > .tp_req_btn_primary) .tp-ai-widget {
+            --tp-ai-dock-bottom: calc(118px + env(safe-area-inset-bottom, 0px) + var(--tp-ai-kb));
+        }
+
+        &:has(.tp_req_modal_backdrop, .tp-todo-drawer, .tp-ai-panel.is-embedded, .tp-org-inspector-backdrop) .tp-ai-fab {
+            display: none;
+        }
+
+        .tp-ops-btn {
+            white-space: nowrap;
+        }
+
+        // "Danh mục" above the page title, both full width.
+        :has(> .tp-ops-mobile-toggle) {
+            flex-wrap: wrap;
+        }
+
+        .tp-ops-btn,
+        .tp-ops-input,
+        .tp-ops-select {
+            min-height: 44px;
+        }
+
+        .tp-ops-filter-bar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+
+            > * {
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+            }
+        }
+    }
+}
+
+// Also when the phone is held sideways: the floating card leaves no room for the conversation.
+@media (max-width: 767.98px), (max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape) {
+    html body.o_web_client {
+        // Fullscreen chat; --tp-ai-kb (set from visualViewport) lifts it above the keyboard.
+        .tp-ai-popup,
+        .tp-ai-popup.is-expanded {
+            inset: 0 0 var(--tp-ai-kb) 0;
+            z-index: 1046;
+            width: 100%;
+            height: auto;
+            border: 0;
+            border-radius: 0;
+            padding-top: env(safe-area-inset-top, 0px);
+
+            .tp-ai-foot {
+                padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            }
+
+            .tp-ai-icon-btn {
+                min-width: 44px;
+            }
+        }
+    }
+}
+
+@media (max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape) {
+    html body.o_web_client:has(.tp_req_action_card.is-approve > .tp_req_decision_btns) {
+        .tp-ai-widget {
+            --tp-ai-dock-bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--tp-ai-kb));
+        }
+
+        &:has(> .tp-dev-env-bar) .tp-ai-widget {
+            --tp-ai-dock-bottom: calc(96px + var(--tp-ai-kb));
+        }
+    }
+}

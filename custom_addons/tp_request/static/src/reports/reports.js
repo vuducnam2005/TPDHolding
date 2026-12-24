@@ -4,6 +4,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { buildChartOptions, createRankedBarsPlugin, useRequestChart } from "../charts";
 import { MODE_TO_ACTION, extractErrorMessage, openRequestDetail, writeListState } from "../prefs";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 const REPORT_PRESETS = [
     { key: "7d", label: "7 ngày" },
@@ -16,6 +17,7 @@ const REPORT_PRESETS = [
 
 export class TpRequestReports extends Component {
     static template = "tp_request.Reports";
+    static components = { MobileFilterToggle };
     props = useProps();
 
     setup() {

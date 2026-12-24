@@ -312,6 +312,7 @@
                 </div>
 
                 <!-- Node Details Drawer -->
+                <button t-if="this.state.selectedNode and this.ui.isSmall" type="button" class="tp-org-inspector-backdrop" aria-label="Đóng chi tiết" t-on-click="() => this.closeInspector()"/>
                 <aside t-if="this.state.selectedNode" class="tp-org-inspector" aria-label="Chi tiết nhân sự trên sơ đồ">
                     <t t-set="sel" t-value="this.state.selectedNode"/>
                     <t t-set="directReports" t-value="this.findDirectReports(sel.id)"/>

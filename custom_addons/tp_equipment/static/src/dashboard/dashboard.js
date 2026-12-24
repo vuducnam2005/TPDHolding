@@ -5,6 +5,7 @@ import { standardActionServiceProps } from "@web/webclient/actions/action_plugin
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { TpEquipmentBulkHandoverDialog } from "../handover/bulk_dialog";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 /**
  * Mục 1 — Tổng quan kho (EQUIP-REDESIGN-001).
@@ -14,7 +15,7 @@ import { TpEquipmentBulkHandoverDialog } from "../handover/bulk_dialog";
  */
 export class TpEquipmentDashboard extends Component {
     static template = "tp_equipment.Dashboard";
-    static components = { InlineErrors };
+    static components = { InlineErrors, MobileFilterToggle };
     props = useProps(standardActionServiceProps);
 
     setup() {

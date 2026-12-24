@@ -1,0 +1,136 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        // Matrix board: finger-sized cells and wider hit areas for the 22px icons.
+        .o_tp_att_sheet_wrap {
+            .o_matrix_cell {
+                height: 44px;
+            }
+
+            :is(.o_row_edit_btn, .o_matrix_note_del) {
+                position: relative;
+
+                &::before {
+                    content: "";
+                    position: absolute;
+                    inset: -10px;
+                }
+            }
+        }
+
+        // Monthly board: the table scrolls inside its own box; only the name column stays put.
+        .o_tp_att_board {
+            .o_tp_att_sheet_wrap {
+                max-height: 70vh;
+                max-height: 70dvh;
+                overflow: auto;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+                // Scroll hint: a shadow on the right edge while more days remain.
+                background:
+                    linear-gradient(to right, rgba(255, 255, 255, 0), #fff 70%) 100% 0 / 28px 100% no-repeat local,
+                    linear-gradient(to left, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0)) 100% 0 / 12px 100% no-repeat scroll;
+            }
+
+            .o_tp_att_sheet_table .o_sticky_col.o_col_name {
+                position: sticky;
+                left: 0;
+                z-index: 3;
+                width: 124px;
+                min-width: 124px;
+                max-width: 124px;
+                padding: 4px 6px;
+                font-size: 12.5px;
+                line-height: 1.25;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                box-shadow: 2px 0 5px rgba(15, 23, 42, 0.14);
+            }
+
+            .o_tp_att_sheet_table thead .o_sticky_col.o_col_name {
+                z-index: 7;
+            }
+
+            .o_person_name_btn {
+                min-height: 40px;
+                text-align: left;
+            }
+
+            .o_tp_att_code_m {
+                display: block;
+                color: #64748b;
+                font-size: 11px;
+                font-weight: 500;
+            }
+        }
+
+        .o_tp_ai_trigger_btn {
+            flex: 1 1 auto;
+            width: auto;
+            max-width: none;
+            white-space: nowrap;
+        }
+
+        :is(.o_tp_att_tab, .o_tp_att_ptab) {
+            min-height: 44px;
+        }
+
+        .o_tp_att_ov {
+            .o_tp_att_ov_which {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 8px;
+                width: 100%;
+
+                > * {
+                    width: 100%;
+                    max-width: none;
+                    min-width: 0;
+                }
+
+                :is(input, select) {
+                    width: 100%;
+                    min-width: 0;
+                    max-width: none;
+                    min-height: 44px;
+                }
+            }
+
+            .o_tp_att_ov_when {
+                width: 100%;
+            }
+
+            .o_tp_att_period {
+                flex-wrap: wrap;
+
+                input {
+                    flex: 1 1 128px;
+                    min-width: 0;
+                }
+            }
+        }
+
+        :is(.o_tp_att_ov, .o_tp_att_board, .o_tp_att_mine) :is(.o_tp_att_icon_btn, .o_tp_att_tab, .o_tp_att_mode_btn) {
+            min-width: 44px;
+            min-height: 44px;
+        }
+    }
+}
+
+// Tablet and phone held sideways: the personal table scrolls in its own frame.
+@media (pointer: coarse) and (max-width: 1023.98px) {
+    html body.o_web_client .o_tp_att_mine .o_tp_mine_table_wrap {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+}
+
+@media (max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape) {
+    html body.o_web_client {
+        .o_tp_att_board .o_tp_att_sheet_wrap {
+            max-height: calc(100vh - 60px);
+            max-height: calc(100dvh - 60px);
+            overscroll-behavior: auto;
+        }
+    }
+}

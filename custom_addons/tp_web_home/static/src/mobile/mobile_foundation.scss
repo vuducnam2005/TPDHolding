@@ -1,0 +1,597 @@
+// MOBILE-UI-002 — shared phone/touch layer.
+// Everything here lives inside mobile media queries; nothing applies at >= 1024px.
+//   $tp-m-phone : portrait phone, same limit as `ui.isSmall`
+//   $tp-m-touch : phone, plus touch tablets and phones held sideways
+//   $tp-m-land  : phone held sideways (short viewport)
+// `html body` raises specificity above the per-module sheets loaded later, so no !important wall.
+$tp-m-phone: "(max-width: 767.98px)";
+$tp-m-touch: "(max-width: 767.98px), (max-width: 1023.98px) and (pointer: coarse)";
+$tp-m-land: "(max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape)";
+$tp-m-safe-bottom: unquote("env(safe-area-inset-bottom, 0px)");
+
+// ---------------------------------------------------------------------------
+// 1. Inputs: 16px stops iOS from zooming the page on focus. max() keeps larger titles.
+// ---------------------------------------------------------------------------
+@media #{$tp-m-touch} {
+    html body.o_web_client {
+        input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+        select:not([hidden]):not([type="hidden"]):not([type="radio"]):not([type="file"]),
+        textarea:not([hidden]):not([type="hidden"]):not([type="radio"]):not([type="file"]) {
+            font-size: unquote("max(16px, 1em)");
+        }
+
+        .o_list_table .o_data_row.o_selected_row :is(input, select, textarea):not([type="checkbox"]) {
+            font-size: 16px;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Touch targets
+// ---------------------------------------------------------------------------
+@media #{$tp-m-touch} {
+    html body.o_web_client {
+        .o_action_manager .btn:not(.btn-close):not(.o_list_table .btn):not(.o_field_widget .btn),
+        .o_dialog .btn:not(.btn-close):not(.o_list_table .btn):not(.o_field_widget .btn),
+        .o_dialog .btn-close {
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        // Module buttons that are not Bootstrap `.btn`.
+        .o_action_manager :is(
+            .tp-nav-card-links a, .tp-nav-metric-pill, .tp-donut-legend-btn, .o_tp_att_ov_legend button, .toggle_pill,
+            .o_tp_pd_hbar, .o_tp_eq_strip_pill, .o_tp_eq_page button, .tp_eq_seg, .tp-discuss-pill,
+            .route_more_btn, .tp_req_btn_link, .tp_req_more_btn, .tp_req_btn_xs, .tp_req_link_back, .tp_req_icon_btn, .tp-cal-chip-toggle, .tp-rb-chipbtn, .tp_filter_multi_btn,
+            .tp_req_link_btn, .tp_req_seg .tp_req_seg_btn, .tp_req_star_btn
+        ) {
+            min-height: 44px;
+        }
+
+        // Hours and minutes stay on one line, also in 100%-width form fields.
+        .tp-time24-field {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+
+            .tp-time24-select {
+                flex: 1 1 0;
+                width: auto;
+                min-width: 64px;
+            }
+
+            .tp-time24-sep {
+                flex: 0 0 auto;
+            }
+        }
+
+        .o_action_manager .tp_req_star_btn {
+            min-width: 44px;
+        }
+
+        // The same controls inside dialogs, which live outside the action manager.
+        :is(.o_dialog, .tp_req_modal_backdrop) :is(.route_more_btn, .tp_req_link_back, .tp_req_icon_btn, .tp-cal-chip-toggle, .tp-rb-chipbtn) {
+            min-width: 44px;
+            min-height: 44px;
+        }
+
+        .o_action_manager .tp_req_link_btn {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .o_action_manager .tp-nav-card-links a {
+            display: flex;
+            align-items: center;
+        }
+
+        .o_action_manager :is(.tp-nav-btn, .tp-rb-btn, .tp-rb-icon-btn, .tp-pt-btn, .tp-pt-icon-btn, .o_tp_eq_tab, .o_tp_eq_chip),
+        .o_dialog :is(.tp-rb-btn, .tp-pt-btn, .tp-pt-icon-btn) {
+            min-height: 44px;
+        }
+
+        .o_action_manager :is(.tp-rb-icon-btn, .tp-pt-icon-btn) {
+            min-width: 44px;
+        }
+
+        .o_list_table .btn,
+        .o_field_widget .btn,
+        .o_action_manager summary,
+        .o_dialog summary {
+            min-height: 40px;
+            min-width: 40px;
+        }
+
+        .o_action_manager summary {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .o_control_panel :is(.o_pager button, .o_cp_switch_buttons .btn, .o_list_button_add, .o_searchview_dropdown_toggler, .o_optional_columns_dropdown_toggle) {
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        .o_list_table .o_optional_columns_dropdown_toggle {
+            min-height: 40px;
+            min-width: 40px;
+        }
+
+        .o-dropdown--menu .dropdown-item,
+        .o-autocomplete--dropdown-menu :is(.dropdown-item, .ui-menu-item > a) {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-check-input {
+            width: 20px;
+            height: 20px;
+        }
+
+        .form-switch .form-check-input {
+            width: 40px;
+        }
+
+        .o-mail-Chatter-topbar button,
+        .o-mail-Composer-actions button {
+            min-height: 44px;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Navbar and the one-line environment strip
+// ---------------------------------------------------------------------------
+@media #{$tp-m-phone} {
+    html body.o_web_client {
+        .o_main_navbar.tp-shell-navbar {
+            .o_navbar_apps_menu .tp-apps-trigger-btn,
+            .tp-home-navbar-btn,
+            .o_menu_systray :is(.o_nav_entry, button) {
+                min-width: 40px;
+                min-height: 44px;
+                padding-left: 4px;
+                padding-right: 4px;
+                justify-content: center;
+            }
+
+            // The page name is already in the module bar and in the context text next to the logo.
+            .tp-shell-mobile-context + .o_navbar_breadcrumbs {
+                display: none !important; // carries the d-contents utility
+            }
+
+            .o_menu_brand,
+            .tp-shell-mobile-context {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+
+        .tp-dev-env-bar {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        // The review strip sits above the full-screen switcher; keep its header visible.
+        &:has(> .tp-dev-env-bar) .tp-apps-head-zone {
+            padding-top: 36px;
+        }
+    }
+}
+
+// The strip is an extra child of the shell grid; without a row it lands inside the menu column.
+@media (pointer: coarse) and (max-width: 1023.98px) {
+    html body.o_web_client > .tp-dev-env-bar {
+        grid-row: 3;
+        grid-column: 1 / -1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Module drawers: same naming in HR, requests, equipment, CRM and reporting
+// ---------------------------------------------------------------------------
+@media #{$tp-m-touch} {
+    html body.o_web_client {
+        :is(.o_tp_hr_sidebar, .o_tp_req_sidebar, .o_tp_eq_sidebar, .o_tp_partner_sidebar, .o_tp_reporting_sidebar).is-drawer {
+            height: 100vh;
+            height: 100dvh;
+            padding-top: unquote("env(safe-area-inset-top, 0px)");
+            padding-left: unquote("env(safe-area-inset-left, 0px)");
+            overscroll-behavior: contain;
+
+            :is(.o_tp_hr_sb_icon, .o_tp_req_sb_icon, .o_tp_eq_sb_icon, .o_tp_partner_sb_icon, .o_tp_reporting_sb_icon):is(button) {
+                width: 44px;
+                height: 44px;
+                min-width: 44px;
+                min-height: 44px;
+            }
+
+            :is(.o_tp_hr_sb_search, .o_tp_req_sb_search, .o_tp_eq_sb_search, .o_tp_partner_sb_search, .o_tp_reporting_sb_search) {
+                input {
+                    height: 44px;
+                    min-height: 44px;
+                }
+
+                button {
+                    min-width: 40px;
+                    min-height: 40px;
+                }
+            }
+
+            :is(.o_tp_hr_sb_nav, .o_tp_req_sb_nav, .o_tp_eq_sb_nav, .o_tp_partner_sb_nav, .o_tp_reporting_sb_nav) {
+                overscroll-behavior: contain;
+
+                :is(a, button) {
+                    min-height: 44px;
+                }
+            }
+
+            :is(.o_tp_hr_sb_foot, .o_tp_req_sb_foot, .o_tp_eq_sb_foot, .o_tp_partner_sb_foot, .o_tp_reporting_sb_foot) {
+                padding-bottom: calc(8px + #{$tp-m-safe-bottom});
+
+                :is(a, button) {
+                    min-height: 44px;
+                }
+            }
+        }
+
+        :is(.o_tp_hr_mobilebar, .o_tp_req_mobilebar, .o_tp_eq_mobilebar, .o_tp_partner_mobilebar, .o_tp_reporting_mobilebar) {
+            min-height: 48px;
+            padding: 2px 8px;
+            gap: 8px;
+
+            button {
+                min-width: 44px;
+                min-height: 44px;
+            }
+
+            > span:not(.o_tp_hr_readonly_badge) {
+                flex: 1 1 auto;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Collapsible filter block (see mobile_filter_toggle.js) and the shared table filter
+// ---------------------------------------------------------------------------
+@media #{$tp-m-phone} {
+    html body.o_web_client {
+        .tp-mfilter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            min-height: 44px;
+            margin: 0 0 10px;
+            padding: 0 14px;
+            background: #fff;
+            font-weight: 600;
+            text-align: left;
+
+            .tp-mfilter-badge {
+                min-width: 22px;
+                padding: 1px 6px;
+                border-radius: 999px;
+                background: #1d4ed8;
+                color: #fff;
+                font-size: 12px;
+                text-align: center;
+            }
+        }
+
+        .tp-mfilter[aria-expanded="false"] + * {
+            display: none !important; // whatever layout the module gives its filter block
+        }
+
+        // Applied conditions stay visible (and removable) while the grid is folded.
+        .tp_filter_bar:not(.is-mobile-open) .tp_filter_body:has(> .tp_filter_chips) {
+            display: flex;
+
+            > :not(.tp_filter_chips) {
+                display: none;
+            }
+        }
+
+        .tp_filter_chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+
+            .tp_filter_chip {
+                max-width: 100%;
+                min-height: 36px;
+            }
+
+            .tp_filter_chip_remove {
+                min-width: 40px;
+                min-height: 36px;
+            }
+        }
+
+        .tp_filter_popover {
+            left: 0;
+            right: 0;
+            min-width: 0;
+            max-width: none;
+            width: 100%;
+            max-height: 50vh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .tp_filter_opt {
+            min-height: 44px;
+        }
+
+        .tp_filter_date_pair {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 6px;
+
+            > * {
+                min-width: 0;
+            }
+        }
+
+        .tp_filter_actions {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            width: 100%;
+            gap: 8px;
+
+            .tp_filter_advanced,
+            .tp_filter_pending_note {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .o-autocomplete--dropdown-menu,
+        .o_tp_search_select_list {
+            max-width: calc(100vw - 16px);
+            overscroll-behavior: contain;
+        }
+    }
+}
+
+@media (max-width: 389.98px) {
+    html body.o_web_client .tp_filter_date_pair {
+        grid-template-columns: minmax(0, 1fr);
+
+        .tp_filter_date_sep {
+            display: none;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Native control panel, lists and forms
+// ---------------------------------------------------------------------------
+@media #{$tp-m-phone} {
+    html body.o_web_client {
+        .o_action_manager .o_content {
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        // Room to scroll the last row clear of the floating assistant button.
+        :is(.o_list_view .o_list_renderer, .tp_req_page, .o_tp_eq_page, .o_tp_att_ov, .o_tp_att_board, .o_tp_att_mine, .o_tp_hr_overview, .o_tp_hr_org_chart_page, .o_tp_partner_dash) {
+            padding-bottom: calc(72px + #{$tp-m-safe-bottom});
+        }
+
+        .o_form_view {
+            .o_form_sheet_bg {
+                padding: 8px 8px calc(16px + #{$tp-m-safe-bottom});
+            }
+
+            .o_form_sheet {
+                padding: 14px 12px;
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            .o_group,
+            .o_inner_group {
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            .o_notebook_headers {
+                overflow-x: auto;
+                overscroll-behavior-x: contain;
+                scrollbar-width: none;
+
+                &::-webkit-scrollbar {
+                    display: none;
+                }
+
+                .nav-tabs {
+                    flex-wrap: nowrap;
+                    width: max-content;
+                    min-width: 100%;
+                }
+
+                .nav-link {
+                    white-space: nowrap;
+                    min-height: 44px;
+                }
+            }
+
+            .o_field_x2many_list,
+            .o_field_x2many .o_list_renderer,
+            .o_field_one2many .o_list_renderer {
+                max-width: 100%;
+                overflow-x: auto;
+                overscroll-behavior-x: contain;
+            }
+
+            .o_field_html :is(img, video, iframe, table) {
+                max-width: 100%;
+            }
+        }
+
+        .o-mail-Chatter {
+            min-width: 0;
+            max-width: 100%;
+
+            .o-mail-Chatter-topbar {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            :is(.o-mail-Message-body, .o-mail-AttachmentList, .o-mail-Composer) {
+                min-width: 0;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 7. Dialogs: bottom sheet in portrait, scrollable body with reachable footer sideways
+// ---------------------------------------------------------------------------
+@media #{$tp-m-phone} {
+    html body.o_web_client .o_dialog .modal:not(.o_modal_full) {
+        .modal-dialog {
+            align-items: flex-end;
+            min-height: 100%;
+            height: 100%;
+            max-width: none;
+            width: 100%;
+            margin: 0;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-height: 92vh;
+            max-height: 92dvh;
+            border-radius: 16px 16px 0 0;
+        }
+    }
+
+    html body.o_web_client .o_dialog .modal {
+        .modal-body {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            min-height: 0;
+        }
+
+        .modal-header {
+            flex: 0 0 auto;
+        }
+
+        .modal-footer {
+            flex: 0 0 auto;
+            position: relative;
+            gap: 8px;
+            padding: 10px 12px calc(10px + #{$tp-m-safe-bottom});
+            border-top: 1px solid #e2e8f0;
+
+            > .btn {
+                flex: 1 1 auto;
+                margin: 0;
+            }
+
+            // Up to three actions share one row instead of a third of the screen.
+            footer,
+            .o_tp_att_modal_footer {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                width: 100%;
+            }
+
+            :is(footer, .o_tp_att_modal_footer) > .btn {
+                flex: 1 1 auto;
+                width: auto;
+                margin: 0;
+            }
+        }
+
+        &.o_modal_full .modal-content {
+            height: 100vh;
+            height: 100dvh;
+            max-height: none;
+        }
+    }
+}
+
+@media #{$tp-m-land} {
+    html body.o_web_client .o_dialog .modal {
+        .modal-dialog {
+            height: 100%;
+            min-height: 0;
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        .modal-content {
+            max-height: 100vh;
+            max-height: 100dvh;
+        }
+
+        .modal-header,
+        .modal-footer {
+            flex: 0 0 auto;
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+
+        .modal-body {
+            overflow-y: auto;
+            min-height: 0;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tablets and phones held sideways keep the desktop layout; only the hit areas grow.
+// ---------------------------------------------------------------------------
+@media (max-width: 1023.98px) and (pointer: coarse) {
+    html body.o_web_client {
+        :is(
+            .tp-home-icon-btn, .tp-home-user-btn, .tp-apps-edit-link, .tp-apps-home-btn, .tp-apps-all-link, .tp-apps-tab,
+            .tp-apps-close-btn, .tp-apps-search-clear, .tp-see-all-btn, .tp-help-link-btn, .tp-refresh-icon-btn,
+            .tp_req_tab, .tp_req_subtab, .tp_req_btn_secondary, .tp-ann-back, .tp-ann-seg-btn, .o_tp_att_board button:not(.o_row_edit_btn):not(.o_matrix_note_del), .o_tp_att_mine button, .o-mail-DiscussSystray-class,
+            .o_tp_att_seg button, .o_tp_mine_expand_btn, .o_person_name_btn, .o_tp_mine_seg button,
+            .tp_req_btn, .tp_req_btn_outline, .tp_req_btn_primary, .tp_req_scope_btn, .tp-ann-adv-btn,
+            .tp-todo-switch-btn, .tp-todo-source-pill, .tp-cal-mode-btn, .tp-mpp-tab, .tp-mpp-primary-btn,
+            .tp-org-unit-toggle, .tp-org-unit-lead-compact, .o-mail-MessagingMenu-filter,
+            .o-mail-MessagingMenu .btn, .tp_validation_link, .o_navbar .dropdown-item, .o_navbar .dropdown-toggle,
+            .o_tp_partner_role_chip, .tp_eq_cf_multi_btn, .o_tp_att_ptab, .o_tp_att_tab, .o_tp_att_ov button,
+            .tp-ops-rail-toggle, .tp-ops-btn, .tp-gov-rail-toggle, .tp-gov-nav-btn, .tp-gov-btn, .tp_req_seg_btn, .tp_req_preset_btn,
+            .tp_req_btn_sm, .o_tp_partner_dash button
+        ) {
+            min-height: 40px;
+        }
+
+        .tp-shell-crumb-group {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+        }
+
+        :is(.tp-home-icon-btn, .o-mail-DiscussSystray-class, .o_tp_mine_expand_btn, .tp_req_more_btn, .tp-apps-close-btn, .tp-apps-search-clear, .tp-refresh-icon-btn) {
+            min-width: 40px;
+        }
+
+        :is(.tp_filter_popover, .o_popover, .tp_eq_filter_panel, .o_action_manager) .btn-close {
+            min-width: 40px;
+            min-height: 40px;
+        }
+    }
+}

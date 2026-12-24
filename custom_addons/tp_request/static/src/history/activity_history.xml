@@ -28,6 +28,7 @@
             </header>
 
             <!-- Multi-criteria Filter Bar (DEC-044 compatible) -->
+            <MobileFilterToggle values="[this.state.search, this.state.category, this.state.typeId, this.state.actionFilter, this.state.actorId, this.state.sourceFilter, this.state.dateFrom, this.state.dateTo]"/>
             <div class="tp_req_card tp_req_history_filters">
                 <div class="tp_req_history_filter_row">
                     <input type="text" class="tp_req_input tp_req_search_input"

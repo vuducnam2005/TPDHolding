@@ -1,0 +1,74 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        .tp-do-topbar {
+            flex-wrap: wrap;
+            gap: 8px;
+
+            > .d-flex:last-child {
+                width: 100%;
+
+                > .tp-do-btn {
+                    flex: 1 1 auto;
+                }
+            }
+        }
+
+        .tp-do-btn {
+            white-space: nowrap;
+        }
+
+        // "Danh mục" above the page title, both full width.
+        :has(> .tp-do-mobile-toggle) {
+            flex-wrap: wrap;
+        }
+
+        .tp-do-btn,
+        .tp-do-input,
+        .tp-do-select {
+            min-height: 44px;
+        }
+
+        .tp-do-filter-bar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+
+            > :not(.tp-do-search-input):not(.tp-do-search-input + .tp-do-btn) {
+                grid-column: 1 / -1;
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
+        .tp-do-table-wrap {
+            overscroll-behavior-x: contain;
+        }
+
+        .tp-bell-ann-item,
+        .tp-bell-ann-all-btn {
+            min-height: 44px;
+        }
+
+        .tp-bell-ann-item {
+            overflow-wrap: anywhere;
+        }
+    }
+}
+
+@media (max-width: 575.98px) {
+    html body.o_web_client {
+        // The bell opens from the right edge of the navbar and never leaves the screen.
+        .o-dropdown--menu:is(.o-mail-DiscussSystray-menu, :has(.tp-bell-ann-section)) {
+            left: 8px !important; // the dropdown service writes inline coordinates
+            right: 8px !important;
+            width: calc(100vw - 16px);
+            min-width: 0;
+            max-width: calc(100vw - 16px);
+            max-height: calc(100vh - 64px);
+            max-height: calc(100dvh - 64px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+    }
+}

@@ -1,0 +1,304 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        // Preview not computed yet: no empty red strip.
+        .o_tp_att_calc_box:not(:has(> *)) {
+            display: none;
+        }
+
+        // The page's main decision stays under the thumb; the card keeps the note and the errors.
+        .tp_req_page:has(.tp_req_action_card.is-approve > .tp_req_decision_btns),
+        .tp_req_page:has(.tp_req_owner_actions > .tp_req_btn_primary) {
+            padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .tp_req_action_card.is-approve > .tp_req_decision_btns,
+        .tp_req_page:not(:has(.tp_req_action_card.is-approve > .tp_req_decision_btns)) .tp_req_owner_actions:has(> .tp_req_btn_primary) {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1020;
+            display: flex;
+            gap: 8px;
+            margin: 0;
+            padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+            background: #fff;
+            border-top: 1px solid #dbe4ee;
+            box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.1);
+
+            > button {
+                min-height: 44px;
+                padding: 6px 10px;
+                justify-content: center;
+                white-space: nowrap;
+            }
+        }
+
+        .tp_req_action_card.is-approve > .tp_req_decision_btns {
+            flex-wrap: wrap;
+
+            > button {
+                flex: 1 1 30%;
+            }
+        }
+
+        // Owner tools can be many: one swipeable row with the main action first.
+        .tp_req_page:not(:has(.tp_req_action_card.is-approve > .tp_req_decision_btns)) .tp_req_owner_actions:has(> .tp_req_btn_primary) {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+            scrollbar-width: none;
+
+            > button {
+                flex: 1 0 auto;
+            }
+
+            > .tp_req_btn_primary {
+                order: -1;
+            }
+        }
+
+        .tp_req_report_kpi_grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+
+            > .tp_req_kpi_tile {
+                min-width: 0;
+                margin: 0;
+                padding: 10px;
+            }
+        }
+
+        .tp_req_history_filter_row {
+            > *,
+            .tp_req_select,
+            .tp_req_search_input {
+                flex: 1 1 100%;
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+            }
+        }
+
+        .tp_req_tab {
+            min-height: 44px;
+        }
+
+        .tp_req_date_pair {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+
+            input {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
+        .tp_req_seg {
+            display: flex;
+            max-width: 100%;
+            overflow-x: auto;
+            scrollbar-width: none;
+
+            .tp_req_seg_btn {
+                flex: 1 0 auto;
+                min-height: 44px;
+                white-space: nowrap;
+            }
+        }
+
+        .tp_req_period_presets {
+            display: flex;
+            overflow-x: auto;
+            scrollbar-width: none;
+
+            > button {
+                flex: 1 0 auto;
+                min-height: 44px;
+                white-space: nowrap;
+            }
+        }
+
+        .tp_req_dash_selects {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+
+            select {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+            }
+        }
+
+        .tp_req_alert {
+            min-width: 0;
+            overflow-wrap: anywhere;
+
+            > span {
+                min-width: 0;
+                white-space: normal;
+            }
+        }
+
+        :is(.tp_req_page, .tp_req_modal) button:is(.tp_req_btn, .tp_req_btn_sm, .tp_req_btn_primary, .tp_req_btn_secondary, .tp_req_btn_outline, .tp_req_btn_ghost) {
+            min-height: 44px;
+            max-width: 100%;
+        }
+
+        :is(.tp_req_input, .tp_req_select) {
+            min-height: 44px;
+        }
+
+        // Dialogs of this module are plain backdrops, not the native Dialog.
+        .tp_req_modal_backdrop {
+            align-items: flex-end;
+            padding: 0;
+            z-index: 1055;
+        }
+
+        .tp_req_modal {
+            max-width: none;
+            max-height: 92vh;
+            max-height: 92dvh;
+            border-radius: 16px 16px 0 0;
+
+            .tp_req_modal_head {
+                flex: 0 0 auto;
+                padding: 10px 12px;
+            }
+
+            .tp_req_modal_body {
+                min-height: 0;
+                padding: 12px;
+                overscroll-behavior: contain;
+            }
+
+            .tp_req_check_item {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 44px;
+            }
+
+            .tp_req_modal_foot {
+                flex: 0 0 auto;
+                flex-wrap: wrap;
+                padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+
+                .tp_req_modal_foot_right {
+                    flex: 100 1 220px; // beside a short "Hủy" when both fit
+
+                    > button {
+                        flex: 1 1 auto;
+                        justify-content: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Before / after values: one block per field, "old → new" on the next line.
+@media (max-width: 575.98px) {
+    html body.o_web_client .tp_req_diff_table {
+        display: block;
+
+        thead {
+            display: none;
+        }
+
+        tbody {
+            display: block;
+        }
+
+        tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        td {
+            display: block;
+            border: 0;
+            padding: 4px 6px;
+            overflow-wrap: anywhere;
+        }
+
+        td.is-lbl {
+            grid-column: 1 / -1;
+            width: auto;
+        }
+
+        td.is-old {
+            grid-column: 1;
+        }
+
+        td.is-new {
+            grid-column: 2 / -1;
+            display: grid;
+            grid-template-columns: 18px minmax(0, 1fr);
+            padding-left: 0;
+
+            &::before {
+                content: "→";
+                color: #64748b;
+            }
+        }
+    }
+}
+
+@media (max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape) {
+    html body.o_web_client {
+        .tp_req_modal_backdrop {
+            padding: 0;
+        }
+
+        .tp_req_modal {
+            max-height: 100vh;
+            max-height: 100dvh;
+
+            :is(.tp_req_modal_head, .tp_req_modal_foot) {
+                flex: 0 0 auto;
+                padding-top: 6px;
+                padding-bottom: 6px;
+            }
+        }
+    }
+}
+
+// Phone held sideways: the decision stays reachable as one row beside the 68px rail.
+@media (max-height: 480px) and (max-width: 1023.98px) and (orientation: landscape) {
+    html body.o_web_client {
+        .tp_req_page:has(.tp_req_action_card.is-approve > .tp_req_decision_btns) {
+            padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .tp_req_action_card.is-approve > .tp_req_decision_btns {
+            position: fixed;
+            left: calc(68px + env(safe-area-inset-left, 0px));
+            right: 0;
+            bottom: 0;
+            z-index: 1020;
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 8px;
+            margin: 0;
+            padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+            background: #fff;
+            border-top: 1px solid #dce3eb;
+
+            > button {
+                flex: 1 1 0;
+                min-width: 0;
+                min-height: 44px;
+            }
+        }
+
+        // The review strip (DEV only) is the last row of the shell when sideways.
+        &:has(> .tp-dev-env-bar) .tp_req_action_card.is-approve > .tp_req_decision_btns {
+            bottom: 28px;
+        }
+    }
+}

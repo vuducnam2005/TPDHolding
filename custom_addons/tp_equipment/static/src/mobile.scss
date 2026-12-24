@@ -1,0 +1,143 @@
+// MOBILE-UI-002 — phone layer of this module. Shared rules live in tp_web_home/static/src/mobile.
+@media (max-width: 767.98px) {
+    html body.o_web_client {
+        .o_tp_eq_page {
+            padding: 10px 10px calc(72px + env(safe-area-inset-bottom, 0px));
+
+            .o_tp_eq_container {
+                flex: 1 1 100%; // the page is a flex box: its only child may not grow past the screen
+                width: 100%;
+                min-width: 0;
+                gap: 12px;
+
+                > * {
+                    min-width: 0;
+                    max-width: 100%;
+                }
+            }
+
+            .o_tp_eq_header > * {
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            .o_tp_eq_kpi_grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .o_tp_eq_filter_row {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                padding: 10px;
+
+                > * {
+                    width: 100%;
+                    min-width: 0;
+                    max-width: 100%;
+                    margin: 0 !important; // utility ms-auto
+                }
+
+                > :is(.o_tp_eq_search_box, .o_tp_eq_filter_chips) {
+                    grid-column: 1 / -1;
+                }
+
+                :is(select, input) {
+                    min-width: 0;
+                    max-width: 100%;
+                    min-height: 44px;
+                }
+            }
+
+            .o_tp_eq_filter_chips {
+                display: flex;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                overscroll-behavior-x: contain;
+                scrollbar-width: none;
+
+                > * {
+                    flex: 0 0 auto;
+                    white-space: nowrap;
+                }
+            }
+
+            .o_tp_eq_tabs {
+                scrollbar-width: none;
+                overscroll-behavior-x: contain;
+
+                .o_tp_eq_tab {
+                    flex: 0 0 auto;
+                    white-space: nowrap;
+                }
+            }
+
+            .o_tp_eq_table_scroll {
+                overscroll-behavior-x: contain;
+            }
+        }
+
+        .tp_eq_cf_multi_btn {
+            min-height: 44px !important; // the desktop rule carries !important
+        }
+
+        .o_tp_eq_reset_columns {
+            max-width: 100%;
+            white-space: normal;
+        }
+
+        .o_tp_eq_scan {
+            padding: 10px 10px calc(24px + env(safe-area-inset-bottom, 0px));
+
+            .o_tp_eq_scan_card {
+                padding: 14px;
+            }
+
+            .o_tp_eq_cam_btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .o_tp_eq_scan_form {
+                flex-direction: column;
+
+                .o_tp_eq_scan_input {
+                    flex: 0 0 auto;
+                }
+            }
+        }
+
+        .o_tp_eq_camera_box .o_tp_eq_camera_video {
+            max-height: 52vh;
+            aspect-ratio: 4 / 3;
+        }
+
+        .o_tp_eq_inv_qr_bar {
+            flex-direction: column;
+            align-items: stretch;
+
+            input {
+                flex: 0 0 auto;
+            }
+
+            .btn {
+                justify-content: center;
+            }
+        }
+
+        .o_form_view.tp_eq_form .o_inner_group {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
+
+// Touch tablets and phones held sideways: the native shell hides the overflow of the action box,
+// which left the hub pages without any scroll.
+@media (pointer: coarse) and (max-width: 1023.98px) {
+    html body.o_web_client .o_action_manager > .o_tp_eq_page {
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+}

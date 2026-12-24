@@ -34,6 +34,7 @@ export class AttendanceBoard extends Component {
         this.action = useService("action");
         this.dialog = useService("dialog");
         this.notification = useService("notification");
+        this.ui = useService("ui");
         const saved = readStore(STORE_KEY);
         const params = this.props.action?.params || {};
         const period = params.from && params.to ? { mode: "range", from: params.from, to: params.to } : {};

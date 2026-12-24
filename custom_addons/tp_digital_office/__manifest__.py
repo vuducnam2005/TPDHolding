@@ -1,7 +1,7 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 {
     'name': 'TPD Holding — Văn phòng số (Thông báo & Biên bản họp)',
-    'version': '20.0.2.4.2',
+    'version': '20.0.2.4.3',
     'category': 'Productivity',
     'summary': 'Thông báo nội bộ có xác nhận đã đọc, Biên bản họp sinh đầu việc, và cầu nối Kế hoạch - Báo cáo',
     'author': 'TANPHAT ONE',
@@ -43,6 +43,7 @@
             'tp_digital_office/static/src/announcement_bell.xml',
             'tp_digital_office/static/src/calendar_minute_patch.js',
             'tp_digital_office/static/src/calendar_minute_patch.xml',
+            'tp_digital_office/static/src/mobile.scss',
         ],
     },
     'installable': True,

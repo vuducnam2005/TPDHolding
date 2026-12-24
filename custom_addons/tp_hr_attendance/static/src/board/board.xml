@@ -164,6 +164,7 @@
                                         <i class="oi" data-icon="edit" aria-hidden="true"/>
                                     </button>
                                 </div>
+                                <small t-if="this.ui.isSmall and row.code" class="o_tp_att_code_m" t-out="row.code"/>
                                 <small t-if="row.archived" class="d-block o_tp_att_muted">Đã lưu trữ</small>
                             </th>
                             <td rowspan="2" class="o_col_machine"

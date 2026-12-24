@@ -6,6 +6,7 @@ import { uuid } from "@web/core/utils/strings";
 import { TpDateTime24Field } from "@tp_web_home/inputs/time24";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
+import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 
 function todayLocalIsoDate() {
     const d = new Date();
@@ -21,7 +22,7 @@ function nowLocalIsoMinutes() {
 
 class TpDigitalOfficeBase extends Component {
     static template = "tp_digital_office.Workspace";
-    static components = { InlineErrors, TpDateTime24Field };
+    static components = { InlineErrors, TpDateTime24Field, MobileFilterToggle };
     props = useProps();
     initialTab = "announcements";
 

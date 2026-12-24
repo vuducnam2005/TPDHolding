@@ -39,6 +39,7 @@
             </div>
 
             <!-- Filters (saved per user in this browser). -->
+            <MobileFilterToggle t-if="d and !d.empty" values="[this.state.filters.period !== 'month', this.state.filters.role_id, this.state.filters.specialty_id, this.state.filters.state_id]"/>
             <section t-if="d and !d.empty" class="o_tp_pd_filters" aria-label="Bộ lọc">
                 <div class="o_tp_partner_seg o_tp_pd_period" role="radiogroup" aria-label="Kỳ">
                     <button t-foreach="this.periodOptions" t-as="opt" t-key="opt.key" type="button" role="radio"
