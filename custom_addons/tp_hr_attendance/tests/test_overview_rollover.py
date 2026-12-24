@@ -330,3 +330,68 @@ class TestOverviewRollover(AttendanceCase):
         r_photo_after = next(r for r in ov2['recent'] if r['employee_id'] == emp_hom_photo.id)
         self.assertEqual(r_photo_after['avatar_version'], new_ver)
         self.assertIn(f'unique={new_ver}', r_photo_after['avatar_url'])
+
+    def test_06_recent_returns_all_day_punches_not_capped_at_10(self):
+        """ATT-RECENT-ALL-001: Recent attendance table returns ALL valid marks of the selected day
+        (no artificial 10-row cap), ordered newest-first, with accurate total & people_count and
+        department/company scoping for both HR Manager and regular viewer."""
+        from odoo.addons.tp_hr_attendance.models.attendance_figures import recent_marks
+        from odoo.addons.tp_organization.models.hr_employee import _ROSTER_WRITE
+
+        d10 = date(2026, 12, 10)
+        Employee = self.env['hr.employee'].with_company(self.company).with_context(_tp_roster_write=_ROSTER_WRITE)
+        created = []
+        for idx in range(13):
+            dept = self.dept if idx % 2 == 0 else self.dept_other
+            emp = Employee.create({
+                'name': f'Synthetic Chấm Công {idx + 1:02d}',
+                'company_id': self.company.id,
+                'department_id': dept.id,
+                'tp_source_code': str(800 + idx),
+                'tp_employee_code': f'TP{800 + idx}',
+            })
+            created.append(emp)
+
+        # Seed 15 distinct employees (emp_a, emp_b + 13 created) with 18 total valid marks on d10
+        self.seed(self.emp_a, d10, '08:01', '17:05', late=0)
+        self.seed(self.emp_b, d10, '08:02', '17:10', late=0)
+        for idx, emp in enumerate(created):
+            in_t = f'08:{10 + idx:02d}'
+            out_t = '17:20' if idx == 0 else None
+            self.seed(emp, d10, in_t, out_t, late=0)
+
+        t_check = datetime(2026, 12, 10, 11, 0, 0)  # 18:00+07:00
+        for actor in (self.manager, self.viewer):
+            Day = self.env_for(actor)['tp.hr.attendance.day']
+            with patch.object(self.DayModel, '_tp_now_utc', return_value=t_check):
+                ov = Day.tp_overview({'mode': 'day', 'date': '2026-12-10', 'follow_current': False})
+            recent = ov['recent']
+            self.assertEqual(len(recent), 18, 'Must return all 18 marks of the day without stopping at 10')
+            self.assertEqual(ov['recent_info']['total'], 18)
+            self.assertEqual(ov['recent_info']['people_count'], 15)
+            self.assertEqual(ov['recent_info']['title'], 'Chấm công gần nhất')
+            # Strictly newest first: 17:20 >= 17:10 >= 17:05 >= 08:22 >= ... >= 08:01
+            times = [r['time'] for r in recent]
+            self.assertEqual(times, sorted(times, reverse=True))
+            self.assertEqual(times[0], '17:20')
+            self.assertEqual(times[-1], '08:01')
+
+            # Department filter still scopes recent rows & counters accurately
+            with patch.object(self.DayModel, '_tp_now_utc', return_value=t_check):
+                ov_dept = Day.tp_overview({
+                    'mode': 'day', 'date': '2026-12-10', 'follow_current': False,
+                    'department_id': self.dept.id,
+                })
+            # emp_a (2 marks) + created even indices 0,2,4,6,8,10,12 (7 employees, idx=0 has 2 marks -> 8 marks) = 10 marks, 8 people
+            self.assertEqual(len(ov_dept['recent']), 10)
+            self.assertEqual(ov_dept['recent_info']['total'], 10)
+            self.assertEqual(ov_dept['recent_info']['people_count'], 8)
+            self.assertTrue(all(r['department'] == self.dept.name for r in ov_dept['recent']))
+
+        # Explicit limit parameter on recent_marks helper remains supported
+        sample = [
+            {'key': f'k{i}', 'at': datetime(2026, 12, 10, 8, i), 'kind': 'in', 'order': i}
+            for i in range(15)
+        ]
+        self.assertEqual(len(recent_marks(sample)), 15)
+        self.assertEqual(len(recent_marks(sample, limit=5)), 5)

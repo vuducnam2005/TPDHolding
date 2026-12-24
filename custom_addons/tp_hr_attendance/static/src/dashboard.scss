@@ -128,6 +128,7 @@ button.o_tp_att_ov_kpi {
 .o_tp_att_ov_recent { display: flex; flex-direction: column; }
 .o_tp_att_ov_recent .o_tp_att_ov_card_head h2 { display: flex; align-items: center; gap: 2px; }
 .o_tp_att_ov_recent_wrap { flex: 1; min-height: 0; max-height: 440px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;
     border: 1px solid #e3e9f2; border-radius: 10px;
     &:focus-visible { outline: 3px solid rgba(37, 99, 235, .3); outline-offset: 2px; } }
 .o_tp_att_ov_recent_table { width: 100%; table-layout: fixed; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 13.5px;
@@ -137,7 +138,7 @@ button.o_tp_att_ov_kpi {
     col.o_col_clock { width: 13%; }
     col.o_col_dept { width: 26%; }
     col.o_col_job { width: 22%; }
-    thead th { position: sticky; top: 0; z-index: 1; padding: 8px 10px; text-align: left; font-size: 12.5px; font-weight: 600;
+    thead th { position: sticky; top: 0; z-index: 2; padding: 8px 10px; text-align: left; font-size: 12.5px; font-weight: 600;
         color: #475569; background: var(--ov-head); border-bottom: 1px solid #dde5f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     td, tbody th { padding: 5.5px 10px; vertical-align: middle; border-bottom: 1px solid #edf1f6; }
     tbody tr:last-child > * { border-bottom: 0; }

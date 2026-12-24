@@ -224,9 +224,10 @@ def fold_text(text):
     return ''.join(char for char in text if not unicodedata.combining(char)).casefold()
 
 
-def recent_marks(marks, limit=10):
-    """Newest marks first, at most ``limit``; one row per real mark (the same ``key`` is kept once, real
-    repeats of one person stay). ``marks``: dicts with ``key``, ``at`` (sortable instant) and ``order``."""
+def recent_marks(marks, limit=None):
+    """Newest marks first (all marks when ``limit`` is ``None``, else at most ``limit``); one row per real mark
+    (the same ``key`` is kept once, real repeats of one person stay). ``marks``: dicts with ``key``, ``at``
+    (sortable instant) and ``order``."""
     seen, unique = set(), []
     for mark in marks:
         if mark['key'] in seen:
@@ -234,7 +235,7 @@ def recent_marks(marks, limit=10):
         seen.add(mark['key'])
         unique.append(mark)
     unique.sort(key=lambda mark: (mark['at'], mark['kind'] == 'out', -mark['order']), reverse=True)
-    return unique[:limit]
+    return unique if limit is None else unique[:limit]
 
 
 def daily_late(cells):

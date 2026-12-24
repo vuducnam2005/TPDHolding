@@ -1,5 +1,14 @@
 # TPD Holding — Trạng thái dự án
 
+**CHG-20261224-001 — ATT-RECENT-ALL-001: Hiển thị và cho phép kéo xem toàn bộ lượt chấm công trong ngày trên bảng “Chấm công gần nhất” thay vì dừng ở 10 lượt (`tp_hr_attendance 20.0.6.0.8`) — CODE_READY_FOR_DEV.**
+
+- **Phạm vi sửa (`custom_addons/tp_hr_attendance 20.0.6.0.8`, giữ nguyên bộ lọc, phân quyền xem, thứ tự mới nhất ở trên, cập nhật realtime và avatar):**
+  - `models/attendance_figures.py`: cập nhật `recent_marks(marks, limit=None)` trả toàn bộ các lượt chấm công hợp lệ trong ngày khi `limit=None` (vẫn hỗ trợ tham số `limit` tường minh nếu nơi khác truyền).
+  - `models/attendance_overview.py`: đổi `RECENT_LIMIT = None`, bỏ nhãn cứng `"10 lượt chấm công gần nhất"` trong `RECENT_TITLES`, bổ sung `total` và `people_count` vào `recent_info`.
+  - `static/src/dashboard.xml` & `static/src/dashboard.scss`: giữ khung cuộn dọc cố định tiêu đề cột `.o_tp_att_ov_recent_wrap` (`max-height: 440px` desktop / `380px` mobile, thanh cuộn gọn `scrollbar-width: thin`, nâng `thead th` lên `z-index: 2` nổi rõ trên avatar khi cuộn), hiển thị thẻ tổng gọn `"<N> lượt · <M> người"` ở góc phải tiêu đề thẻ.
+  - `tests/test_overview_rollover.py`: bổ sung `test_06_recent_returns_all_day_punches_not_capped_at_10` kiểm chứng 15 nhân viên / 18 lượt chấm trong cùng ngày cho cả HR Manager và nhân viên thường, lọc phòng ban và hỗ trợ `limit` tường minh.
+- **Next:** Commit & push `origin/dev`, triển khai DEV (`deploy-dev -Modules 'tp_hr_attendance'`), chạy `TestOverviewRollover` + `TestCorrection` + Playwright E2E kiểm chứng cuộn xem toàn bộ danh sách ngày nhiều lượt trên DEV, rồi backup & phát hành Production `rel-20261224-001` (`https://tpdholding.vn`, `USER-STANDING-20261208-TPD-AUTO`).
+
 **CHG-20261223-013 — Biên nhận phát hành DEV `d0b7ea6af` & Production `rel-20261223-003` (`d0b7ea6afa2402070d5faf4bc1f5bf443cbdd040`) cho `FACE-PHOTO-SEPARATION-001` (Tách biệt tuyệt đối ảnh khuôn mặt máy chấm công khỏi ảnh đại diện nhân viên trên “Dữ liệu khuôn mặt”: `tp_hr_attendance 20.0.6.0.7`) — DEPLOYED_AND_VERIFIED_LIVE.**
 
 - **DEV/REVIEW (`127.0.0.1:8079`, `tp_tanphat_review`, `dev-d0b7ea6a`):**
@@ -1306,7 +1315,7 @@ Xem [nghiệm thu](demo/ANN_ADMIN_003_ACCEPTANCE.md) và [runbook](../ops/runboo
 - **Kho Thiết bị, Yêu cầu Phê duyệt, Văn phòng Số, Công cụ Cá nhân & Bảo mật Admin (`A06` + `A07`: `tp_equipment 20.0.1.7.5`, `tp_request 20.0.2.0.3`, `tp_digital_office 20.0.1.0.3`, `tp_personal_tools 20.0.2.0.3`, `tp_admin_delegation 20.0.2.3.1`):** Đặt `mode="primary"` + `priority="5"` trên `equipment_form`/`category_form` và backfill UUID `tp_qr_token`; chặn xóa đính kèm chéo bản ghi trong `tp_request.delete_attachment`, đồng bộ tệp minh chứng hai chiều giữa Giải trình công ↔ Yêu cầu phê duyệt, hỗ trợ chọn người nhận `'users'`/`'department_members'` tại Quản trị Request và gỡ sạch 3 toast `danger`; bổ sung record rules đối tượng nhận `tp.announcement`, `savepoint()` idempotent khi xác nhận đọc, khóa sửa đầu việc biên bản họp đã ban hành và chuẩn múi giờ `ZoneInfo`; sửa lỗi bus/Store trên `tp_personal_tools` Discuss; mở rộng `DEC-062` (`guards.py`) chặn Admin ủy quyền sửa chéo tài khoản ngân hàng, hợp đồng, học vấn, kỹ năng của Admin khác (kể cả qua lệnh O2M/M2M), bảo vệ khóa bí mật ENTI trong `ProtectedConfig` và sửa dứt điểm `TestFullAdminEquipmentScope`.
 - **Kiểm chứng Toàn diện (`tp_tanphat_test` / 18079):** Kiểm tra tĩnh toàn bộ 20 addons đạt **`360` `.py`, `171` `.xml`, `143` `.js`, `54` `.scss`, `114` file `ruff` (`0` lỗi)**, `git diff --check` `rc=0`; nâng cấp `-u` 20 module trên `tp_tanphat_test` đạt **`rc=0, error_lines=0`**; chạy bộ test tự động Odoo đạt **497/497 PASS (`0 failed, 0 errors`)** trên 16 suite (`tp_hr_attendance` 157, `tp_contract` 81, `tp_admin_delegation` 68, `tp_branding` 34, `tp_web_home` 26, `tp_web_login` 22, `tp_request` 19, `tp_personal_tools` 15, `tp_equipment` 13, `tp_hr_bank` 12, `tp_hr_workspace` 12, `tp_enterprise_governance` 9, `tp_crm_project_bridge` 9, `tp_i18n_vi` 8, `tp_digital_office` 6, `tp_enterprise_ops` 6 — sửa xanh cả 3 test cũ từng đỏ trên `HEAD`); Playwright Live Chromium E2E trên 5 độ phân giải (`1440×900`, `1280×800`, `1024×768`, `390×844`, `360×800`) đạt **`25/25 PASS`, `pageErrorsCount: 0`** với 23 ảnh bằng chứng tại `.local/ui-system-audit/20261127T210000_ICT/evidence/after_test_18079/`. Next: commit/push đúng phạm vi lên `origin/main` và thực thi `.local/ui-system-audit/20261127T210000_ICT/deploy_to_server_pc.py` ngay khi kết nối mạng LAN/VPN tới `server-pc` (`192.168.1.73:22`) thông suốt, sau đó chạy hồi quy trình duyệt công khai trên `https://tpone.tadic.vn`.
 
-Last change: `CHG-20261223-013`
+Last change: `CHG-20261224-001`
 
 ## Lịch sử
 

@@ -172,6 +172,10 @@
                         </h2>
                         <p class="o_tp_att_muted">Ngày <t t-out="this.data.recent_info.date_label"/> · mới nhất ở trên · theo bộ lọc và quyền xem</p>
                     </div>
+                    <span t-if="this.data.recent.length" class="o_tp_att_ov_chip"
+                          t-att-title="'Hiển thị toàn bộ ' + this.data.recent.length + ' lượt chấm công trong ngày (kéo xuống để xem thêm)'">
+                        <t t-out="this.data.recent.length"/> lượt<t t-if="this.data.recent_info.people_count"> · <t t-out="this.data.recent_info.people_count"/> người</t>
+                    </span>
                 </header>
                 <div class="o_tp_att_ov_recent_wrap" tabindex="0" role="region" aria-labelledby="o_tp_att_ov_recent_title">
                     <table class="o_tp_att_ov_recent_table">

@@ -1,5 +1,13 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261224-001 — 2026-12-24 — Cho phép kéo xem toàn bộ lượt chấm công trong ngày trên bảng “Chấm công gần nhất” (`tp_hr_attendance 20.0.6.0.8`)
+
+- **Phạm vi:**
+  - `custom_addons/tp_hr_attendance/models/{attendance_figures.py,attendance_overview.py}`: đặt `RECENT_LIMIT = None` / `recent_marks(marks, limit=None)` để trả đủ toàn bộ lượt chấm công hợp lệ trong ngày (giữ thứ tự mới nhất ở trên, bộ lọc phòng ban/tìm kiếm và phân quyền), bỏ tiêu đề cứng `"10 lượt chấm công gần nhất"`, bổ sung `recent_info.total` và `recent_info.people_count`.
+  - `custom_addons/tp_hr_attendance/static/src/{dashboard.xml,dashboard.scss}`: bổ sung thẻ tổng gọn `"<N> lượt · <M> người"` ở tiêu đề khối, tối ưu thanh cuộn dọc và nâng `z-index` tiêu đề cột cố định khi cuộn.
+  - `custom_addons/tp_hr_attendance/tests/test_overview_rollover.py`: bổ sung `test_06_recent_returns_all_day_punches_not_capped_at_10`.
+- **Kiểm tra trước DEV:** `py_compile`, `ET.parse`, `libsass`, `git diff --check` PASS; tiếp theo chạy Odoo tests & Playwright E2E trên DEV.
+
 ## CHG-20261223-013 — 2026-12-23 — Biên nhận phát hành DEV `d0b7ea6af` & Production `rel-20261223-003` (`d0b7ea6af`) cho `FACE-PHOTO-SEPARATION-001` (Tách biệt ảnh khuôn mặt máy chấm công khỏi ảnh đại diện nhân viên)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).

@@ -119,11 +119,11 @@ DEFAULT_PLAN_NOTE = ('Chưa có quy tắc ca đã xác nhận: tạm coi Thứ 2
                      'Chủ nhật là ngày nghỉ.')
 STALE_AFTER = 600  # seconds without a successful ENTI read (during polling hours) before the strip warns
 BG_STALE_AFTER = 2400  # seconds without a successful ENTI read outside fast hours before warning
-RECENT_LIMIT = 10
+RECENT_LIMIT = None
 GROUP_PAGE_SIZES = (10, 20, 50, 100)
 RECENT_TITLES = {
-    'events': ('10 lượt chấm công gần nhất', 'Mỗi dòng là một lượt chấm công do nguồn ghi nhận, mới nhất ở trên.'),
-    'daily': ('Chấm công gần nhất', 'Hiển thị các mốc chấm công nguồn hiện cung cấp'),
+    'events': ('Chấm công gần nhất', 'Toàn bộ lượt chấm công trong ngày do nguồn ghi nhận, mới nhất ở trên.'),
+    'daily': ('Chấm công gần nhất', 'Toàn bộ mốc chấm công trong ngày nguồn hiện cung cấp, mới nhất ở trên.'),
 }
 
 
@@ -1364,7 +1364,16 @@ class AttendanceDayOverview(models.Model):
             })
         mode = 'events' if marks and all(mark['event'] for mark in marks) else 'daily'
         title, hint = RECENT_TITLES[mode]
-        return rows, {'mode': mode, 'title': title, 'hint': hint, 'date': day.isoformat(), 'date_label': day_label(day)}
+        people_count = len({row['employee_id'] for row in rows})
+        return rows, {
+            'mode': mode,
+            'title': title,
+            'hint': hint,
+            'date': day.isoformat(),
+            'date_label': day_label(day),
+            'total': len(rows),
+            'people_count': people_count,
+        }
 
     @api.model
     def tp_overview_group(self, params=None):
