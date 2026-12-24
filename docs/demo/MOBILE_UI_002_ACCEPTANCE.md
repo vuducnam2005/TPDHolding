@@ -96,3 +96,9 @@ Lần chạy đầu trên `tp_tanphat_test` không dùng được: ba nhân viê
 - Camera quét QR không kiểm được trong trình duyệt giả lập.
 - Thiết bị cảm ứng rộng từ 1024px trở lên vẫn gặp lỗi lịch cao 0px, vì phạm vi này không cho đổi giao diện từ 1024px.
 - Nút `Bộ lọc` hiện số tiêu chí; chip gỡ từng tiêu chí chỉ có ở màn hình vốn đã có chip.
+- Trang đăng nhập ở 768px giữ ô nhập 15px như cũ, vì chuẩn 16px chỉ áp dụng tới 767.98px.
+- Màn hình sau đăng nhập chỉ kiểm trên bản local; DEV và Production kiểm trang đăng nhập, bundle, log và số liệu.
+
+## 8. Phát hành
+
+DEV `07be78e2`; Production `rel-20261224-003`, sao lưu `20261224T152413`. Biên nhận: `CHG-20261224-006`.

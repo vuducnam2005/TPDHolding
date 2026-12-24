@@ -1,6 +1,18 @@
 # TPD Holding — Trạng thái dự án
 
-**CHG-20261224-005 — MOBILE-UI-002: Tối ưu toàn bộ giao diện điện thoại trên 11 module, giữ nguyên PC từ 1024px — LOCAL_VERIFIED, chờ triển khai DEV và Production.**
+**CHG-20261224-006 — Biên nhận phát hành DEV `07be78e2` và Production `rel-20261224-003` (`07be78e2574df3d314f653d3e0d771c10d1d1515`) cho `MOBILE-UI-002` — DEPLOYED_AND_VERIFIED_LIVE.**
+
+- **DEV (`127.0.0.1:8079`):** đủ 11 module đúng phiên bản, health `200`, trang đăng nhập đạt ở 6 cỡ màn hình. Log có 2 lần `could not serialize access` thoáng qua (nhịp tim máy chấm công, dựng bundle đồng thời), không liên quan mã giao diện.
+- **Production (`https://tpdholding.vn`, `USER-STANDING-20261208-TPD-AUTO`):**
+  - **Sao lưu:** `C:\TANPHAT-backups\prod-env\20261224T152413` (`dump_bytes=10,684,463`, `dump_sha256=405C0D68F85F75E40EE9E95F5B72638D6CB339E512F4C2C224476082C3CDF239`, `filestore_sha256=76706F6153A6D1750FDE09E18AC8CD663750DDFCCC4A4B80EF8EC1026FFE386D`, `pause_seconds=19.65`).
+  - **Hậu kiểm:** health `200`, `/dang-nhap` `200` và 0 lỗi trình duyệt ở 6 cỡ màn hình; bundle `/web/assets/d56cd9d/web.assets_web.min.js` giống hệt DEV; 0 ERROR/CRITICAL/Traceback.
+  - **Dữ liệu `PRE == POST`:** `emp_active=46`, `users_all=72`, `att_days=2000`, `requests=54`, `partners=393`, `equipment=57`, `groups_rel=210`.
+  - **Hạ tầng bảo vệ:** `tp-postgres`, `tp-dev-postgres`, `tp-device-gateway`, `tp-9router` không khởi động lại; `vmms` Running; 9router laptop `307`; ổ `C:` trống `21.11 GB`.
+  - **Rollback (nếu cần):** `scripts/tp_env_ctl.ps1 rollback -Target prod -Mode app -ToRelease rel-20261224-002`.
+- **Chưa kiểm:** màn hình sau đăng nhập trên DEV/Production (không tạo tài khoản ở hai nơi này; đã kiểm trên bản local cùng mã) và điện thoại thật.
+- **Next:** người dùng mở `https://tpdholding.vn` trên iPhone/Android thật để xác nhận.
+
+**CHG-20261224-005 — MOBILE-UI-002: Tối ưu toàn bộ giao diện điện thoại trên 11 module, giữ nguyên PC từ 1024px — đã phát hành, xem `CHG-20261224-006`.**
 
 - **Phạm vi:** chỉ lớp hiển thị của `tp_web_home`, `tp_web_login`, `tp_hr_workspace`, `tp_hr_attendance`, `tp_request`, `tp_digital_office`, `tp_personal_tools`, `tp_equipment`, `tp_enterprise_ops`, `tp_enterprise_governance`, `tp_partner`. Không đổi schema, quyền, URL, API hay công thức.
 - **Kết quả local (109 màn hình, 3 vai trò, 5 cỡ màn hình):** 0 trang tràn ngang, 0 khóa cuộn, 0 ô nhập dưới 16px, 0 hộp thoại lỗi.
@@ -8,7 +20,6 @@
 - **Lỗi có sẵn được sửa:** lịch Ngày/Tuần/Tháng trắng trên máy cảm ứng; menu thao tác việc cá nhân mở ngoài màn hình; ba trang kho thiết bị không cuộn trên máy ngang.
 - **Test:** 469 test Odoo: 455 đạt, 14 lỗi trùng với mã gốc; HOOT 79/113, 34 lỗi trùng với mã gốc; `ASYNC-LIFECYCLE-001` đạt.
 - **Giới hạn:** chưa thử trên iPhone/Android thật. Chi tiết: [MOBILE_UI_002_ACCEPTANCE.md](demo/MOBILE_UI_002_ACCEPTANCE.md).
-- **Next:** triển khai DEV, kiểm tra nhanh, rồi phát hành Production theo `DEC-077`.
 
 **CHG-20261224-004 — Biên nhận phát hành DEV `031f514d3` & Production `rel-20261224-002` (`031f514d3715d8ab3d512c95268c0fd1e68c6f41`) cho `ATT-UI-CLEAN-001` (Gỡ dải trạng thái `<AttRealtimeBar>` khỏi các màn hình Chấm công: `tp_hr_attendance 20.0.6.0.9`) — DEPLOYED_AND_VERIFIED_LIVE.**
 
@@ -1356,7 +1367,7 @@ Xem [nghiệm thu](demo/ANN_ADMIN_003_ACCEPTANCE.md) và [runbook](../ops/runboo
 - **Kho Thiết bị, Yêu cầu Phê duyệt, Văn phòng Số, Công cụ Cá nhân & Bảo mật Admin (`A06` + `A07`: `tp_equipment 20.0.1.7.5`, `tp_request 20.0.2.0.3`, `tp_digital_office 20.0.1.0.3`, `tp_personal_tools 20.0.2.0.3`, `tp_admin_delegation 20.0.2.3.1`):** Đặt `mode="primary"` + `priority="5"` trên `equipment_form`/`category_form` và backfill UUID `tp_qr_token`; chặn xóa đính kèm chéo bản ghi trong `tp_request.delete_attachment`, đồng bộ tệp minh chứng hai chiều giữa Giải trình công ↔ Yêu cầu phê duyệt, hỗ trợ chọn người nhận `'users'`/`'department_members'` tại Quản trị Request và gỡ sạch 3 toast `danger`; bổ sung record rules đối tượng nhận `tp.announcement`, `savepoint()` idempotent khi xác nhận đọc, khóa sửa đầu việc biên bản họp đã ban hành và chuẩn múi giờ `ZoneInfo`; sửa lỗi bus/Store trên `tp_personal_tools` Discuss; mở rộng `DEC-062` (`guards.py`) chặn Admin ủy quyền sửa chéo tài khoản ngân hàng, hợp đồng, học vấn, kỹ năng của Admin khác (kể cả qua lệnh O2M/M2M), bảo vệ khóa bí mật ENTI trong `ProtectedConfig` và sửa dứt điểm `TestFullAdminEquipmentScope`.
 - **Kiểm chứng Toàn diện (`tp_tanphat_test` / 18079):** Kiểm tra tĩnh toàn bộ 20 addons đạt **`360` `.py`, `171` `.xml`, `143` `.js`, `54` `.scss`, `114` file `ruff` (`0` lỗi)**, `git diff --check` `rc=0`; nâng cấp `-u` 20 module trên `tp_tanphat_test` đạt **`rc=0, error_lines=0`**; chạy bộ test tự động Odoo đạt **497/497 PASS (`0 failed, 0 errors`)** trên 16 suite (`tp_hr_attendance` 157, `tp_contract` 81, `tp_admin_delegation` 68, `tp_branding` 34, `tp_web_home` 26, `tp_web_login` 22, `tp_request` 19, `tp_personal_tools` 15, `tp_equipment` 13, `tp_hr_bank` 12, `tp_hr_workspace` 12, `tp_enterprise_governance` 9, `tp_crm_project_bridge` 9, `tp_i18n_vi` 8, `tp_digital_office` 6, `tp_enterprise_ops` 6 — sửa xanh cả 3 test cũ từng đỏ trên `HEAD`); Playwright Live Chromium E2E trên 5 độ phân giải (`1440×900`, `1280×800`, `1024×768`, `390×844`, `360×800`) đạt **`25/25 PASS`, `pageErrorsCount: 0`** với 23 ảnh bằng chứng tại `.local/ui-system-audit/20261127T210000_ICT/evidence/after_test_18079/`. Next: commit/push đúng phạm vi lên `origin/main` và thực thi `.local/ui-system-audit/20261127T210000_ICT/deploy_to_server_pc.py` ngay khi kết nối mạng LAN/VPN tới `server-pc` (`192.168.1.73:22`) thông suốt, sau đó chạy hồi quy trình duyệt công khai trên `https://tpone.tadic.vn`.
 
-Last change: `CHG-20261224-005`
+Last change: `CHG-20261224-006`
 
 ## Lịch sử
 

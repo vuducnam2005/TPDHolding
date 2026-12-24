@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261224-006 — 2026-12-24 — Biên nhận phát hành `MOBILE-UI-002` (DEV `07be78e2`, Production `rel-20261224-003`)
+
+- 11 module đã nâng cấp trên DEV và Production; số liệu bảng chính trước và sau khớp hoàn toàn; 0 ERROR/CRITICAL trên Production. Chỉ thay đổi tài liệu.
+
 ## CHG-20261224-005 — 2026-12-24 — `MOBILE-UI-002`: Tối ưu toàn bộ giao diện điện thoại (11 module `tp_*`)
 
 - **Nền dùng chung (`tp_web_home 20.0.5.3.1`):** ô nhập 16px, vùng chạm 40–44px, nút `Bộ lọc` gập thanh lọc, hộp thoại dạng bottom sheet, bảng rộng thành thẻ có nhãn. Từ 768px trở lên các phần chỉ dành cho điện thoại tắt hẳn.
