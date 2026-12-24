@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-24T01:56:41.525394+00:00",
-  "last_change_id": "CHG-20261224-001",
+  "updated_at": "2026-12-24T02:13:25.745843+00:00",
+  "last_change_id": "CHG-20261224-002",
   "code_digest": "764c0b59ed5cfaa6379bb4a394a1b0b1f0fc0b77f6c680e1eafdb74193b854a6",
   "code_file_count": 1026,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "27b06a1e73e57160f0fa6ff0a25c3cd1b78b689dde6c5476cc784db80a56c1f4",
-    "docs/CHANGELOG.md": "88559bdf5e149cb102e74f536f2c662f054ee6d274aecd696d0829d2add842b5",
+    "docs/PROJECT_STATUS.md": "f35c79820a228d9e83823193807daaeb7cfb15f018f728d4b119785f62e2cfa6",
+    "docs/CHANGELOG.md": "ca8d9374cae277cf012e0155cbfaeaf3f3f99f6ca42e13957761c36b349e44bd",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile + XML + libsass (28034 B) + git diff --check PASS (ready for DEV Odoo tests & Playwright E2E)"
+    "Pure-docs release receipt for DEV 0a8d0353f & Production rel-20261224-001 (tp_hr_attendance 20.0.6.0.8): TestOverviewRollover 6/6 PASS, DEV Playwright scroll E2E PASS, Production live read-only (20 punches/19 people on 2026-12-24) & public bundles verified"
   ]
 }

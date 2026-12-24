@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261224-002 — 2026-12-24 — Biên nhận phát hành DEV `0a8d0353f` & Production `rel-20261224-001` (`0a8d0353f`) cho `ATT-RECENT-ALL-001` (Kéo xem toàn bộ lượt chấm công trong ngày trên “Chấm công gần nhất”)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).
+- **Biên nhận:** DEV (`127.0.0.1:8079`, `dev-0a8d0353`) `TestOverviewRollover` **`6/6 PASS`** (gồm `test_06` mới), Playwright E2E PASS Desktop `1440×900` & Mobile `390×844` (`30 lượt · 27 người` ngày `18/12/2026`, cuộn mượt xuống tận dòng cuối, tiêu đề bám dính, `0` lỗi console/page/HTTP, `0px` tràn ngang); Production (`https://tpdholding.vn`, `rel-20261224-001 / 0a8d0353f199e87c01ef67acd4c879e7ee2ec775`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261224T090611` (`10,611,007` B, SHA-256 `0C4620DE…FCB77459A`, `16,727` TOC, filestore SHA-256 `94AE1B78…9DFCABD1`), image `tanphat-one-prod:rel-20261224-001` (`ef99fc43e14e`), nâng cấp sạch `tp_hr_attendance 20.0.6.0.8`, `/web/health` `200`, `/dang-nhap` `200`, bundle công khai `e11111a` (`JS 200`, `people_count=True`) & `b000957` (`CSS 200`), `PROD4_ODOO_ERR_COUNT=0`, kiểm đọc `tp_overview` ngày `24/12/2026` trả đủ `20` lượt / `19` người (`TP055 08:48:47` → `TP004 07:14:09`), SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ (`tp-postgres`, `tp-dev-postgres`, `tp-device-gateway`, `tp-9router`, `vmms`, laptop `9router`) nguyên vẹn.
+
 ## CHG-20261224-001 — 2026-12-24 — Cho phép kéo xem toàn bộ lượt chấm công trong ngày trên bảng “Chấm công gần nhất” (`tp_hr_attendance 20.0.6.0.8`)
 
 - **Phạm vi:**
