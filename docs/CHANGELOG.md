@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261224-004 — 2026-12-24 — Biên nhận phát hành DEV `031f514d3` & Production `rel-20261224-002` (`031f514d3`) cho `ATT-UI-CLEAN-001` (Gỡ dải trạng thái `<AttRealtimeBar>`)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).
+- **Biên nhận:** DEV (`127.0.0.1:8079`, `dev-031f514d`) Playwright E2E PASS cả 3 màn hình (`Tổng quan chấm công`, `Bảng chấm công`, `Công của tôi`, `0` `.o_tp_att_rt_bar`, `0` lỗi console/page/HTTP, `0px` tràn ngang); Production (`https://tpdholding.vn`, `rel-20261224-002 / 031f514d3715d8ab3d512c95268c0fd1e68c6f41`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261224T092614` (`10,606,533` B, SHA-256 `8169561B…329E4D61`, `16,727` TOC, filestore SHA-256 `B81EE0D4…706E36D0F`), image `tanphat-one-prod:rel-20261224-002` (`4fc8ab653069`), nâng cấp sạch `tp_hr_attendance 20.0.6.0.9`, `/web/health` `200`, `/dang-nhap` `200`, bundle công khai `ec7b7ea` (`JS 200`, `has_AttRealtimeBar_tag=False`), `PROD5_ODOO_ERR_COUNT=0`, SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ (`tp-postgres`, `tp-dev-postgres`, `tp-device-gateway`, `tp-9router`, `vmms`, laptop `9router`) nguyên vẹn.
+
 ## CHG-20261224-003 — 2026-12-24 — Gỡ dải trạng thái `<AttRealtimeBar>` khỏi các màn hình Chấm công (`tp_hr_attendance 20.0.6.0.9`)
 
 - **Phạm vi:** Gỡ hiển thị `<AttRealtimeBar>` (“Đã nhận lượt chấm lúc … · Đã cập nhật / Có sự kiện chờ xử lý / Dữ liệu cũ …”) trên **Tổng quan chấm công** (`dashboard.{xml,js}`), **Bảng chấm công** (`board/board.{xml,js}`) và **Công của tôi** (`mine.{xml,js}`); giữ nguyên cập nhật realtime và tự chuyển ngày ở nền.
