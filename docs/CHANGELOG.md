@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-002 — 2026-12-25 — Tinh chỉnh Ant Design cho “Nhật ký hồ sơ” sau rà soát trực quan DEV (`tp_hr_workspace 20.0.1.36.0`, `tp_admin_delegation 20.0.3.3.1`)
+
+- Chuẩn hóa cột thời gian `DD/MM/YYYY HH:mm` theo `Asia/Ho_Chi_Minh` (`time_display`), bổ sung hiển thị tên tài khoản dự phòng (`person_display`) cho bản ghi không gắn hồ sơ nhân viên, chặn nhật ký ảo khởi tạo múi giờ tự động lần đăng nhập đầu, bỏ tiêu đề phụ lặp dưới thanh lọc và cố định bo góc `4px` chuẩn Ant Design `<Tag>`.
+
 ## CHG-20261225-001 — 2026-12-25 — `HR-AUDIT-UI-001`: Gộp chống lặp lịch sử hồ sơ và thiết kế lại “Nhật ký hồ sơ” theo phong cách Ant Design (`tp_hr_workspace 20.0.1.36.0`, `tp_admin_delegation 20.0.3.3.1`, `tp_branding 20.0.2.14.1`)
 
 - **Hợp nhất ghi nhật ký & dọn bản ghi trùng cũ:** gộp các lệnh `write()` dây chuyền qua `hr.employee` / `hr.version` / `resource.resource` / `res.users` / `res.partner` trong cùng một thao tác thành **1 bản ghi `account_profile_change` duy nhất** kèm kiểm tra SHA-256 ảnh đại diện thật và chặn dòng phụ khi chạy tác vụ chuyên biệt (`account_lock`/`unlock`, `login_change`, `role_change`, `department_transfer`, `identity`). Bổ sung migration idempotent `20.0.1.36.0` ẩn các bản ghi dây chuyền trùng lặp lịch sử (`active=False`, bảo toàn 100% dữ liệu gốc và tombstone xóa nhân viên) và tự động tổng hợp nội dung thay đổi từ các bản ghi anh em cùng giao dịch.

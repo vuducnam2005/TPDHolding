@@ -21,7 +21,7 @@
         <field name="model">tp.hr.employee.audit</field>
         <field name="arch" type="xml">
             <list string="Nhật ký hồ sơ" create="false" edit="false" delete="false" js_class="tp_hr_table">
-                <field name="create_date" string="Thời gian"/>
+                <field name="time_display" string="Thời gian"/>
                 <field name="action" string="Thao tác" widget="badge"
                        decoration-danger="action in ('delete', 'permanent_delete')"
                        decoration-warning="action in ('account_lock', 'login_change')"
@@ -29,13 +29,15 @@
                        decoration-primary="action in ('department_transfer', 'role_change')"
                        decoration-info="action in ('account_profile_change', 'identity', 'code_correction')"/>
                 <field name="employee_code" string="Mã NV"/>
-                <field name="employee_name" string="Nhân viên"/>
+                <field name="person_display" string="Nhân viên"/>
                 <field name="reason_display" string="Nội dung thay đổi"/>
                 <field name="actor_name" string="Người thực hiện"/>
                 <field name="account_login" string="Tên đăng nhập" optional="hide"/>
                 <field name="new_code" string="Mã sau khi sửa" optional="hide"/>
                 <field name="account_action" string="Tài khoản" optional="hide"/>
                 <field name="source_code" string="Mã nguồn" optional="hide"/>
+                <field name="create_date" string="Thời điểm gốc" optional="hide"/>
+                <field name="employee_name" string="Họ tên hồ sơ" optional="hide"/>
                 <field name="employee_ref" optional="hide"/>
                 <field name="request_id" optional="hide"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
@@ -51,7 +53,7 @@
                     <div class="o_tp_ant_audit_head">
                         <div class="o_tp_ant_audit_head_main">
                             <div class="o_tp_ant_audit_title_row">
-                                <h2 class="o_tp_ant_audit_name"><field name="employee_name" readonly="1" nolabel="1"/></h2>
+                                <h2 class="o_tp_ant_audit_name"><field name="person_display" readonly="1" nolabel="1"/></h2>
                                 <span class="o_tp_ant_code_tag" invisible="not employee_code"><field name="employee_code" readonly="1" nolabel="1"/></span>
                                 <field name="action" widget="badge" nolabel="1"
                                        decoration-danger="action in ('delete', 'permanent_delete')"
@@ -71,7 +73,7 @@
                         <div class="o_tp_ant_section_title">Thông tin chung</div>
                         <group class="o_tp_ant_desc_grid">
                             <group>
-                                <field name="create_date" string="Thời gian thực hiện"/>
+                                <field name="time_display" string="Thời gian thực hiện"/>
                                 <field name="actor_name" string="Người thực hiện"/>
                                 <field name="account_login" string="Tài khoản liên kết" invisible="not account_login"/>
                                 <field name="company_id" string="Công ty" groups="base.group_multi_company"/>

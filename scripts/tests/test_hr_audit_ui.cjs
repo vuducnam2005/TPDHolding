@@ -79,8 +79,12 @@ async function run() {
             await page.locator(".o_tp_hr_table.o_tp_hr_audit_list .o_list_table").waitFor({ timeout: 120000 });
         await page.locator(".o_tp_hr_audit_list tbody tr.o_data_row").first().waitFor({ timeout: 30000 });
 
-        const heading = (await page.locator(".o_tp_hr_audit_list .o_tp_hr_list_heading h1").innerText()).trim();
-        assert.equal(heading, "Nhật ký hồ sơ", `Unexpected heading: ${heading}`);
+        const cpText = await page.locator(".o_control_panel").innerText();
+        assert(cpText.includes("Nhật ký hồ sơ"), `Missing page title in control panel: ${cpText}`);
+        const firstTimeText = (
+            await page.locator(".o_tp_hr_audit_list tbody td[name='time_display']").first().innerText()
+        ).trim();
+        assert.match(firstTimeText, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/, `Expected DD/MM/YYYY HH:mm, got ${firstTimeText}`);
 
         const metrics = await page.evaluate(() => {
             const table = document.querySelector(".o_tp_hr_audit_list .o_list_table");
@@ -147,7 +151,7 @@ async function run() {
         const targetRow = f.editedEmployeeName
             ? page.locator(".o_tp_hr_audit_list tbody tr.o_data_row").filter({ hasText: f.editedEmployeeName }).first()
             : page.locator(".o_tp_hr_audit_list tbody tr.o_data_row").first();
-        await targetRow.locator("td[name='employee_name']").click();
+        await targetRow.locator("td[name='person_display'], td[name='employee_name']").first().click();
         await page.locator(".o_form_view.o_tp_hr_audit_form .o_tp_ant_audit_head").waitFor({ timeout: 30000 });
         await page
             .locator(".o_tp_hr_audit_form .o_tp_ant_diff_table, .o_tp_hr_audit_form .o_tp_ant_diff_empty")

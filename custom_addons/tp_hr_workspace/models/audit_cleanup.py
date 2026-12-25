@@ -1,6 +1,7 @@
 """Readable audit descriptions, cascade deduplication and password-confirmed removal from the working list."""
 from collections import defaultdict
 import re
+from zoneinfo import ZoneInfo
 
 from markupsafe import Markup, escape
 
@@ -11,6 +12,7 @@ from odoo.http import request
 from odoo.addons.tp_organization.models.employee_audit import TpHrEmployeeAudit
 
 _HIDE = object()
+_VN_TZ = ZoneInfo('Asia/Ho_Chi_Minh')
 _TECH_REASON = re.compile(r'^Cập nhật tài khoản/hồ sơ qua [a-z_.]+ #\d+$')
 _PUNCT_ONLY_REASON = re.compile(r'^[\s.,;:\-_]*$')
 _AUDIT_MODEL_PRIO = {
@@ -92,12 +94,42 @@ class AuditCleanup(models.Model):
     active = fields.Boolean(default=True, readonly=True)
     hidden_by_id = fields.Many2one('res.users', readonly=True, ondelete='set null')
     hidden_at = fields.Datetime(readonly=True)
+    time_display = fields.Char('Thời gian', compute='_compute_time_display')
+    person_display = fields.Char('Nhân viên', compute='_compute_person_display')
     reason_display = fields.Text('Nội dung thay đổi', compute='_compute_reason_display')
     change_details_html = fields.Html(
         'Chi tiết thay đổi',
         compute='_compute_change_details_html',
         sanitize=False,
     )
+
+    @api.depends('create_date')
+    def _compute_time_display(self):
+        for row in self:
+            if not row.create_date:
+                row.time_display = ''
+                continue
+            dt_utc = row.create_date.replace(tzinfo=ZoneInfo('UTC'))
+            row.time_display = dt_utc.astimezone(_VN_TZ).strftime('%d/%m/%Y %H:%M')
+
+    @api.depends('employee_name', 'account_ref', 'account_login')
+    def _compute_person_display(self):
+        missing_acc_ids = list({
+            int(r.account_ref)
+            for r in self
+            if not (r.employee_name or '').strip() and r.account_ref
+        })
+        user_names = {}
+        if missing_acc_ids:
+            users = self.env['res.users'].sudo().with_context(active_test=False).browse(missing_acc_ids).exists()
+            user_names = {u.id: (u.name or u.login or '') for u in users}
+        for row in self:
+            name = (row.employee_name or '').strip()
+            if not name and row.account_ref:
+                name = (user_names.get(int(row.account_ref)) or '').strip()
+            if not name and row.account_login:
+                name = row.account_login.strip()
+            row.person_display = name or '—'
 
     def _merged_profile_snapshots_by_id(self):
         """Return merged snapshot dicts across same-transaction cascade siblings (including hidden ones)."""

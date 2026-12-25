@@ -959,6 +959,16 @@ def _flush_profile_audit_batch(env, batch, dedicated):
             continue
         if 'login_change' in ded_actions:
             changes.pop('login', None)
+        # Browser first-login auto-initialises an empty user timezone; do not pollute HR audit history.
+        if (
+            set(changes) == {'tz'}
+            and not changes['tz'].get('before')
+            and not entry['image_changed']
+            and not entry['credential_changed']
+            and entry.get('actor_id')
+            and entry.get('actor_id') == entry.get('account_ref')
+        ):
+            continue
         if not changes and not entry['image_changed'] and not entry['credential_changed']:
             continue
         rows.append({
