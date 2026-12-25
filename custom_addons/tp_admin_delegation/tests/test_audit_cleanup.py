@@ -1,11 +1,21 @@
+import base64
+from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
+
+from PIL import Image
 
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
 from .test_delegation import DelegationCase
 from odoo.addons.tp_hr_workspace.models import audit_cleanup
+
+
+def _make_png_b64(color):
+    buf = BytesIO()
+    Image.new('RGB', (32, 32), color=color).save(buf, format='PNG')
+    return base64.b64encode(buf.getvalue()).decode('ascii')
 
 
 @tagged('post_install', '-at_install', 'tp_audit_cleanup')
@@ -30,8 +40,8 @@ class TestAuditCleanup(DelegationCase):
         with self.assertRaises(AccessError):
             row.with_user(self.users[2]).action_hide_from_list()
         for actor in (self.admin, self.users[2]):
-            for operation in (lambda: row.with_user(actor).write({'active': False}),
-                              lambda: row.with_user(actor).unlink()):
+            for operation in (lambda a=actor: row.with_user(a).write({'active': False}),
+                              lambda a=actor: row.with_user(a).unlink()):
                 with self.assertRaises(AccessError), self.env.cr.savepoint():
                     operation()
 
@@ -68,3 +78,139 @@ class TestAuditCleanup(DelegationCase):
             with self.assertRaises(AccessError):
                 wizard.with_context(password='synthetic').action_confirm()
         self.assertTrue(row.active)
+
+    def test_single_edit_cascading_models_creates_only_one_audit_row(self):
+        Audit = self.env['tp.hr.employee.audit']
+        emp = self.employees[0].with_user(self.admin)
+        before_ids = set(Audit.sudo().with_context(active_test=False).search([]).ids)
+
+        img1 = _make_png_b64((30, 120, 220))
+        emp.write({'image_1920': img1})
+        created_1 = Audit.search([('id', 'not in', list(before_ids)), ('employee_ref', '=', emp.id)])
+        self.assertEqual(len(created_1), 1, 'One avatar update across employee/user/partner must create 1 audit row')
+        self.assertEqual(created_1.action, 'account_profile_change')
+        self.assertEqual(created_1.reason_display, 'Cập nhật ảnh đại diện.')
+        self.assertIn('Đã cập nhật ảnh mới', str(created_1.change_details_html))
+
+        # Saving identical normalized image bytes must not create duplicate audit noise.
+        current_b64 = emp.sudo().with_context(bin_size=False).image_1920
+        if hasattr(current_b64, 'to_base64'):
+            current_b64 = current_b64.to_base64()
+        if isinstance(current_b64, bytes):
+            current_b64 = current_b64.decode('ascii')
+        after_first_ids = set(Audit.sudo().with_context(active_test=False).search([]).ids)
+        emp.write({'image_1920': current_b64})
+        noop_rows = Audit.search([('id', 'not in', list(after_first_ids)), ('employee_ref', '=', emp.id)])
+        self.assertFalse(noop_rows, 'No-op avatar write must not record a new audit row')
+
+        # Multi-field edit cascading hr.employee -> hr.version -> resource.resource -> res.users -> res.partner
+        after_noop_ids = set(Audit.sudo().with_context(active_test=False).search([]).ids)
+        emp.write({
+            'name': 'Synthetic Consolidated Employee',
+            'job_title': 'Kỹ sư trưởng',
+            'work_email': 'consolidated@example.invalid',
+            'work_phone': '02499998888',
+            'mobile_phone': '0911222333',
+        })
+        created_2 = Audit.search([('id', 'not in', list(after_noop_ids)), ('employee_ref', '=', emp.id)])
+        self.assertEqual(len(created_2), 1, 'Multi-model profile edit must consolidate into exactly 1 audit row')
+        self.assertIn('họ và tên', created_2.reason_display)
+        self.assertIn('chức danh', created_2.reason_display)
+        self.assertIn('email công việc', created_2.reason_display)
+        self.assertNotIn(', email,', created_2.reason_display)
+        self.assertIn('Synthetic Consolidated Employee', str(created_2.change_details_html))
+
+    def test_dedicated_lock_and_login_actions_do_not_leave_shadow_profile_rows(self):
+        Audit = self.env['tp.hr.employee.audit']
+        target_user = self.users[2]
+        target_emp = self.employees[2]
+        baseline_ids = set(Audit.sudo().with_context(active_test=False).search([]).ids)
+
+        target_user.with_user(self.admin)._tp_set_account_lock(True, 'Tạm khóa kiểm thử')
+        lock_rows = Audit.search([('id', 'not in', list(baseline_ids)), ('account_ref', '=', target_user.id)])
+        self.assertEqual(lock_rows.mapped('action'), ['account_lock'])
+
+        after_lock_ids = set(Audit.sudo().with_context(active_test=False).search([]).ids)
+        target_user.with_user(self.admin)._tp_set_account_lock(False, '.')
+        unlock_rows = Audit.search([('id', 'not in', list(after_lock_ids)), ('account_ref', '=', target_user.id)])
+        self.assertEqual(unlock_rows.mapped('action'), ['account_unlock'])
+        self.assertIn('Mở khóa tài khoản đăng nhập', unlock_rows.reason_display)
+
+        after_unlock_ids = set(Audit.sudo().with_context(active_test=False).search([]).ids)
+        target_emp.with_user(self.admin).action_change_user_login('synthetic.clean.renamed.login')
+        rename_rows = Audit.search([('id', 'not in', list(after_unlock_ids)), ('employee_ref', '=', target_emp.id)])
+        self.assertEqual(rename_rows.mapped('action'), ['login_change'])
+
+    def test_historical_cascade_deduplication_merges_display_and_preserves_tombstones(self):
+        Audit = self.env['tp.hr.employee.audit']
+        emp = self.employees[0]
+        user = self.users[0]
+        baseline_all = Audit.sudo().with_context(active_test=False).search_count([])
+
+        # Simulate 4 legacy cascade rows written at the exact same transaction timestamp
+        r_res, r_emp, r_ptr, r_usr = Audit._tp_record([
+            {
+                'action': 'account_profile_change',
+                'employee_ref': emp.id,
+                'employee_name': emp.name,
+                'employee_code': emp.tp_employee_code,
+                'company_id': self.company.id,
+                'account_ref': user.id,
+                'reason': f'Cập nhật tài khoản/hồ sơ qua resource.resource #{emp.resource_id.id}',
+                'snapshot': {'model': 'resource.resource', 'record_id': emp.resource_id.id,
+                             'changes': {'user_id': {'before': [], 'after': [user.id]}},
+                             'image_changed': False, 'credential_changed': False},
+            },
+            {
+                'action': 'account_profile_change',
+                'employee_ref': emp.id,
+                'employee_name': emp.name,
+                'employee_code': emp.tp_employee_code,
+                'company_id': self.company.id,
+                'account_ref': user.id,
+                'reason': f'Cập nhật tài khoản/hồ sơ qua hr.employee #{emp.id}',
+                'snapshot': {'model': 'hr.employee', 'record_id': emp.id,
+                             'changes': {'user_id': {'before': [], 'after': [user.id]}},
+                             'image_changed': False, 'credential_changed': False},
+            },
+            {
+                'action': 'account_profile_change',
+                'employee_ref': 0,
+                'employee_name': user.name,
+                'company_id': self.company.id,
+                'account_ref': user.id,
+                'reason': f'Cập nhật tài khoản/hồ sơ qua res.partner #{user.partner_id.id}',
+                'snapshot': {'model': 'res.partner', 'record_id': user.partner_id.id,
+                             'changes': {}, 'image_changed': True, 'credential_changed': False},
+            },
+            {
+                'action': 'account_profile_change',
+                'employee_ref': emp.id,
+                'employee_name': emp.name,
+                'employee_code': emp.tp_employee_code,
+                'company_id': self.company.id,
+                'account_ref': user.id,
+                'reason': f'Cập nhật tài khoản/hồ sơ qua res.users #{user.id}',
+                'snapshot': {'model': 'res.users', 'record_id': user.id,
+                             'changes': {}, 'image_changed': True, 'credential_changed': False},
+            },
+        ])
+        tombstone = self.row(employee_code='TP997', source_code='997')
+
+        hidden = Audit._tp_deduplicate_cascade_audit()
+        self.assertGreaterEqual(hidden, 3)
+        self.assertEqual(Audit._tp_deduplicate_cascade_audit(), 0, 'Deduplication must be idempotent')
+
+        # Zero physical deletion
+        self.assertEqual(Audit.sudo().with_context(active_test=False).search_count([]), baseline_all + 5)
+        self.assertTrue(r_emp.active)
+        self.assertFalse(r_res.active)
+        self.assertFalse(r_ptr.active)
+        self.assertFalse(r_usr.active)
+        self.assertTrue(tombstone.active)
+        self.assertIn(tombstone, Audit._tp_removed_identities(self.company.id, ['997']))
+
+        # Surviving hr.employee row must display merged changes from hidden res.users/res.partner siblings
+        r_emp.invalidate_recordset(['reason_display', 'change_details_html'])
+        self.assertIn('tài khoản của nhân viên', r_emp.reason_display)
+        self.assertIn('ảnh đại diện', r_emp.reason_display)

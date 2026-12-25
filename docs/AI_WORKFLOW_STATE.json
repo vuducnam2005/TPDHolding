@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-24T08:31:16.890741+00:00",
-  "last_change_id": "CHG-20261224-006",
-  "code_digest": "95f0e336308d23998bb0c0b4be5d51b94f0ffe37a90099ccf03a4c725adb512d",
-  "code_file_count": 1029,
+  "updated_at": "2026-12-25T03:51:48.659705+00:00",
+  "last_change_id": "CHG-20261225-001",
+  "code_digest": "cbc8fe870d2386b34b82452dd62341606d84dd49cdc9e9454ef3ae34277252bc",
+  "code_file_count": 1030,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "3ded1b383afe80d2dde714ed51d9c16164a25b44d8bf460657a597fff0c07b5a",
-    "docs/CHANGELOG.md": "df020247c5c478d214d9a42d28e0299df5316e38aa07052a37e8ef1c94886f88",
+    "docs/PROJECT_STATUS.md": "83ead0393e8b9873ed49197ed9f3c967697a3e078e5aa4f4fe6ecb88328b2b8a",
+    "docs/CHANGELOG.md": "4c3ae0bad97e571731108df617090826bf90ee8b66d476207ae844cec7489c30",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "DEV and Production health 200, login page 0 errors on 6 viewports, Production log 0 ERROR/CRITICAL, core counts PRE = POST, protected containers not restarted"
+    "py_compile+XML+Sass+JS+ruff: passed; TestAuditCleanup 7/7 + TestAdminAccountPolicy 7/7 + TestTableFilterHr.test_01 1/1: passed"
   ]
 }

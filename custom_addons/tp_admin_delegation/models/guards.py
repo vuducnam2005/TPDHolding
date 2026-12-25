@@ -7,6 +7,9 @@ and preservation of HR-DELEGATE-FIX-001 field-group privacy for non-HR users.
   code/ACL/module/XMLID vectors — even when entering through `.sudo()`, import, copy, or defaults.
 - System always preserves at least one active Original Administrator.
 """
+import base64
+import contextlib
+import hashlib
 from typing import Any
 
 from odoo import SUPERUSER_ID, api, fields, models
@@ -20,6 +23,7 @@ from .delegation import (
     LOCK_NAMESPACE,
     _system_protected_users,
 )
+from odoo.addons.tp_hr_workspace.models.audit_cleanup import _HIDE
 from odoo.addons.tp_hr_workspace.models.my_profile import (
     SELF_EDITABLE_MANY2ONE_FIELDS,
     SELF_EDITABLE_SCALAR_FIELDS,
@@ -375,44 +379,45 @@ class ProtectedUser(models.Model):
             _assert_profile_commands(self.env, vals)
         if not supreme_trusted and vals.get('partner_id'):
             self.env['res.partner'].browse(vals['partner_id'])._tp_check_partner_admin_boundary(vals=vals)
-        audit_before = _profile_audit_snapshot(self, vals)
-        before_states = {u.id: u._tp_admin_group_state(protected_groups) for u in targets}
-        before_ledger_states = {u.id: u._tp_admin_group_state(ledger_groups) for u in targets}
-        before_supreme = {
-            u.id: bool(supreme_group and supreme_group.sudo() in u.all_group_ids)
-            for u in targets
-        }
-        res = super().write(vals)
+        with _profile_audit_write_scope(self):
+            audit_before = _profile_audit_snapshot(self, vals)
+            before_states = {u.id: u._tp_admin_group_state(protected_groups) for u in targets}
+            before_ledger_states = {u.id: u._tp_admin_group_state(ledger_groups) for u in targets}
+            before_supreme = {
+                u.id: bool(supreme_group and supreme_group.sudo() in u.all_group_ids)
+                for u in targets
+            }
+            res = super().write(vals)
 
-        if not trusted:
-            protected_after = _protected_admin_groups(self.env)
-            for target in targets:
-                target.invalidate_recordset(['group_ids', 'all_group_ids', 'role'])
-                after_state = target._tp_admin_group_state(protected_after)
-                if after_state != before_states[target.id]:
-                    raise AccessError(self.env._(
-                        'Chỉ Admin hệ thống được cấp hoặc thu hồi quyền quản trị hệ thống.',
-                    ))
-        elif not is_cli and not is_migrate:
-            for target in targets:
-                target.invalidate_recordset(['group_ids', 'all_group_ids', 'role'])
-                after_supreme = bool(supreme_group and supreme_group.sudo() in target.all_group_ids)
-                if after_supreme != before_supreme[target.id]:
-                    raise AccessError(self.env._(
-                        'Nhóm Admin hệ thống tối cao không được cấp hoặc gỡ qua thao tác sửa tài khoản.',
-                    ))
-                if not supreme_trusted and not is_provision:
-                    if target._tp_admin_group_state(ledger_groups) != before_ledger_states[target.id]:
+            if not trusted:
+                protected_after = _protected_admin_groups(self.env)
+                for target in targets:
+                    target.invalidate_recordset(['group_ids', 'all_group_ids', 'role'])
+                    after_state = target._tp_admin_group_state(protected_after)
+                    if after_state != before_states[target.id]:
                         raise AccessError(self.env._(
-                            'Vui lòng dùng chức năng "Cấp / Thay đổi quyền quản trị" để thay đổi cấp Admin / Admin hệ thống.',
+                            'Chỉ Admin hệ thống được cấp hoặc thu hồi quyền quản trị hệ thống.',
                         ))
+            elif not is_cli and not is_migrate:
+                for target in targets:
+                    target.invalidate_recordset(['group_ids', 'all_group_ids', 'role'])
+                    after_supreme = bool(supreme_group and supreme_group.sudo() in target.all_group_ids)
+                    if after_supreme != before_supreme[target.id]:
+                        raise AccessError(self.env._(
+                            'Nhóm Admin hệ thống tối cao không được cấp hoặc gỡ qua thao tác sửa tài khoản.',
+                        ))
+                    if not supreme_trusted and not is_provision:
+                        if target._tp_admin_group_state(ledger_groups) != before_ledger_states[target.id]:
+                            raise AccessError(self.env._(
+                                'Vui lòng dùng chức năng "Cấp / Thay đổi quyền quản trị" để thay đổi cấp Admin / Admin hệ thống.',
+                            ))
 
-        if touches_orig or ('active' in vals or 'tp_hr_locked' in vals or 'group_ids' in vals or 'role' in vals
-                            or any(k.startswith(('in_group_', 'sel_groups_')) for k in vals)):
-            _assert_at_least_one_original_admin(self.env)
+            if touches_orig or ('active' in vals or 'tp_hr_locked' in vals or 'group_ids' in vals or 'role' in vals
+                                or any(k.startswith(('in_group_', 'sel_groups_')) for k in vals)):
+                _assert_at_least_one_original_admin(self.env)
 
-        _record_profile_audit(self, vals, audit_before)
-        return res
+            _record_profile_audit(self, vals, audit_before)
+            return res
 
     def unlink(self):
         targets = self.sudo().with_context(active_test=False)
@@ -714,10 +719,11 @@ class ProtectedEmployee(models.Model):
                     field = caller._fields.get(key)
                     if field and not caller._has_field_access(field, 'write'):
                         raise AccessError(self.env._('Không có quyền ghi trường nhân sự bị giới hạn.'))
-        audit_before = _profile_audit_snapshot(self, vals)
-        result = super().write(vals)
-        _record_profile_audit(self, vals, audit_before)
-        return result
+        with _profile_audit_write_scope(self):
+            audit_before = _profile_audit_snapshot(self, vals)
+            result = super().write(vals)
+            _record_profile_audit(self, vals, audit_before)
+            return result
 
     def unlink(self):
         assert_can_manage_account_targets(self.env, self.sudo().mapped('user_id'), allow_self=False)
@@ -843,10 +849,11 @@ class ProtectedPartner(models.Model):
 
     def write(self, vals):
         self._tp_check_partner_admin_boundary(vals=vals, unlink=False)
-        audit_before = _profile_audit_snapshot(self, vals)
-        result = super().write(vals)
-        _record_profile_audit(self, vals, audit_before)
-        return result
+        with _profile_audit_write_scope(self):
+            audit_before = _profile_audit_snapshot(self, vals)
+            result = super().write(vals)
+            _record_profile_audit(self, vals, audit_before)
+            return result
 
     def unlink(self):
         self._tp_check_partner_admin_boundary(unlink=True)
@@ -859,70 +866,301 @@ _AUDIT_PROFILE_FIELDS = frozenset({
     'work_contact_id', 'department_id', 'job_id', 'job_title', 'company_id', 'company_ids',
     'lang', 'tz', 'image_1920', 'image_1024', 'image_512', 'image_256', 'image_128',
 })
+_AUDIT_MODEL_PRIORITY = {
+    'hr.employee': 5,
+    'res.users': 4,
+    'hr.version': 3,
+    'resource.resource': 2,
+    'res.partner': 1,
+}
+_BINARY_IMAGE_MAGIC = (b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n', b'GIF8', b'RIFF', b'<svg', b'<?xml')
+
+
+def _image_audit_digest(val):
+    if not val:
+        return ''
+    if hasattr(val, 'content'):
+        raw = bytes(val.content or b'')
+    elif hasattr(val, 'to_base64'):
+        raw = val.to_base64()
+        if isinstance(raw, str):
+            raw = raw.encode('ascii', errors='ignore')
+    elif isinstance(val, str):
+        raw = val.encode('ascii', errors='ignore')
+    else:
+        raw = bytes(val)
+    if not raw:
+        return ''
+    stripped = raw.lstrip()
+    if not stripped.startswith(_BINARY_IMAGE_MAGIC):
+        try:
+            decoded = base64.b64decode(stripped, validate=True)
+            if decoded:
+                raw = decoded
+        except Exception:
+            pass
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _audit_target_key(company_id, employee_ref, account_ref, fallback_key=''):
+    if employee_ref:
+        return (company_id, f'emp:{employee_ref}')
+    if account_ref:
+        return (company_id, f'usr:{account_ref}')
+    return (company_id, fallback_key or 'other:0')
+
+
+@contextlib.contextmanager
+def _profile_audit_write_scope(records):
+    cr = records.env.cr
+    state = getattr(cr, '_tp_profile_audit_scope', None)
+    if state is None:
+        state = {'depth': 0, 'batch': None, 'dedicated': {}}
+        cr._tp_profile_audit_scope = state
+    is_outer = state['depth'] == 0
+    if is_outer:
+        state['batch'] = {}
+        state['dedicated'] = {}
+    state['depth'] += 1
+    ok = False
+    try:
+        yield state
+        ok = True
+    finally:
+        state['depth'] -= 1
+        if is_outer:
+            batch = state['batch']
+            dedicated = state['dedicated']
+            state['batch'] = None
+            state['dedicated'] = {}
+            if ok and batch:
+                _flush_profile_audit_batch(records.env, batch, dedicated)
+
+
+def _flush_profile_audit_batch(env, batch, dedicated):
+    rows = []
+    for target_key, entry in batch.items():
+        changes = dict(entry['changes'])
+        for primary_field, synced_field in (
+            ('work_email', 'email'),
+            ('work_phone', 'phone'),
+            ('mobile_phone', 'mobile'),
+        ):
+            if (
+                primary_field in changes
+                and synced_field in changes
+                and changes[synced_field].get('after') == changes[primary_field].get('after')
+            ):
+                changes.pop(synced_field, None)
+        ded_actions = set(dedicated.get(target_key) or ())
+        if not ded_actions and entry.get('account_ref'):
+            ded_actions |= set(dedicated.get((entry['company_id'], f"usr:{entry['account_ref']}")) or ())
+        if ded_actions - {'login_change'}:
+            continue
+        if 'login_change' in ded_actions:
+            changes.pop('login', None)
+        if not changes and not entry['image_changed'] and not entry['credential_changed']:
+            continue
+        rows.append({
+            'action': 'account_profile_change',
+            'employee_ref': entry['employee_ref'],
+            'employee_name': entry['employee_name'],
+            'employee_code': entry['employee_code'],
+            'source_code': entry['source_code'],
+            'company_id': entry['company_id'],
+            'actor_id': entry['actor_id'],
+            'actor_name': entry['actor_name'],
+            'account_ref': entry['account_ref'],
+            'account_login': entry['account_login'],
+            'reason': env._(
+                'Cập nhật tài khoản/hồ sơ qua %(model)s #%(id)s',
+                model=entry['model'],
+                id=entry['record_id'],
+            ),
+            'snapshot': {
+                'model': entry['model'],
+                'record_id': entry['record_id'],
+                'models': entry['models'],
+                'changes': changes,
+                'image_changed': entry['image_changed'],
+                'credential_changed': entry['credential_changed'],
+            },
+        })
+    if rows:
+        env['tp.hr.employee.audit']._tp_record(rows)
 
 
 def _profile_audit_snapshot(records, vals):
     keys = set(vals) & (_AUDIT_PROFILE_FIELDS | _SELF_FIELDS) & set(records._fields)
+    if 'image_1920' in keys:
+        keys -= {'image_1024', 'image_512', 'image_256', 'image_128'}
+    has_image = any(k.startswith('image_') for k in keys)
+    recs = records.sudo().with_context(bin_size=False) if has_image else records.sudo()
 
     def value(record, key):
         if key.startswith('image_'):
-            return bool(record[key])
+            return _image_audit_digest(record[key])
         field = record._fields[key]
         if field.relational:
             return record[key].ids
-        value = record[key]
-        return value.isoformat() if hasattr(value, 'isoformat') else value
-    return {record.id: {key: value(record, key) for key in keys} for record in records.sudo()}
+        val = record[key]
+        return val.isoformat() if hasattr(val, 'isoformat') else val
+    return {record.id: {key: value(record, key) for key in keys} for record in recs}
 
 
 def _record_profile_audit(records, vals, before):
+    if (
+        records.env.context.get('_tp_skip_profile_audit')
+        or records.env.context.get('_tp_enti_image_sync')
+    ):
+        return
     after = _profile_audit_snapshot(records, vals)
     actor = records.env['res.users'].sudo().browse(account_actor_uid(records.env))
-    rows = []
+    state = getattr(records.env.cr, '_tp_profile_audit_scope', None)
+    batch = state['batch'] if (state and state['batch'] is not None) else {}
+    flush_immediately = not (state and state['batch'] is not None)
+    prio = _AUDIT_MODEL_PRIORITY.get(records._name, 0)
+    Emp = records.env['hr.employee'].sudo().with_context(active_test=False)
+
     for record in records.sudo():
         old, new = before.get(record.id, {}), after.get(record.id, {})
-        changed = {key: {'before': old[key], 'after': new[key]} for key in old if old[key] != new[key]}
+        raw_changed = {key: {'before': old[key], 'after': new[key]} for key in old if old[key] != new[key]}
+        image_changed = any(key.startswith('image_') for key in raw_changed)
+        changed = {key: diff for key, diff in raw_changed.items() if not key.startswith('image_')}
         # Binary contents and credentials never enter the audit payload.
         credential_changed = bool(set(vals) & {'password', 'new_password', 'totp_secret'})
-        if not changed and not credential_changed and not any(key.startswith('image_') for key in vals):
+        if not changed and not credential_changed and not image_changed:
             continue
         if record._name == 'hr.employee':
             employees = record
         elif record._name == 'hr.version':
             employees = record.employee_id
+        elif record._name == 'res.partner':
+            employees = Emp.search([
+                '|',
+                ('work_contact_id', '=', record.id),
+                ('user_id.partner_id', '=', record.id),
+            ])
         else:
-            field = {'res.users': 'user_id', 'res.partner': 'work_contact_id',
-                     'resource.resource': 'resource_id'}[record._name]
-            employees = records.env['hr.employee'].sudo().with_context(active_test=False).search([(field, '=', record.id)])
+            field = {'res.users': 'user_id', 'resource.resource': 'resource_id'}[record._name]
+            employees = Emp.search([(field, '=', record.id)])
         if record._name == 'res.partner' and not employees and not record.with_context(active_test=False).user_ids:
             continue
-        user = record if record._name == 'res.users' else (employees[:1].user_id if employees else records.env['res.users'])
+        emp = employees[:1]
+        user = record if record._name == 'res.users' else (emp.user_id if emp else records.env['res.users'])
         if not user and record._name == 'res.partner':
             user = record.with_context(active_test=False).user_ids[:1]
         if not user and record._name == 'resource.resource':
             user = record.user_id
-        company = employees[:1].company_id if employees else records.env.company
-        rows.append({
-            'action': 'account_profile_change', 'employee_ref': employees[:1].id or 0,
-            'employee_name': employees[:1].name if employees else '',
-            'employee_code': employees[:1].tp_employee_code if employees else False,
-            'source_code': employees[:1].tp_source_code if employees else False,
-            'company_id': company.id, 'actor_id': actor.id, 'actor_name': actor.name,
-            'account_ref': user.id or 0, 'account_login': user.login if user else '',
-            'reason': records.env._('Cập nhật tài khoản/hồ sơ qua %(model)s #%(id)s', model=record._name, id=record.id),
-            'snapshot': {'model': record._name, 'record_id': record.id, 'changes': changed,
-                         'image_changed': any(key.startswith('image_') for key in vals),
-                         'credential_changed': credential_changed},
-        })
-    if rows:
-        records.env['tp.hr.employee.audit']._tp_record(rows)
+        company = emp.company_id if emp else (user.company_id if user else records.env.company)
+        emp_ref = emp.id or 0
+        acc_ref = user.id or 0
+        target_key = _audit_target_key(company.id, emp_ref, acc_ref, f'{record._name}:{record.id}')
+
+        entry = batch.get(target_key)
+        if entry is None:
+            entry = {
+                'prio': prio,
+                'model': record._name,
+                'record_id': record.id,
+                'models': [record._name],
+                'employee_ref': emp_ref,
+                'employee_name': emp.name if emp else (user.name if user else ''),
+                'employee_code': emp.tp_employee_code if emp else False,
+                'source_code': emp.tp_source_code if emp else False,
+                'company_id': company.id,
+                'actor_id': actor.id,
+                'actor_name': actor.name,
+                'account_ref': acc_ref,
+                'account_login': user.login if user else '',
+                'changes': {},
+                'field_prios': {},
+                'image_changed': False,
+                'credential_changed': False,
+            }
+            batch[target_key] = entry
+        else:
+            if record._name not in entry['models']:
+                entry['models'].append(record._name)
+            if prio > entry['prio']:
+                entry['prio'] = prio
+                entry['model'] = record._name
+                entry['record_id'] = record.id
+            if emp_ref and not entry['employee_ref']:
+                entry['employee_ref'] = emp_ref
+            if emp:
+                entry['employee_name'] = emp.name or entry['employee_name']
+                entry['employee_code'] = emp.tp_employee_code or entry['employee_code']
+                entry['source_code'] = emp.tp_source_code or entry['source_code']
+            if acc_ref and not entry['account_ref']:
+                entry['account_ref'] = acc_ref
+            if user and user.login:
+                entry['account_login'] = user.login
+
+        for key, diff in changed.items():
+            prev_prio = entry['field_prios'].get(key, -1)
+            if key not in entry['changes']:
+                entry['changes'][key] = dict(diff)
+                entry['field_prios'][key] = prio
+            else:
+                if prio > prev_prio:
+                    entry['changes'][key]['before'] = diff['before']
+                    entry['field_prios'][key] = prio
+                entry['changes'][key]['after'] = diff['after']
+                if entry['changes'][key]['before'] == entry['changes'][key]['after']:
+                    entry['changes'].pop(key, None)
+                    entry['field_prios'].pop(key, None)
+
+        entry['image_changed'] = entry['image_changed'] or image_changed
+        entry['credential_changed'] = entry['credential_changed'] or credential_changed
+
+    if flush_immediately and batch:
+        _flush_profile_audit_batch(records.env, batch, {})
 
 
 class AccountProfileAudit(models.Model):
     _inherit = 'tp.hr.employee.audit'
 
-    action = fields.Selection(selection_add=[('account_profile_change', 'Thay đổi tài khoản/hồ sơ')],
+    action = fields.Selection(selection_add=[('account_profile_change', 'Cập nhật hồ sơ')],
                               ondelete={'account_profile_change': 'cascade'})
+
+    @api.model
+    def _tp_record(self, vals_list):
+        state = getattr(self.env.cr, '_tp_profile_audit_scope', None)
+        now = fields.Datetime.now()
+        for vals in vals_list:
+            act = vals.get('action')
+            if not act or act == 'account_profile_change':
+                continue
+            comp_id = vals.get('company_id') or self.env.company.id
+            emp_ref = int(vals.get('employee_ref') or 0)
+            acc_ref = int(vals.get('account_ref') or 0)
+            if state is not None and state.get('batch') is not None:
+                tkey = _audit_target_key(comp_id, emp_ref, acc_ref)
+                state['dedicated'].setdefault(tkey, set()).add(act)
+                if acc_ref:
+                    state['dedicated'].setdefault((comp_id, f'usr:{acc_ref}'), set()).add(act)
+            # Hide any shadow account_profile_change row already flushed in the same DB transaction timestamp.
+            if emp_ref or acc_ref:
+                domain = [
+                    ('action', '=', 'account_profile_change'),
+                    ('active', '=', True),
+                    ('company_id', '=', comp_id),
+                    ('create_date', '=', now),
+                ]
+                if emp_ref and acc_ref:
+                    domain += ['|', ('employee_ref', '=', emp_ref), ('account_ref', '=', acc_ref)]
+                elif emp_ref:
+                    domain.append(('employee_ref', '=', emp_ref))
+                else:
+                    domain.append(('account_ref', '=', acc_ref))
+                shadows = self.sudo().search(domain)
+                if shadows:
+                    shadows.with_context(_tp_hide_audit=_HIDE).write({
+                        'active': False,
+                        'hidden_at': now,
+                    })
+        return super()._tp_record(vals_list)
 
 
 def _users_for_employees(env, employees):
@@ -1031,10 +1269,11 @@ class ProtectedResource(models.Model):
             own = self.sudo().filtered(lambda r: r.user_id.id == account_actor_uid(self.env) and account_target_kind(r.user_id) == 'granted_admin')
             if own and set(vals) - {'tz'}:
                 raise AccessError(self.env._('Không được tự sửa tài nguyên định danh ngoài chức năng cá nhân.'))
-        audit_before = _profile_audit_snapshot(self, vals)
-        result = super().write(vals)
-        _record_profile_audit(self, vals, audit_before)
-        return result
+        with _profile_audit_write_scope(self):
+            audit_before = _profile_audit_snapshot(self, vals)
+            result = super().write(vals)
+            _record_profile_audit(self, vals, audit_before)
+            return result
 
     def unlink(self):
         if not _is_trusted_supreme_or_cli(self.env):
@@ -1066,10 +1305,11 @@ class ProtectedHrVersion(models.Model):
                 stamps = _VERSION_EDIT_STAMPS
             if own and set(vals) - _SELF_FIELDS - {'tz'} - stamps:
                 raise AccessError(self.env._('Hồ sơ của mình chỉ được sửa thông tin cá nhân trong danh sách cho phép.'))
-        audit_before = _profile_audit_snapshot(self, vals)
-        result = super().write(vals)
-        _record_profile_audit(self, vals, audit_before)
-        return result
+        with _profile_audit_write_scope(self):
+            audit_before = _profile_audit_snapshot(self, vals)
+            result = super().write(vals)
+            _record_profile_audit(self, vals, audit_before)
+            return result
 
     def unlink(self):
         if not _is_trusted_supreme_or_cli(self.env):

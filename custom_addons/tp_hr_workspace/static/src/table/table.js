@@ -1282,10 +1282,10 @@ export class HrListRenderer extends ListRenderer {
 
 const TABLE_CONTENT = {
     "tp.hr.employee.audit": [
-        "Nhật ký hồ sơ và tài khoản",
-        "Theo dõi thay đổi nhân viên và tài khoản. Chọn các dòng cần dọn, mở Tác vụ → Xóa nhật ký khỏi danh sách.",
+        "Nhật ký hồ sơ",
+        "Lịch sử cập nhật hồ sơ, tài khoản, phân quyền và xóa nhân sự.",
         "",
-        "Chưa có nhật ký",
+        "Chưa có nhật ký hồ sơ",
     ],
     "hr.employee": [
         "Danh sách nhân viên",
@@ -1461,7 +1461,12 @@ export class HrListController extends ListController {
     }
 
     get className() {
-        return `${super.className || ""} o_tp_hr_table${this.isEmployeeList ? " o_tp_hr_employee_list" : ""}`;
+        const extra = this.isEmployeeList
+            ? " o_tp_hr_employee_list"
+            : this.props.resModel === "tp.hr.employee.audit"
+            ? " o_tp_hr_audit_list"
+            : "";
+        return `${super.className || ""} o_tp_hr_table${extra}`;
     }
 
     get hrContent() {

@@ -47,7 +47,7 @@ Hệ thống TANPHAT ONE bao gồm 6 nhóm phân hệ nghiệp vụ chính và p
 | 8 | **Lưu trữ nhân viên** | Nhân sự | `tp_hr_workspace.menu_archived` | `tp_hr_workspace.action_archived`<br>*(model: `hr.employee`)* | `/app/action-xxx` | `/app/nhan-su/luu-tru` | `hr.group_hr_user`, `group_full_admin` | - Danh sách: `/app/nhan-su/luu-tru`<br>- Chi tiết: `/app/nhan-su/luu-tru/<id>` |
 | 9 | **Hồ sơ của tôi** | Nhân sự | `tp_hr_workspace.menu_my_profile` | `tp_hr_workspace.action_my_profile`<br>*(tag: `tp_hr_workspace.my_profile`)* | `/app/my-profile` | `/app/nhan-su/ho-so-cua-toi` | `base.group_user` (Cá nhân tự phục vụ) | Thông tin cá nhân, bằng cấp, kỹ năng, tài khoản |
 | 10 | **Phòng ban của tôi** | Nhân sự | `tp_hr_workspace.menu_department_workspace` | `tp_hr_workspace.action_department_workspace`<br>*(tag: `tp_department_workspace`)* | `/app/action-540` | `/app/nhan-su/phong-ban-cua-toi` | `base.group_user` (Theo phòng ban của user) | Workspace trao đổi & công việc phòng ban |
-| 11 | **Nhật ký xóa hồ sơ và sửa mã** | Nhân sự | `tp_hr_workspace.menu_audit` | `tp_hr_workspace.action_employee_audit`<br>*(model: `tp.hr.employee.audit`)* | `/app/action-542` | `/app/nhan-su/nhat-ky-ho-so` | `base.group_system`, `group_full_admin` | - Danh sách: `/app/nhan-su/nhat-ky-ho-so`<br>- Chi tiết: `/app/nhan-su/nhat-ky-ho-so/<id>` |
+| 11 | **Nhật ký hồ sơ** | Nhân sự | `tp_hr_workspace.menu_employee_audit` | `tp_hr_workspace.action_employee_audit`<br>*(model: `tp.hr.employee.audit`)* | `/app/action-542` | `/app/nhan-su/nhat-ky-ho-so` | `base.group_system`, `group_full_admin` | - Danh sách: `/app/nhan-su/nhat-ky-ho-so`<br>- Chi tiết: `/app/nhan-su/nhat-ky-ho-so/<id>` |
 
 ---
 

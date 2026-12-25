@@ -126,7 +126,7 @@ export const ROUTE_DEFINITIONS = [
         url: "/app/nhan-su/nhat-ky-ho-so",
         action_xml_id: "tp_hr_workspace.action_employee_audit",
         model: "tp.hr.employee.audit",
-        name: "Nhật ký xóa hồ sơ và sửa mã",
+        name: "Nhật ký hồ sơ",
         module: "tp_hr_workspace",
         has_detail: true,
         aliases: [],

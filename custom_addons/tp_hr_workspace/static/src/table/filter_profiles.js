@@ -139,11 +139,11 @@ registerTableFilterProfile("tp.hr.import.line", {
 
 registerTableFilterProfile("tp.hr.employee.audit", {
     criteria: [
-        { key: "employee_code", field: "employee_code", label: "Mã NV", type: "char", placeholder: "Mã nhân viên…" },
-        { key: "action", field: "action", label: "Hành động", type: "selection", multi: true },
-        { key: "account_action", field: "account_action", label: "Tài khoản", type: "selection", multi: true },
+        { key: "employee_name", field: "employee_name", label: "Nhân viên", type: "char", placeholder: "Họ và tên…" },
+        { key: "employee_code", field: "employee_code", label: "Mã NV", type: "char", placeholder: "VD: TP013…" },
+        { key: "action", field: "action", label: "Thao tác", type: "selection", multi: true },
         { key: "actor_id", field: "actor_id", label: "Người thực hiện", type: "many2one" },
-        { key: "create_date", field: "create_date", label: "Thời điểm", type: "datetime" },
+        { key: "create_date", field: "create_date", label: "Thời gian", type: "datetime" },
     ],
 });
 

@@ -1,5 +1,11 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-001 — 2026-12-25 — `HR-AUDIT-UI-001`: Gộp chống lặp lịch sử hồ sơ và thiết kế lại “Nhật ký hồ sơ” theo phong cách Ant Design (`tp_hr_workspace 20.0.1.36.0`, `tp_admin_delegation 20.0.3.3.1`, `tp_branding 20.0.2.14.1`)
+
+- **Hợp nhất ghi nhật ký & dọn bản ghi trùng cũ:** gộp các lệnh `write()` dây chuyền qua `hr.employee` / `hr.version` / `resource.resource` / `res.users` / `res.partner` trong cùng một thao tác thành **1 bản ghi `account_profile_change` duy nhất** kèm kiểm tra SHA-256 ảnh đại diện thật và chặn dòng phụ khi chạy tác vụ chuyên biệt (`account_lock`/`unlock`, `login_change`, `role_change`, `department_transfer`, `identity`). Bổ sung migration idempotent `20.0.1.36.0` ẩn các bản ghi dây chuyền trùng lặp lịch sử (`active=False`, bảo toàn 100% dữ liệu gốc và tombstone xóa nhân viên) và tự động tổng hợp nội dung thay đổi từ các bản ghi anh em cùng giao dịch.
+- **Giao diện Ant Design v5 (`/app/nhan-su/nhat-ky-ho-so`):** đổi tên thống nhất thành **Nhật ký hồ sơ**, rút gọn bảng mặc định còn 6 cột thoáng rõ (`Thời gian`, `Thao tác`, `Mã NV`, `Nhân viên`, `Nội dung thay đổi`, `Người thực hiện`), tag phân loại màu ngữ nghĩa Ant Design không cắt chữ, sửa triệt để lỗi gãy tiêu đề cột và che dòng đầu dưới `thead`, bổ sung bảng đối chiếu *Trước khi sửa / Sau khi sửa* trên trang chi tiết.
+- **Kiểm tra:** `py_compile`, XML, Sass, `node --check`, `ruff` (`0` lỗi), `git diff --check`, Odoo `TestAuditCleanup` (`7/7 PASS`), `TestAdminAccountPolicy` (`7/7 PASS`), `TestTableFilterHr.test_01` (`1/1 PASS`).
+
 ## CHG-20261224-006 — 2026-12-24 — Biên nhận phát hành `MOBILE-UI-002` (DEV `07be78e2`, Production `rel-20261224-003`)
 
 - 11 module đã nâng cấp trên DEV và Production; số liệu bảng chính trước và sau khớp hoàn toàn; 0 ERROR/CRITICAL trên Production. Chỉ thay đổi tài liệu.

@@ -133,7 +133,10 @@ class DelegatedAccountUser(models.Model):
             self.env.cr.execute('SELECT id FROM res_users WHERE id=%s FOR UPDATE', [self.id])
             self.invalidate_recordset(['active', 'tp_hr_locked', 'tp_lock_revision'])
             before = {key: self[key] for key in ('active', 'tp_hr_locked', 'tp_lock_revision')}
-            result = super()._tp_set_account_lock(locked, reason)
+            result = super(
+                DelegatedAccountUser,
+                self.with_context(_tp_skip_profile_audit=True),
+            )._tp_set_account_lock(locked, reason)
             actor = self.env['res.users'].sudo().browse(account_actor_uid(self.env))
             employees = self.env['hr.employee'].sudo().with_context(active_test=False).search([
                 ('user_id', '=', self.id),

@@ -142,29 +142,32 @@
         <field name="name">tp.hr.employee.audit.search</field>
         <field name="model">tp.hr.employee.audit</field>
         <field name="arch" type="xml">
-            <search string="Nhật ký hồ sơ nhân sự">
+            <search string="Nhật ký hồ sơ">
+                <field name="employee_name" string="Nhân viên / Mã NV"
+                       filter_domain="['|', '|', '|', ('employee_name', 'ilike', self), ('employee_code', 'ilike', self), ('actor_name', 'ilike', self), ('reason', 'ilike', self)]"/>
                 <field name="employee_code" string="Mã nhân viên"/>
-                <field name="employee_name" string="Nhân viên"/>
                 <field name="new_code" string="Mã mới"/>
                 <field name="source_code" string="Mã nguồn"/>
-                <field name="action" string="Hành động"/>
+                <field name="action" string="Thao tác"/>
                 <field name="account_action" string="Tài khoản"/>
                 <field name="actor_id" string="Người thực hiện"/>
                 <field name="actor_name" string="Tên người thực hiện"/>
-                <field name="reason" string="Lý do"/>
+                <field name="reason" string="Nội dung"/>
                 <field name="request_id" string="Mã yêu cầu"/>
-                <field name="create_date" string="Thời điểm"/>
+                <field name="create_date" string="Thời gian"/>
                 <field name="company_id" string="Công ty" groups="base.group_multi_company"/>
-                <filter name="act_delete" string="Xóa nhập nhầm" domain="[('action', '=', 'delete')]"/>
-                <filter name="act_perm_delete" string="Xóa vĩnh viễn" domain="[('action', '=', 'permanent_delete')]"/>
-                <filter name="act_code_correction" string="Sửa mã NV" domain="[('action', '=', 'code_correction')]"/>
-                <filter name="act_identity" string="Đồng bộ danh tính" domain="[('action', '=', 'identity')]"/>
-                <filter name="act_role" string="Đổi vai trò" domain="[('action', '=', 'role_change')]"/>
+                <filter name="act_profile" string="Cập nhật hồ sơ" domain="[('action', '=', 'account_profile_change')]"/>
                 <filter name="act_dept" string="Chuyển phòng ban" domain="[('action', '=', 'department_transfer')]"/>
-                <filter name="acc_locked" string="Đã khóa tài khoản" domain="[('account_action', '=', 'locked')]"/>
+                <filter name="act_role" string="Đổi vai trò" domain="[('action', '=', 'role_change')]"/>
+                <filter name="act_login" string="Đổi tên đăng nhập" domain="[('action', '=', 'login_change')]"/>
+                <filter name="act_lock" string="Khóa / Mở tài khoản" domain="[('action', 'in', ('account_lock', 'account_unlock'))]"/>
+                <filter name="act_identity" string="Đồng bộ danh tính" domain="[('action', '=', 'identity')]"/>
+                <filter name="act_code_correction" string="Sửa mã NV" domain="[('action', '=', 'code_correction')]"/>
+                <filter name="act_perm_delete" string="Xóa vĩnh viễn" domain="[('action', '=', 'permanent_delete')]"/>
+                <filter name="act_delete" string="Xóa nhập nhầm" domain="[('action', '=', 'delete')]"/>
                 <group>
-                    <filter name="group_action" string="Hành động" context="{'group_by': 'action'}"/>
-                    <filter name="group_account_action" string="Tác động tài khoản" context="{'group_by': 'account_action'}"/>
+                    <filter name="group_action" string="Thao tác" context="{'group_by': 'action'}"/>
+                    <filter name="group_actor" string="Người thực hiện" context="{'group_by': 'actor_id'}"/>
                     <filter name="group_month" string="Tháng thực hiện" context="{'group_by': 'create_date:month'}"/>
                 </group>
             </search>

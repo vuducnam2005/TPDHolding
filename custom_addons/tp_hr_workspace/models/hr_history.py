@@ -429,8 +429,8 @@ class HrIdentityAudit(models.Model):
 
     action = fields.Selection(
         selection_add=[
-            ('identity', 'Đồng bộ danh tính hồ sơ và tài khoản'),
-            ('role_change', 'Thay đổi vai trò nghiệp vụ'),
+            ('identity', 'Đồng bộ danh tính'),
+            ('role_change', 'Đổi vai trò'),
             ('department_transfer', 'Chuyển phòng ban'),
             ('login_change', 'Đổi tên đăng nhập'),
         ],

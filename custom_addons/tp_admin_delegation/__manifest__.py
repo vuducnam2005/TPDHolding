@@ -1,6 +1,6 @@
 {
     'name': 'TPD Holding — Quản trị viên toàn hệ thống',
-    'version': '20.0.3.3.0',
+    'version': '20.0.3.3.1',
     'license': 'LGPL-3',
     'author': 'Tan Phat JSC',
     'depends': ['tp_hr_workspace', 'tp_equipment', 'tp_reporting', 'auth_passkey', 'hr_skills'],
