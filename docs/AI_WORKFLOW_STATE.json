@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T05:07:22.378799+00:00",
-  "last_change_id": "CHG-20261225-008",
+  "updated_at": "2026-12-25T05:21:21.833231+00:00",
+  "last_change_id": "CHG-20261225-009",
   "code_digest": "78145e4c960e134aaaf22e6f9a2569c3d0b2b434a9da01d4247eba71991b8636",
   "code_file_count": 1031,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "ba9e3cd4b6b0fe28d6d237b76864f7412e078286b477572c02291921f3016058",
-    "docs/CHANGELOG.md": "63b91a7fafc22e994e12fac3708a0c284622a3f675bf1ef8e96615633231d23f",
+    "docs/PROJECT_STATUS.md": "84fd73880884a445dcbd98faa3c549692b9dc5a911215ae1588b5fd404469c7a",
+    "docs/CHANGELOG.md": "41198b9bd3cb6226ce2791bcad2aa7e68d25b969548d819098d20f1c8627ed10",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "libsass + node --check + git diff --check: PASS"
+    "DEV Playwright E2E (1440x900 list/detail + 390x844 mobile): PASS (0 errors, 0 broken avatars, 0px overflow); Production rel-20261225-003 (ccfab73f) backup + upgrade + verify_public_urls.py + PRE==POST SQL + PROD_ERR_COUNT=0: PASS"
   ]
 }

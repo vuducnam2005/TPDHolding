@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-009 — 2026-12-25 — Biên nhận phát hành DEV `ccfab73f` & Production `rel-20261225-003` (`ccfab73f`) lên `https://tpdholding.vn` cho `HR-AUDIT-UI-002` (`CHG-20261225-005`, `007`, `008`)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).
+- **Biên nhận:** DEV (`127.0.0.1:8079`, `dev-ccfab73f`) migration `20.0.1.36.2` ẩn thêm `8` dòng lặp liên tiếp (`95 → 87`), Playwright E2E PASS (`46` ảnh avatar thật, `0` ảnh lỗi, `0px` tràn ngang cả document lẫn scrollport bảng, `0` JSON thô, thu hồi sạch QA user); Production (`https://tpdholding.vn`, `rel-20261225-003 / ccfab73fb79cf42254e7e4f268287de61c6ac967`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261225T121350` (`10,665,839` B, SHA-256 `239877C7…B84A70F`, `16,702` TOC, filestore SHA-256 `962BCC6F…617D`), image `tanphat-one-prod:rel-20261225-003` (`95f76ca9c599`), bundle công khai `c8aae3c` CSS & `2ac226b` JS đã khởi động sẵn, `verify_public_urls.py` `100% PASS`, `PROD_ERR_COUNT=0`, SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ nguyên vẹn.
+
 ## CHG-20261225-008 — 2026-12-25 — Khóa khít độ rộng scrollport bảng “Nhật ký hồ sơ” ở `1440×900` (`tp_hr_workspace 20.0.1.36.2`)
 
 - Cân chỉnh tổng `min-width` các cột bảng Nhật ký hồ sơ xuống `1,042px` để khi mở sidebar trái kèm thanh cuộn dọc ở `1440×900` không phát sinh tràn ngang nội bộ (`rendererOverflow == 0`), giúp cột `"Người thực hiện"` hiển thị trọn tiêu đề và họ tên dài không bị ô sticky `o_list_controller` che.
