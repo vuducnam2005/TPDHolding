@@ -80,4 +80,4 @@ Văn phòng số › bấm **Đặt lịch họp và công tác** để sổ ra 
 - **PRE bằng POST trên Production:** 72 tài khoản, 46 nhân viên, 4 lịch (cùng mã băm nội dung), 1 phòng (cùng mã băm), 51 việc, 31 đề xuất, 3363 tin nhắn, 18 thông báo.
 - **DEV, trình duyệt:** 27/27 với một nhân viên và một Admin hệ thống tạm; dữ liệu thử đã dọn, số lịch, việc, thư và phòng về đúng ban đầu.
 - **Production, chỉ đọc:** 52 tài khoản, mỗi tài khoản 6 hàm của các trang, 312 lượt, 0 lỗi, chậm nhất 0,08 giây. 3 tài khoản quản trị cấp cao dùng được Cài đặt; 49 tài khoản còn lại không thấy và bị máy chủ từ chối.
-- **Hạ tầng trước và sau:** tiến trình máy ảo `vmwp` PID 14712 chạy liên tục từ 21/12, `tp-9router` 200 và không khởi động lại.
+- **Hạ tầng trước và sau:** `tp-9router` 200, không khởi động lại (`StartedAt` 21/12). VPS `admin`: Hyper-V không liệt kê máy ảo nào cả trước và sau phát hành; nhật ký Hyper-V ghi máy này tắt lúc 17/12/2026 18:49, không liên quan đến đợt này. Không có thao tác nào trên Hyper-V, máy chủ không khởi động lại.
