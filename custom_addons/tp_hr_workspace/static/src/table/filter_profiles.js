@@ -8,7 +8,7 @@ import { registerTableFilterProfile } from "@tp_web_home/search/filter_domain";
 registerTableFilterProfile("hr.employee", {
     criteria: [
         { key: "name", field: "name", label: "Họ tên", type: "char", placeholder: "Tìm họ tên…" },
-        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", allowEmpty: true },
+        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", operator: "child_of", allowEmpty: true },
         { key: "tp_department_kind", field: "tp_department_kind", label: "Loại phòng ban", type: "selection", multi: true },
         { key: "job_id", field: "job_id", label: "Chức vụ", type: "many2one", allowEmpty: true },
         { key: "tp_employment_kind", field: "tp_employment_kind", label: "Loại hình", type: "selection", multi: true, allowEmpty: true },
@@ -31,7 +31,7 @@ registerTableFilterProfile("hr.employee::missing", {
                 { key: "job", label: "Chưa có chức vụ", domain: ["&", ["job_id", "=", false], ["tp_source_title", "=", false]] },
             ],
         },
-        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", allowEmpty: true },
+        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", operator: "child_of", allowEmpty: true },
         { key: "tp_department_kind", field: "tp_department_kind", label: "Loại phòng ban", type: "selection", multi: true },
         { key: "tp_employment_kind", field: "tp_employment_kind", label: "Loại hình", type: "selection", multi: true, allowEmpty: true },
     ],
@@ -40,7 +40,7 @@ registerTableFilterProfile("hr.employee::missing", {
 registerTableFilterProfile("hr.employee::archived", {
     criteria: [
         { key: "name", field: "name", label: "Họ tên", type: "char", placeholder: "Tìm họ tên…" },
-        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", allowEmpty: true },
+        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", operator: "child_of", allowEmpty: true },
         { key: "tp_department_kind", field: "tp_department_kind", label: "Loại phòng ban", type: "selection", multi: true },
         { key: "job_id", field: "job_id", label: "Chức vụ", type: "many2one", allowEmpty: true },
         { key: "tp_employment_kind", field: "tp_employment_kind", label: "Loại hình", type: "selection", multi: true, allowEmpty: true },
@@ -51,7 +51,7 @@ registerTableFilterProfile("hr.employee::archived", {
 registerTableFilterProfile("hr.employee::pending", {
     criteria: [
         { key: "name", field: "name", label: "Họ tên", type: "char", placeholder: "Tìm họ tên…" },
-        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", allowEmpty: true },
+        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", operator: "child_of", allowEmpty: true },
         { key: "tp_department_kind", field: "tp_department_kind", label: "Loại phòng ban", type: "selection", multi: true },
         { key: "job_id", field: "job_id", label: "Chức vụ", type: "many2one", allowEmpty: true },
         { key: "tp_employment_kind", field: "tp_employment_kind", label: "Loại hình", type: "selection", multi: true, allowEmpty: true },
@@ -62,7 +62,7 @@ registerTableFilterProfile("hr.employee::pending", {
 registerTableFilterProfile("hr.employee.public::directory", {
     criteria: [
         { key: "tp_search_identity", field: "tp_search_identity", label: "Họ tên / Mã NV", type: "char", placeholder: "Tìm họ tên hoặc mã NV…" },
-        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", allowEmpty: true },
+        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", operator: "child_of", allowEmpty: true },
         { key: "tp_department_kind", field: "tp_department_kind", label: "Loại phòng ban", type: "selection", multi: true },
         { key: "job_id", field: "job_id", label: "Chức vụ", type: "many2one", allowEmpty: true },
         { key: "work_location_id", field: "work_location_id", label: "Nơi làm việc", type: "many2one", allowEmpty: true },
@@ -82,7 +82,7 @@ registerTableFilterProfile("hr.department", {
 registerTableFilterProfile("hr.job", {
     criteria: [
         { key: "name", field: "name", label: "Chức vụ", type: "char", placeholder: "Tên chức vụ…" },
-        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", allowEmpty: true },
+        { key: "department_id", field: "department_id", label: "Phòng ban", type: "many2one", operator: "child_of", allowEmpty: true },
         { key: "active", field: "active", label: "Trạng thái", type: "boolean", positiveLabel: "Đang sử dụng", negativeLabel: "Đã lưu trữ" },
     ],
 });

@@ -1,5 +1,11 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-016 — 2026-12-25 — `HR-DEPT-HIERARCHY-001`: Hỗ trợ phòng ban đa cấp (cộng dồn, lọc `child_of`, `complete_name`, Sơ đồ tổ chức) & thay thế danh sách 44 nhân sự `XN22.12` (`tp_hr_workspace 20.0.1.36.3`, `tp_web_home 20.0.5.4.1`)
+
+- **Đa cấp phòng ban (`tp_hr_workspace`, `tp_web_home`):** mở rộng `filter_domain.js` (`criterion.operator`), `filter_profiles.js` (`department_id` dùng `child_of`), `hr_ui.py` (`tp_visible_employee_count` & `action_tp_employees` cộng dồn theo `child_of`), `hr_workspace.py` & `workspace_directory.py` (lọc `child_of` & hiển thị `complete_name`), `org_chart.py` (nhận diện `P. Giám Đốc SX` / `Quản đốc`, lọc đệ quy theo cây đơn vị cha, ẩn node cha chỉ làm vỏ chứa); khôi phục `write_string()` giữ nguyên chuỗi literal khi xuất Excel.
+- **Kiểm tra:** Ruff `0` lỗi, JS `--check` OK, `tp_hr_workspace` **`25/25 PASS`** (gồm test mới `test_05_multilevel_subdepartment_hierarchy_and_rollup_counts`).
+- **Dữ liệu `XN22.12`:** chạy script nội bộ (không commit PII vào Git) sau khi backup Production để xóa 7 hồ sơ/tài khoản cũ chưa đăng nhập của `XN22.12`, dựng cấu trúc `XN22.12` → `Bộ phận Văn phòng` (9), `PX Sản xuất` (14), `Tổ Bốc xếp` (15), `Bộ phận Khoán sản phẩm` → `Tổ Đốt lò` (6), và nạp 44 nhân sự mới.
+
 ## CHG-20261225-015 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: biên nhận phát hành DEV và Production `rel-20261225-007` cho `CHG-20261225-014` (chỉ tài liệu)
 
 ## CHG-20261225-014 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: Tổng quan đặt biểu đồ tròn lên trên, đồng hồ chạy theo giây, chọn phòng họp theo tên (`tp_personal_tools 20.0.3.1.0`)

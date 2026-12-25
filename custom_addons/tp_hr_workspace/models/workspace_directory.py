@@ -64,7 +64,8 @@ class HrWorkspaceDirectory(models.AbstractModel):
             record.check_access('read')
             if not record or record.company_id not in (self.env.company, self.env['res.company']):
                 raise AccessError(self.env._('%s nằm ngoài công ty đang xem.', label))
-            domain.append((field_name, '=', rec_id))
+            op = 'child_of' if (field_name == 'department_id' and record.with_context(active_test=False).child_ids) else '='
+            domain.append((field_name, op, rec_id))
         dept_kind = filters.get('department_kind')
         if dept_kind:
             if dept_kind not in ('standard', 'virtual'):
@@ -86,7 +87,7 @@ class HrWorkspaceDirectory(models.AbstractModel):
         departments = [
             {
                 'id': department.id or 0,
-                'name': department.name if department else 'Chưa khai báo đơn vị',
+                'name': (department.complete_name or department.name) if department else 'Chưa khai báo đơn vị',
                 'department_kind': department.tp_department_kind if department else 'standard',
                 'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
                 'count': count,
@@ -126,7 +127,7 @@ class HrWorkspaceDirectory(models.AbstractModel):
             'jobs': jobs,
             'catalog_departments': [{
                 'id': d.id,
-                'name': d.name,
+                'name': d.complete_name or d.name,
                 'department_kind': d.tp_department_kind or 'standard',
                 'is_virtual': d.tp_department_kind == 'virtual',
             } for d in dept_records],
@@ -163,7 +164,8 @@ class HrWorkspaceDirectory(models.AbstractModel):
                     rec.check_access('read')
                     if not rec or rec.company_id not in (self.env.company, self.env['res.company']):
                         raise AccessError(self.env._('%s nằm ngoài công ty đang xem.', label))
-                    validated_extra.append((field_name, '=', rec_id))
+                    op = 'child_of' if (field_name == 'department_id' and rec.with_context(active_test=False).child_ids) else '='
+                    validated_extra.append((field_name, op, rec_id))
         action = self.env['ir.actions.actions']._for_xml_id('tp_hr_workspace.action_directory')
         action.update(
             domain=domain + validated_extra,

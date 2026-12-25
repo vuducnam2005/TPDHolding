@@ -52,7 +52,10 @@ def _is_deputy_title(job_name, job_title):
         folded = _fold_vi(text)
         if not folded:
             continue
-        if 'pho phong' in folded or ('pho giam doc' in folded and 'pho tong giam doc' not in folded):
+        if 'pho phong' in folded or (
+            ('pho giam doc' in folded or 'p. giam doc' in folded or 'p giam doc' in folded)
+            and 'pho tong giam doc' not in folded
+        ):
             return True
     return False
 
@@ -64,7 +67,7 @@ def _is_unit_lead_title(job_name, job_title):
             continue
         if _is_chairman_title(text, '') or 'tong giam doc' in folded or _is_deputy_title(text, ''):
             continue
-        if 'truong phong' in folded or 'giam doc' in folded or 'ke toan truong' in folded:
+        if 'truong phong' in folded or 'giam doc' in folded or 'ke toan truong' in folded or 'quan doc' in folded:
             return True
     return False
 
@@ -393,7 +396,7 @@ class TpHrOrgChart(models.AbstractModel):
                 'unit_role': unit_role,
                 'unit_role_label': unit_role_label,
                 'department_id': did or False,
-                'department_name': dept.name if dept else 'Chưa khai báo phòng ban',
+                'department_name': (dept.complete_name or dept.name) if dept else 'Chưa khai báo phòng ban',
                 'department_kind': dept.tp_department_kind if dept else 'standard',
                 'parent_id': valid_parent_id,
                 'parent_name': valid_parent_name,
@@ -562,10 +565,28 @@ class TpHrOrgChart(models.AbstractModel):
                 })
             return cleaned
 
+        parent_dept_ids = {
+            info['parent_id']
+            for did, info in dept_raw.items()
+            if info.get('parent_id') and did not in dept_cycle_ids
+        }
+
+        def _is_in_dept_subtree(did, target_did):
+            if not target_did:
+                return True
+            cur_id = did
+            seen = set()
+            while cur_id and cur_id not in seen:
+                if cur_id == target_did:
+                    return True
+                seen.add(cur_id)
+                cur_id = dept_raw.get(cur_id, {}).get('parent_id')
+            return False
+
         chairman_nodes = [
             emp_nodes[eid]
             for eid in sorted(chairman_ids, key=lambda eid: (_fold_vi(emp_nodes[eid]['name']), eid))
-            if not dept_id_filter or emp_nodes[eid]['department_id'] == dept_id_filter
+            if _is_in_dept_subtree(emp_nodes[eid]['department_id'], dept_id_filter)
         ]
         if folded_search:
             chairman_nodes = [n for n in chairman_nodes if _matches_node(n)]
@@ -573,7 +594,7 @@ class TpHrOrgChart(models.AbstractModel):
         exec_sorted = sorted(
             [
                 eid for eid in exec_ids
-                if not dept_id_filter or emp_nodes[eid]['department_id'] == dept_id_filter
+                if _is_in_dept_subtree(emp_nodes[eid]['department_id'], dept_id_filter)
             ],
             key=lambda eid: (_exec_subrank(emp_nodes[eid]['job_name'], emp_nodes[eid]['job_title']), _fold_vi(emp_nodes[eid]['name']), eid),
         )
@@ -588,11 +609,15 @@ class TpHrOrgChart(models.AbstractModel):
         for dept in departments:
             if dept.id in exec_dept_ids:
                 continue
-            if dept_id_filter and dept.id != dept_id_filter and (dept_raw.get(dept.id, {}).get('parent_id') != dept_id_filter):
+            if dept_id_filter and not _is_in_dept_subtree(dept.id, dept_id_filter):
                 continue
             members = dept_members.get(dept.id, [])
             # Exclude executives already lifted into Executive tier, unless also primary members of another unit
             non_exec_members = [eid for eid in members if eid not in chairman_ids and eid not in exec_ids]
+            unit_flags = list(dept_flags[dept.id])
+            if dept.id in parent_dept_ids and not non_exec_members and not unit_flags:
+                # Pure parent container whose personnel sit inside its sub-departments
+                continue
             verified_mid = dept_verified_manager.get(dept.id)
             head_node = emp_nodes.get(verified_mid) if verified_mid else False
             deputy_nodes = [
@@ -600,12 +625,11 @@ class TpHrOrgChart(models.AbstractModel):
                 if emp_nodes[eid]['unit_role'] == 'deputy'
             ]
             forest = _strip_tree(_build_forest(non_exec_members))
-            dept_matched = bool(folded_search and _fold_vi(dept.name).__contains__(folded_search))
+            dept_matched = bool(folded_search and _fold_vi(dept.complete_name or dept.name).__contains__(folded_search))
             if dept_matched:
                 # Show all direct trees of this department when department name itself matches search
                 forest = _strip_tree(_build_forest(non_exec_members, force_include_ids=set(non_exec_members)))
 
-            unit_flags = list(dept_flags[dept.id])
             if only_anomalies and not unit_flags and not forest:
                 continue
             if folded_search and not dept_matched and not forest and not (head_node and _matches_node(head_node)):
@@ -619,7 +643,7 @@ class TpHrOrgChart(models.AbstractModel):
                 'kind': dept.tp_department_kind or 'standard',
                 'is_virtual': dept.tp_department_kind == 'virtual',
                 'parent_id': parent_dept.id if parent_dept and dept.id not in dept_cycle_ids else False,
-                'parent_name': parent_dept.name if parent_dept else '',
+                'parent_name': (parent_dept.complete_name or parent_dept.name) if parent_dept else '',
                 'head_node': head_node,
                 'head_in_trees': bool(head_node and head_node['department_id'] == dept.id and verified_mid in non_exec_members),
                 'head_is_dual_hat': bool(head_node and head_node['department_id'] != dept.id),
@@ -639,7 +663,7 @@ class TpHrOrgChart(models.AbstractModel):
         dept_options = [
             {
                 'id': d.id,
-                'name': d.name,
+                'name': d.complete_name or d.name,
                 'is_virtual': d.tp_department_kind == 'virtual',
             }
             for d in departments

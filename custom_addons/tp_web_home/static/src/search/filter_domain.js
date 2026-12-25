@@ -230,9 +230,10 @@ export function buildCriterionFilter(criterion, value) {
                 snapshot,
             };
         }
+        const op = criterion.operator || "=";
         return {
             description: `${criterion.label}: ${value.label}`,
-            domain: new Domain([[criterion.field, "=", value.id]]).toString(),
+            domain: new Domain([[criterion.field, op, value.id]]).toString(),
             snapshot,
         };
     }

@@ -176,3 +176,65 @@ class TestTpHrOrgChart(TransactionCase):
         # Regular staff opens peer profile -> public directory form (NOT private hr.employee)
         peer_act = Chart.action_open_node_profile(self.e_head.id)
         self.assertEqual(peer_act['res_model'], 'hr.employee.public')
+
+    def test_05_multilevel_subdepartment_hierarchy_and_rollup_counts(self):
+        Dept = self.env['hr.department'].with_company(self.company).sudo()
+        d_factory = Dept.create({'name': 'XN22.12 (Test)', 'company_id': self.company.id, 'tp_sequence': 100})
+        d_office = Dept.create({'name': 'Bộ phận Văn phòng', 'parent_id': d_factory.id, 'company_id': self.company.id, 'tp_sequence': 101})
+        d_piecework = Dept.create({'name': 'Bộ phận Khoán sản phẩm', 'parent_id': d_factory.id, 'company_id': self.company.id, 'tp_sequence': 102})
+        d_kiln = Dept.create({'name': 'Tổ Đốt lò', 'parent_id': d_piecework.id, 'company_id': self.company.id, 'tp_sequence': 103})
+
+        Job = self.env['hr.job'].with_company(self.company).sudo()
+        j_dir = Job.create({'name': 'Giám đốc', 'company_id': self.company.id})
+        j_dep_sx = Job.create({'name': 'P. Giám Đốc SX', 'company_id': self.company.id})
+        j_kiln = Job.create({'name': 'Đốt lò', 'company_id': self.company.id})
+
+        Emp = self.env['hr.employee'].with_company(self.company).sudo()
+        e_dir = Emp.create({
+            'name': 'Giám Đốc XN (Test)', 'tp_employee_code': 'TP620',
+            'company_id': self.company.id, 'department_id': d_office.id, 'job_id': j_dir.id, 'job_title': 'Giám đốc',
+        })
+        e_dep = Emp.create({
+            'name': 'Phó GĐ SX (Test)', 'tp_employee_code': 'TP621',
+            'company_id': self.company.id, 'department_id': d_office.id, 'job_id': j_dep_sx.id, 'job_title': 'P. Giám Đốc SX',
+            'parent_id': e_dir.id,
+        })
+        e_kiln = Emp.create({
+            'name': 'Công Nhân Đốt Lò (Test)', 'tp_employee_code': 'TP622',
+            'company_id': self.company.id, 'department_id': d_kiln.id, 'job_id': j_kiln.id, 'job_title': 'Đốt lò',
+            'parent_id': e_dir.id,
+        })
+        d_factory.write({'manager_id': e_dir.id})
+        d_office.write({'manager_id': e_dir.id})
+
+        # Rollup visible employee counts and drill-down action across 3-level sub-departments
+        hr_ctx = {'allowed_company_ids': [self.company.id]}
+        self.assertEqual(d_factory.with_user(self.u_hr).with_context(**hr_ctx).tp_visible_employee_count, 3)
+        self.assertEqual(d_piecework.with_user(self.u_hr).with_context(**hr_ctx).tp_visible_employee_count, 1)
+        self.assertEqual(d_kiln.with_user(self.u_hr).with_context(**hr_ctx).tp_visible_employee_count, 1)
+        drill_act = d_factory.with_user(self.u_hr).with_context(**hr_ctx).action_tp_employees()
+        drill_emps = self.env['hr.employee'].with_user(self.u_hr).with_context(**hr_ctx).search(drill_act['domain'])
+        self.assertIn(e_kiln, drill_emps)
+
+        # HR Overview & Public Overview filter by parent XN22.12 returns all 3 descendants with complete_name labels
+        Workspace = self.env['tp.hr.workspace'].with_user(self.u_hr).with_context(**hr_ctx)
+        ov = Workspace.get_overview({'department_id': d_factory.id})
+        self.assertEqual(ov['total'], 3)
+        dept_names = {row['name'] for row in ov['departments']}
+        self.assertIn('XN22.12 (Test) / Bộ phận Văn phòng', dept_names)
+        self.assertIn('XN22.12 (Test) / Bộ phận Khoán sản phẩm / Tổ Đốt lò', dept_names)
+
+        pub_ov = self.env['tp.hr.workspace'].with_user(self.u_staff).with_context(**hr_ctx).get_public_overview({'department_id': d_factory.id})
+        self.assertEqual(pub_ov['total'], 3)
+
+        # Org chart filter by root d_factory includes 3rd-level grandchild Tổ Đốt lò and marks P. Giám Đốc SX as deputy
+        Chart = self.env['tp.hr.org.chart'].with_user(self.u_hr).with_context(**hr_ctx)
+        chart_data = Chart.get_org_chart_data({'department_id': d_factory.id})
+        unit_ids = {u['id'] for u in chart_data['units']}
+        self.assertIn(d_office.id, unit_ids)
+        self.assertIn(d_kiln.id, unit_ids)
+        self.assertNotIn(d_factory.id, unit_ids)
+        kiln_unit = next(u for u in chart_data['units'] if u['id'] == d_kiln.id)
+        self.assertEqual(kiln_unit['parent_name'], 'XN22.12 (Test) / Bộ phận Khoán sản phẩm')
+        off_unit = next(u for u in chart_data['units'] if u['id'] == d_office.id)
+        self.assertEqual([n['id'] for n in off_unit['deputy_nodes']], [e_dep.id])

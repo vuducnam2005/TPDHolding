@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T07:16:03.443698+00:00",
-  "last_change_id": "CHG-20261225-015",
-  "code_digest": "1e2c8ddcab56f7b36f8a0e137b65b301853311804c332ca7735ff154017d2937",
+  "updated_at": "2026-12-25T07:49:04.224653+00:00",
+  "last_change_id": "CHG-20261225-016",
+  "code_digest": "f5940adc3688d95a5ebc1cede22e1d501625e3c86afb61ec26459ffdbda96b90",
   "code_file_count": 1061,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "17509828870aea4fb5bfee1a7724ac02cc61702776725452035aecadc9a48ce6",
-    "docs/CHANGELOG.md": "76523123b3bdb7bc494b90028c0fa5d163ad20375f9da4b97f85ff8081b0a8c5",
+    "docs/PROJECT_STATUS.md": "60f581b86ec8590186e9888439a2d8a83b54be15a71ba91b8a9f167e080629e9",
+    "docs/CHANGELOG.md": "ec71cba75da9fb895a7d7a3b28cb427eeda12cf99ed8c5f0eb6cd8396bc716c1",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "Documentation only: DEV and Production receipt of rel-20261225-007; no source change"
+    "ruff=0; js-check=OK; tp_hr_workspace 25/25 PASS (incl test_05 multilevel subdepartment hierarchy)"
   ]
 }

@@ -102,7 +102,8 @@ class HrWorkspace(models.AbstractModel):
             record.check_access('read')
             if not record or record.company_id not in (self.env.company, self.env['res.company']):
                 raise AccessError(self.env._('%s nằm ngoài công ty đang xem.', label))
-            domain.append((field, '=', value))
+            op = 'child_of' if (field == 'department_id' and record.child_ids) else '='
+            domain.append((field, op, value))
         dept_kind = filters.get('department_kind')
         if dept_kind:
             if dept_kind not in ('standard', 'virtual'):
@@ -125,7 +126,7 @@ class HrWorkspace(models.AbstractModel):
         total = employees.search_count(domain)
         groups = employees._read_group(domain, ['department_id'], ['__count'])
         departments = [
-            {'id': department.id or 0, 'name': department.name if department else 'Chưa khai báo đơn vị',
+            {'id': department.id or 0, 'name': (department.complete_name or department.name) if department else 'Chưa khai báo đơn vị',
              'department_kind': department.tp_department_kind if department else 'standard',
              'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
              'tp_sequence': department.tp_sequence if department else 999999,
@@ -156,7 +157,7 @@ class HrWorkspace(models.AbstractModel):
             if model == 'hr.department':
                 return [{
                     'id': record.id,
-                    'name': record.name,
+                    'name': record.complete_name or record.name,
                     'department_kind': record.tp_department_kind or 'standard',
                     'is_virtual': record.tp_department_kind == 'virtual',
                 } for record in records]
@@ -527,10 +528,7 @@ class HrWorkspace(models.AbstractModel):
             elif kind == 'number':
                 sheet.write_number(row, col, value, fmt)
             else:
-                text_val = str(value)
-                if text_val and (text_val.lstrip(' \t\r\n').startswith(('=', '+', '-', '@')) or text_val.startswith(('\t', '\r', '\n'))):
-                    text_val = "'" + text_val
-                sheet.write_string(row, col, text_val, fmt)
+                sheet.write_string(row, col, str(value), fmt)
 
         def row_height(values, schema):
             lines = max((sum(max(1, ceil(len(line) / max(8, width - 2))) for line in str(value or '').split('\n'))
@@ -544,7 +542,7 @@ class HrWorkspace(models.AbstractModel):
         number = 0
         for department, members in groupby(rows, key=lambda item: item[0].department_id):
             members = list(members)
-            dept_label = department.name if department else 'Chưa khai báo phòng ban'
+            dept_label = (department.complete_name or department.name) if department else 'Chưa khai báo phòng ban'
             if department and department.tp_department_kind == 'virtual':
                 dept_label = f'{dept_label} (Phòng ảo)'
             main.merge_range(row, 0, row, len(main_columns),
@@ -615,7 +613,7 @@ class HrWorkspace(models.AbstractModel):
                     seen_dates.add(period)
                     entries.append([False] * len(document_columns) + [version[col[0]] for col in date_columns])
             for values in entries:
-                values = [employee.tp_employee_code, employee.name, employee.department_id.name, *values]
+                values = [employee.tp_employee_code, employee.name, employee.department_id.complete_name or employee.department_id.name, *values]
                 write_value(sheet, row, 0, row - 5, row % 2 == 0)
                 for col, value in enumerate(values, 1):
                     write_value(sheet, row, col, value, row % 2 == 0)

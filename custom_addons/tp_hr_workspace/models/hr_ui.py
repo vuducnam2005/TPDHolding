@@ -4,15 +4,27 @@ from odoo.exceptions import AccessError
 
 
 def employee_domain(records, field):
-    return [(field, 'in', records.ids), ('active', '=', True),
+    op = 'child_of' if (field == 'department_id' and any(r.with_context(active_test=False).child_ids for r in records)) else 'in'
+    return [(field, op, records.ids), ('active', '=', True),
             ('company_id', 'in', records.env.companies.ids)]
 
 
 def count_employees(records, field):
     employees = records.env['hr.employee'].with_context(active_test=False)
-    counts = dict(employees._read_group(employee_domain(records, field), [field], ['__count']))
+    has_children = (
+        {r.id for r in records if r.with_context(active_test=False).child_ids}
+        if field == 'department_id' else set()
+    )
+    leaf_records = records.filtered(lambda r: r.id not in has_children)
+    counts = (
+        dict(employees._read_group(employee_domain(leaf_records, field), [field], ['__count']))
+        if leaf_records else {}
+    )
     for record in records:
-        record.tp_visible_employee_count = counts.get(record, 0)
+        if record.id in has_children:
+            record.tp_visible_employee_count = employees.search_count(employee_domain(record, field))
+        else:
+            record.tp_visible_employee_count = counts.get(record, 0)
 
 
 def open_employees(record, field):
@@ -35,7 +47,7 @@ class Department(models.Model):
     tp_visible_employee_count = fields.Integer(string='Số nhân viên', compute='_compute_tp_visible_employee_count', groups='hr.group_hr_user')
     tp_manager_label = fields.Char(string='Người quản lý', compute='_compute_tp_manager_label', groups='hr.group_hr_user')
 
-    @api.depends('member_ids.active', 'member_ids.department_id')
+    @api.depends('member_ids.active', 'member_ids.department_id', 'child_ids.member_ids.active', 'child_ids.member_ids.department_id')
     @api.depends_context('uid', 'allowed_company_ids')
     def _compute_tp_visible_employee_count(self):
         count_employees(self, 'department_id')
