@@ -30,10 +30,13 @@ restriction_section_audience,restriction_section_audience,tp.report.section,,cru
 access_report_value,access_report_value,tp.report.value,tp_reporting.group_reporting_finance,crud,
 restriction_report_value,restriction_report_value,tp.report.value,,crud,"user._tp_report_domain(finance=True, companies=company_ids)"
 access_report_metric_finance,access_report_metric_finance,tp.report.metric,tp_reporting.group_reporting_finance,r,
-access_report_reason,access_report_reason,tp.report.reason,tp_reporting.group_reporting_user,crud,
+access_report_reason,access_report_reason,tp.report.reason,tp_reporting.group_reporting_user,crud,"[('create_uid','=',user.id)]"
+restriction_report_reason_owner,restriction_report_reason_owner,tp.report.reason,,crud,"[('create_uid','=',user.id)]"
 access_report_section_content,access report section.content,tp.report.section.content,tp_reporting.group_reporting_user,crud,"[('document_id','access','read')]"
-access_report_copy_plan,access report copy.plan,tp.report.copy.plan,tp_reporting.group_reporting_user,crud,
-access_report_carry_work,access report carry.work,tp.report.carry.work,tp_reporting.group_reporting_user,crud,
+access_report_copy_plan,access report copy.plan,tp.report.copy.plan,tp_reporting.group_reporting_user,crud,"[('create_uid','=',user.id)]"
+restriction_report_copy_plan_owner,restriction_report_copy_plan_owner,tp.report.copy.plan,,crud,"[('create_uid','=',user.id)]"
+access_report_carry_work,access report carry.work,tp.report.carry.work,tp_reporting.group_reporting_user,crud,"[('create_uid','=',user.id)]"
+restriction_report_carry_work_owner,restriction_report_carry_work_owner,tp.report.carry.work,,crud,"[('create_uid','=',user.id)]"
 access_report_priority_user,access report priority user,tp.report.priority,tp_reporting.group_reporting_user,r,
 access_report_priority_config,access report priority config,tp.report.priority,tp_reporting.group_reporting_config,crud,
 access_report_rating_user,access report rating user,tp.report.rating,tp_reporting.group_reporting_user,r,

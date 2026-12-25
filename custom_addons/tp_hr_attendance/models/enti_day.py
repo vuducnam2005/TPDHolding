@@ -8,8 +8,6 @@ ENTI-ATTENDANCE-002: a record is rewritten only when ENTI values changed (``raw_
 is written only when its values differ, so an unchanged poll never bumps versions or wakes browsers.
 """
 import logging
-from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 
 from odoo import api, fields, models
 
@@ -22,7 +20,7 @@ from .attendance_common import (
     local_to_utc,
 )
 from .attendance_correction import float_clock
-from .attendance_sync_base import parse_time_str as _parse_time_str
+from .attendance_sync_base import parse_time_str as _parse_time_str  # noqa: F401
 
 _logger = logging.getLogger(__name__)
 

@@ -139,7 +139,7 @@ Không đánh dấu hoàn thành UI bảng nếu chưa có đủ các mục sau 
 
 - [Inventory hiện hành và phần cần mở rộng](TP_TABLE_FILTER_INVENTORY.md).
 - Prompt triển khai UI-TABLE-FILTER-001 (`CLAUDE_UI_TABLE_FILTER_001.md`, đã lưu lịch sử Git).
-- [Inventory KH-KD lịch sử KD-UI-007](KD_UI_007_TABLE_INVENTORY.md): nguồn đối
+- Inventory KH-KD lịch sử KD-UI-007 (`KD_UI_007_TABLE_INVENTORY.md`, đã lưu lịch sử Git): nguồn đối
   chiếu, cần resolve lại view hiện tại; không coi thống kê 07/11 là coverage hôm nay.
 - [Quy trình thay đổi](../AI_CHANGE_WORKFLOW.md), [mẫu bàn giao](../HANDOFF_TEMPLATE.md).
 

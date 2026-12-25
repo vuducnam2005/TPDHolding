@@ -20,14 +20,22 @@ from odoo.addons.tp_request.models.request_common import (
     FINANCIAL_SETTLEMENT_STATES,
     PRIORITIES,
     REQUEST_CATEGORIES,
+    SKIP_EVIDENCE_MIRROR,
     format_dt_local,
     internal,
     is_live_admin_user,
 )
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB per file
+SAFE_RASTER_IMAGE_MIMES = (
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+)
 ALLOWED_MIME_PREFIXES = (
-    'image/',
+    *SAFE_RASTER_IMAGE_MIMES,
     'application/pdf',
     'text/plain',
     'application/msword',
@@ -36,11 +44,33 @@ ALLOWED_MIME_PREFIXES = (
     'application/zip',
     'application/x-zip-compressed',
 )
+BLOCKED_UPLOAD_EXTENSIONS = (
+    '.svg', '.svgz', '.html', '.htm', '.xhtml', '.xml',
+    '.js', '.mjs', '.cjs', '.exe', '.dll', '.bat', '.cmd', '.ps1', '.vbs', '.scr',
+)
+
+
+def _is_verified_inline_media(mimetype, raw):
+    mime = (mimetype or '').lower().strip()
+    head = bytes(raw[:16]) if raw else b''
+    if head.lstrip().lower().startswith((b'<svg', b'<!doctype html', b'<html', b'<script', b'<?xml')):
+        return False
+    if mime in ('image/jpeg', 'image/jpg'):
+        return head.startswith(b'\xff\xd8\xff')
+    if mime == 'image/png':
+        return head.startswith(b'\x89PNG\r\n\x1a\n')
+    if mime == 'image/gif':
+        return head.startswith((b'GIF87a', b'GIF89a'))
+    if mime == 'image/webp':
+        return len(head) >= 12 and head[:4] == b'RIFF' and head[8:12] == b'WEBP'
+    if mime == 'application/pdf':
+        return head.startswith(b'%PDF-')
+    return False
 
 
 def _safe_excel_cell(val):
     text = str(val or '')
-    if text and (text.lstrip().startswith(('=', '+', '-', '@')) or text.startswith(('\t', '\r', '\n'))):
+    if text and (text.lstrip(' \t\r\n').startswith(('=', '+', '-', '@')) or text.startswith(('\t', '\r', '\n'))):
         return "'" + text
     return text
 
@@ -62,12 +92,14 @@ class TpRequestController(http.Controller):
 
         raw_obj = att.raw
         raw = raw_obj.content if hasattr(raw_obj, 'content') else (raw_obj or b'')
-        disposition = 'attachment' if download else ('inline' if (att.mimetype or '').startswith(('image/', 'application/pdf')) else 'attachment')
+        can_inline = not download and _is_verified_inline_media(att.mimetype, raw)
+        disposition = 'inline' if can_inline else 'attachment'
         headers = [
-            ('Content-Type', att.mimetype or 'application/octet-stream'),
+            ('Content-Type', (att.mimetype if can_inline else 'application/octet-stream') or 'application/octet-stream'),
             ('Content-Length', str(len(raw))),
             ('Content-Disposition', content_disposition(att.name or f'file_{att.id}', disposition_type=disposition)),
             ('X-Content-Type-Options', 'nosniff'),
+            ('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"),
             ('Cache-Control', 'private, no-store'),
         ]
         return request.make_response(raw, headers=headers)
@@ -77,14 +109,26 @@ class TpRequestController(http.Controller):
         ufile = request.httprequest.files.get('file')
         if not ufile:
             return request.make_json_response({'ok': False, 'error': 'Không tìm thấy tệp tải lên.'}, status=400)
-        raw = ufile.read()
-        if len(raw) > MAX_UPLOAD_BYTES:
-            return request.make_json_response({'ok': False, 'error': 'Dung lượng tệp vượt quá giới hạn 15 MB.'}, status=400)
-        mimetype = (ufile.mimetype or 'application/octet-stream').lower()
-        if not any(mimetype.startswith(prefix) for prefix in ALLOWED_MIME_PREFIXES):
+        fname_lower = (ufile.filename or '').strip().lower()
+        if fname_lower.endswith(BLOCKED_UPLOAD_EXTENSIONS):
             return request.make_json_response({
                 'ok': False,
-                'error': 'Định dạng tệp không được hỗ trợ. Hỗ trợ ảnh, PDF, Word, Excel, TXT, ZIP.',
+                'error': 'Định dạng tệp không được phép tải lên vì lý do an toàn bảo mật (không hỗ trợ SVG/HTML/Script/tệp thực thi).',
+            }, status=400)
+        raw = ufile.read(MAX_UPLOAD_BYTES + 1)
+        if len(raw) > MAX_UPLOAD_BYTES:
+            return request.make_json_response({'ok': False, 'error': 'Dung lượng tệp vượt quá giới hạn 15 MB.'}, status=400)
+        mimetype = (ufile.mimetype or 'application/octet-stream').lower().strip()
+        if not any(mimetype == prefix if prefix in SAFE_RASTER_IMAGE_MIMES else mimetype.startswith(prefix) for prefix in ALLOWED_MIME_PREFIXES):
+            return request.make_json_response({
+                'ok': False,
+                'error': 'Định dạng tệp không được hỗ trợ. Hỗ trợ ảnh PNG/JPG/WEBP/GIF, PDF, Word, Excel, TXT, ZIP.',
+            }, status=400)
+        probe_head = raw[:512].lstrip().lower()
+        if probe_head.startswith((b'<svg', b'<!doctype html', b'<html', b'<script')) or b'<svg' in probe_head[:256]:
+            return request.make_json_response({
+                'ok': False,
+                'error': 'Nội dung tệp chứa mã HTML/SVG không an toàn.',
             }, status=400)
 
         rec = None
@@ -137,7 +181,7 @@ class TpRequestController(http.Controller):
             ):
                 att.sudo().write({'description': CORR_EVIDENCE_TAG})
                 corr_user = request.env['tp.hr.attendance.correction'].browse(rec.attendance_correction_id.id)
-                corr_user.with_context(_tp_skip_evidence_mirror=True).write({
+                corr_user.with_context(_tp_skip_evidence_mirror=SKIP_EVIDENCE_MIRROR).write({
                     'evidence_file': base64.b64encode(raw).decode('ascii'),
                     'evidence_name': att.name,
                 })
@@ -189,12 +233,12 @@ class TpRequestController(http.Controller):
                 rem_obj = remaining.raw
                 rem_bytes = rem_obj.content if hasattr(rem_obj, 'content') else (rem_obj or b'')
                 remaining.sudo().write({'description': CORR_EVIDENCE_TAG})
-                corr_user.with_context(_tp_skip_evidence_mirror=True).write({
+                corr_user.with_context(_tp_skip_evidence_mirror=SKIP_EVIDENCE_MIRROR).write({
                     'evidence_file': base64.b64encode(rem_bytes).decode('ascii') if rem_bytes else False,
                     'evidence_name': remaining.name or False,
                 })
             else:
-                corr_user.with_context(_tp_skip_evidence_mirror=True).write({
+                corr_user.with_context(_tp_skip_evidence_mirror=SKIP_EVIDENCE_MIRROR).write({
                     'evidence_file': False,
                     'evidence_name': False,
                 })

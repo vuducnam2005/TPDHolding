@@ -1,7 +1,9 @@
 id,name,model_id,group_id/id,operation,domain
 delegation_main_reader,Lịch sử cấp quyền quản trị,tp.admin.delegation,base.group_system,r,"[('company_id', 'in', company_ids)]"
 delegation_own_reader,Lịch sử quyền quản trị của mình,tp.admin.delegation,base.group_user,r,"[('user_id', '=', user.id), ('company_id', 'in', company_ids)]"
-delegation_wizard_main,Thao tác cấp hoặc thay đổi quyền quản trị (Admin hệ thống),tp.admin.delegation.wizard,tp_admin_delegation.group_original_admin,crud,
+delegation_wizard_main,Thao tác cấp hoặc thay đổi quyền quản trị (Admin hệ thống),tp.admin.delegation.wizard,tp_admin_delegation.group_original_admin,crud,"[('create_uid', '=', user.id)]"
+rule_delegation_wizard_owner,Thao tác cấp quyền theo phiên người tạo,tp.admin.delegation.wizard,,crud,"[('create_uid', '=', user.id)]"
 delegation_history_sys_read,Nhật ký cấp/thay đổi quyền quản trị (Admin hệ thống),tp.admin.delegation.history,tp_admin_delegation.group_original_admin,r,
-delegation_account_wizard,Quản lý tài khoản nhân sự,tp.hr.account.wizard,base.group_user,crud,"[('employee_id', 'access', 'read')]"
+delegation_account_wizard,Quản lý tài khoản nhân sự,tp.hr.account.wizard,base.group_user,crud,"[('create_uid', '=', user.id), ('employee_id', 'access', 'read')]"
+rule_account_wizard_owner,Quản lý tài khoản nhân sự theo phiên người tạo,tp.hr.account.wizard,,crud,"[('create_uid', '=', user.id)]"
 delegation_hr_profile_wizard,Cập nhật hồ sơ ngoài phòng,tp.hr.delegated.profile.wizard,base.group_user,crud,"[('create_uid', '=', user.id)]"

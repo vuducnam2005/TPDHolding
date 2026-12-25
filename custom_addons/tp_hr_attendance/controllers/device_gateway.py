@@ -8,7 +8,6 @@ Security defense-in-depth:
    session + 3-tier Face Admin RBAC + DEC-062/076 target protection, and responds with
    `Cache-Control: no-store, private` so biometric portraits NEVER land in public caches.
 """
-import base64
 import json
 import logging
 
@@ -19,6 +18,7 @@ from odoo.http import request
 from odoo.addons.tp_hr_attendance.models.attendance_common import (
     require_face_admin,
     require_face_target_access,
+    require_original_admin,
 )
 from odoo.addons.tp_hr_attendance.models.face_data import _blob_to_bytes, _detect_face_magic_mime
 from odoo.addons.tp_hr_attendance.models.device_gateway import (
@@ -233,12 +233,14 @@ class DeviceGatewayController(http.Controller):
     def protected_face_photo(self, profile_id, **kwargs):
         """Serve protected biometric portrait ONLY to authorized 3-tier admins with target access."""
         try:
-            require_face_admin(request.env, request.env.company)
             prof = request.env["tp.hr.attendance.face.profile"].sudo().browse(int(profile_id)).exists()
             if not prof or prof.company_id not in request.env.companies:
                 return request.make_response(b"Not Found", status=404)
+            require_face_admin(request.env, prof.company_id)
             if prof.employee_id and not prof.is_employee_deleted:
                 require_face_target_access(request.env, prof.employee_id, allow_self=True)
+            else:
+                require_original_admin(request.env, prof.company_id)
             want_slot = str(request.params.get("slot") or "current").strip().lower()
             raw, mime = _resolve_protected_face_photo(request.env, prof, want_slot=want_slot)
             if not raw:

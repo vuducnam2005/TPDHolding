@@ -2,7 +2,7 @@ import json
 import logging
 import unicodedata
 
-from odoo import Command, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 _logger = logging.getLogger(__name__)

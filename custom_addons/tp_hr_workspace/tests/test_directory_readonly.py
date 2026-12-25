@@ -457,7 +457,6 @@ class TestUnifiedReadonlyBrowserHttp(HttpCase):
         output = root / '.local/hr-unified-readonly001/browser'
         output.mkdir(parents=True, exist_ok=True)
         fixture_path = output / 'fixture-private.json'
-        admin = self.env.ref('base.user_admin')
 
         for role, login, pwd in (('admin', 'admin', 'admin'), ('employee', staff_user.login, 'synthetic')):
             self.authenticate(login, pwd, session_extra={'context': {'lang': 'vi_VN'}})

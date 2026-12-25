@@ -924,7 +924,7 @@ cùng một DB trong từng môi trường. Được đề xuất/thực hiện 
 
 
 
-ích phù hợp module. [Prompt thực thi R0–R5](prompts/CLAUDE_CORP_REPORT_001_FULL_MODULE.md)
+ích phù hợp module. Prompt thực thi R0–R5 (`prompts/CLAUDE_CORP_REPORT_001_FULL_MODULE.md`, đã lưu lịch sử Git)
 
 
 
@@ -2712,7 +2712,7 @@ và viết prompt triển khai, hoàn thiện các mục đã bàn với lãnh �
 
 
 
-  [phân tích cuộc họp](architecture/TP_KD_MEETING_REFINEMENT_20261109.md):
+  phân tích cuộc họp (`architecture/TP_KD_MEETING_REFINEMENT_20261109.md`, đã lưu lịch sử Git trước `KD-PRUNE-001`):
 
 
 
@@ -3056,7 +3056,7 @@ Lượt xác nhận chỉ cập nhật tài liệu. Không tạo đơn vị/tài
 
 
 
-DEC-013–017 cụ thể hóa baseline ở DEC-007 và thay phần chưa chốt về lựa chọn nơi duyệt/cách hiểu giá trong mẫu. Văn bản thẩm quyền, bốn mắt, điều khoản giữ lại/thuế/ngày hiệu lực và chính sách correction sau chốt vẫn chưa được coi là xác nhận chỉ từ blueprint hoặc fixture. Xem [BIZ-001](architecture/TP_KD_WORKFLOW_AND_PERMISSIONS.md).
+DEC-013–017 cụ thể hóa baseline ở DEC-007 và thay phần chưa chốt về lựa chọn nơi duyệt/cách hiểu giá trong mẫu. Văn bản thẩm quyền, bốn mắt, điều khoản giữ lại/thuế/ngày hiệu lực và chính sách correction sau chốt vẫn chưa được coi là xác nhận chỉ từ blueprint hoặc fixture. Xem BIZ-001 (`architecture/TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git trước `KD-PRUNE-001`).
 
 
 

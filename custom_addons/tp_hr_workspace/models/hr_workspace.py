@@ -162,9 +162,6 @@ class HrWorkspace(models.AbstractModel):
                 } for record in records]
             return [{'id': record.id, 'name': record.name} for record in records]
         cutoff_dt = fields.Datetime.to_string(fields.Datetime.now() - timedelta(days=30))
-        base_comp_dom = [('company_id', '=', self.env.company.id)] + (
-            [] if not domain else []
-        )
         # Preserve row scope from _population without applying status filter to global company summary counters
         _emp_src, scope_only = self._tp_population_source()
         scope_dom = [('company_id', '=', self.env.company.id)] + scope_only
@@ -530,7 +527,10 @@ class HrWorkspace(models.AbstractModel):
             elif kind == 'number':
                 sheet.write_number(row, col, value, fmt)
             else:
-                sheet.write_string(row, col, str(value), fmt)
+                text_val = str(value)
+                if text_val and (text_val.lstrip(' \t\r\n').startswith(('=', '+', '-', '@')) or text_val.startswith(('\t', '\r', '\n'))):
+                    text_val = "'" + text_val
+                sheet.write_string(row, col, text_val, fmt)
 
         def row_height(values, schema):
             lines = max((sum(max(1, ceil(len(line) / max(8, width - 2))) for line in str(value or '').split('\n'))

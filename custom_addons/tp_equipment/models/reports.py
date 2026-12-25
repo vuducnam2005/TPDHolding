@@ -32,7 +32,9 @@ REPORTS = {
 
 def safe_text(value):
     text = str(value or "")
-    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+    if text and (text.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n"))):
+        return "'" + text
+    return text
 
 
 class EquipmentReports(models.AbstractModel):

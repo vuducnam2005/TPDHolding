@@ -62,6 +62,13 @@ package.json
 /docker_data/
 /latest_deploy_full*
 *.dump
+secrets/
+*ai_secrets*.json
+*gateway_secrets*.json
+*.pem
+*.key
+filestore/
+sessions/
 test-results/
 playwright-report/
 .playwright-cli/

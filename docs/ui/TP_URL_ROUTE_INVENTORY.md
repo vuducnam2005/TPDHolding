@@ -1,10 +1,10 @@
 # Bảng kiểm kê đường dẫn toàn hệ thống TANPHAT ONE (TP_URL_ROUTE_INVENTORY)
 
-> **Mã tài liệu:** TP-URL-INV-001  
-> **Nhiệm vụ:** SYSTEM-URL-001  
-> **Áp dụng:** Toàn bộ màn hình hệ thống trên domain `https://tpone.tadic.vn`  
-> **Ngày lập:** 20/11/2026  
-> **Phiên bản:** 1.0.0  
+> **Mã tài liệu:** TP-URL-INV-001
+> **Nhiệm vụ:** SYSTEM-URL-001
+> **Áp dụng:** Toàn bộ màn hình hệ thống trên domain `https://tpdholding.vn`
+> **Ngày lập:** 20/11/2026
+> **Phiên bản:** 1.0.0
 
 ---
 

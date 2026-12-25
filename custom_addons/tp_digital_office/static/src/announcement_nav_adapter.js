@@ -1,5 +1,5 @@
 /** @odoo-module */
-import { onMounted, proxy } from "@odoo/owl";
+import { onMounted, onWillDestroy, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useBus, useService } from "@web/core/utils/hooks";
 
@@ -85,7 +85,12 @@ registry.category("tp_nav_adapters").add("tp_digital_office", {
         useBus(sidebar.env.bus, "MENUS:APP-CHANGED", onNav);
         // The workspace already loaded the same payload: reuse it (no second RPC).
         useBus(sidebar.env.bus, "TP_ANN:NAV_DATA", (ev) => apply(ev.detail));
-        busService.subscribe("tp_digital_office/announcement_updated", onNav);
+        const unsubAnn = busService.subscribe("tp_digital_office/announcement_updated", onNav);
+        onWillDestroy(() => {
+            if (typeof unsubAnn === "function") {
+                unsubAnn();
+            }
+        });
         onMounted(onNav);
         return {
             hidden(leaf) {

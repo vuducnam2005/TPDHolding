@@ -110,14 +110,36 @@ def _write_secret_file(updates):
     return str(target)
 
 
+_BLOCKED_SSRF_HOSTS = frozenset({
+    '169.254.169.254',
+    'metadata.google.internal',
+    'tp-postgres',
+    'tp-dev-postgres',
+    'tp-device-gateway',
+    'tp-dev-device-gateway',
+})
+_BLOCKED_SSRF_PORTS = frozenset({9, 22, 25, 445, 3389, 5432, 5433, 5434, 55432, 6379, 8091, 8092, 20241})
+
+
 def _normalize_base_url(raw_url):
-    """Normalize OpenAI-compatible base URL: strip trailing endpoint suffixes & collapse /v1/v1."""
+    """Normalize OpenAI-compatible base URL: strip trailing endpoint suffixes, collapse /v1/v1, and block internal SSRF targets."""
     url = (raw_url or '').strip().rstrip('/')
     if not url:
         return ''
     parsed = urlparse(url)
-    if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+    if parsed.scheme not in ('http', 'https') or not parsed.netloc or not parsed.hostname:
         raise ValidationError(_('Base URL kết nối dịch vụ AI không hợp lệ (chỉ chấp nhận http/https có tên miền rõ ràng).'))
+    if parsed.username or parsed.password:
+        raise ValidationError(_('Không đặt thông tin xác thực trực tiếp trong Base URL.'))
+    host_low = parsed.hostname.strip().lower()
+    if host_low in _BLOCKED_SSRF_HOSTS or host_low.startswith('169.254.') or host_low.startswith('fe80:'):
+        raise ValidationError(_('Base URL trỏ tới địa chỉ hạ tầng nội bộ bị cấm vì lý do bảo mật (SSRF Guard).'))
+    try:
+        port_num = parsed.port
+    except ValueError:
+        raise ValidationError(_('Cổng kết nối trong Base URL không hợp lệ.')) from None
+    if port_num in _BLOCKED_SSRF_PORTS:
+        raise ValidationError(_('Cổng kết nối trong Base URL thuộc dịch vụ cơ sở dữ liệu/hạ tầng nội bộ bị cấm.'))
     if parsed.query or parsed.fragment:
         raise ValidationError(_('Base URL không được chứa query string hoặc tham số khóa bí mật.'))
     if any(tok in url.lower() for tok in ('key=', 'api_key=', 'token=')):

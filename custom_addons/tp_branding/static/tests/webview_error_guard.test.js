@@ -8,11 +8,11 @@ describe("tp_branding webview_error_guard", () => {
     test("matches Zalo iOS WKWebView global ReferenceError without app JS frame", () => {
         const err = new ReferenceError("Can't find variable: zaloJSV2");
         Object.defineProperty(err, "stack", {
-            value: "global code@https://tpone.tadic.vn/app/trang-chu:1:21",
+            value: "global code@https://tpdholding.vn/app/trang-chu:1:21",
         });
         const uncaught = new UncaughtClientError("Uncaught Javascript Error > Can't find variable: zaloJSV2");
         uncaught.event = {
-            filename: "https://tpone.tadic.vn/app/trang-chu",
+            filename: "https://tpdholding.vn/app/trang-chu",
             lineno: 1,
             colno: 21,
         };
@@ -36,11 +36,11 @@ describe("tp_branding webview_error_guard", () => {
     test("does not suppress errors originating from app asset JS bundles", () => {
         const err = new ReferenceError("Can't find variable: zaloJSV2");
         Object.defineProperty(err, "stack", {
-            value: "fn@https://tpone.tadic.vn/web/assets/8f258d2/web.assets_web.min.js:120:5",
+            value: "fn@https://tpdholding.vn/web/assets/8f258d2/web.assets_web.min.js:120:5",
         });
         const uncaught = new UncaughtClientError("Uncaught Javascript Error > Can't find variable: zaloJSV2");
         uncaught.event = {
-            filename: "https://tpone.tadic.vn/web/assets/8f258d2/web.assets_web.min.js",
+            filename: "https://tpdholding.vn/web/assets/8f258d2/web.assets_web.min.js",
             lineno: 120,
             colno: 5,
         };
@@ -52,15 +52,15 @@ describe("tp_branding webview_error_guard", () => {
     test("does not suppress unrelated ReferenceError or TypeError", () => {
         const refErr = new ReferenceError("Can't find variable: missingAppVar");
         Object.defineProperty(refErr, "stack", {
-            value: "global code@https://tpone.tadic.vn/app/trang-chu:1:1",
+            value: "global code@https://tpdholding.vn/app/trang-chu:1:1",
         });
         const uncaughtRef = new UncaughtClientError("Uncaught Javascript Error > Can't find variable: missingAppVar");
-        uncaughtRef.event = { filename: "https://tpone.tadic.vn/app/trang-chu", lineno: 1, colno: 1 };
+        uncaughtRef.event = { filename: "https://tpdholding.vn/app/trang-chu", lineno: 1, colno: 1 };
         expect(isExternalWebViewHostError(uncaughtRef, refErr)).toBe(false);
 
         const typeErr = new TypeError("Cannot read properties of undefined (reading 'zaloJSV2')");
         const uncaughtType = new UncaughtClientError("Uncaught Javascript Error");
-        uncaughtType.event = { filename: "https://tpone.tadic.vn/app/trang-chu", lineno: 1, colno: 1 };
+        uncaughtType.event = { filename: "https://tpdholding.vn/app/trang-chu", lineno: 1, colno: 1 };
         expect(isExternalWebViewHostError(uncaughtType, typeErr)).toBe(false);
     });
 
@@ -77,12 +77,12 @@ describe("tp_branding webview_error_guard", () => {
         expect.errors(2);
         const zaloErr = new ReferenceError("Can't find variable: zaloJSV2");
         Object.defineProperty(zaloErr, "stack", {
-            value: "global code@https://tpone.tadic.vn/app/trang-chu:1:21",
+            value: "global code@https://tpdholding.vn/app/trang-chu:1:21",
         });
         window.dispatchEvent(
             new ErrorEvent("error", {
                 message: "ReferenceError: Can't find variable: zaloJSV2",
-                filename: "https://tpone.tadic.vn/app/trang-chu",
+                filename: "https://tpdholding.vn/app/trang-chu",
                 lineno: 1,
                 colno: 21,
                 error: zaloErr,
@@ -95,12 +95,12 @@ describe("tp_branding webview_error_guard", () => {
 
         const realErr = new ReferenceError("realAppBug is not defined");
         Object.defineProperty(realErr, "stack", {
-            value: "ReferenceError: realAppBug is not defined\n    at https://tpone.tadic.vn/web/assets/1/web.assets_web.min.js:10:2",
+            value: "ReferenceError: realAppBug is not defined\n    at https://tpdholding.vn/web/assets/1/web.assets_web.min.js:10:2",
         });
         window.dispatchEvent(
             new ErrorEvent("error", {
                 message: "ReferenceError: realAppBug is not defined",
-                filename: "https://tpone.tadic.vn/web/assets/1/web.assets_web.min.js",
+                filename: "https://tpdholding.vn/web/assets/1/web.assets_web.min.js",
                 lineno: 10,
                 colno: 2,
                 error: realErr,

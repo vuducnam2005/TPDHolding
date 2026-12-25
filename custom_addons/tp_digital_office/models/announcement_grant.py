@@ -94,7 +94,7 @@ def is_announcement_admin(user, company=None, lock=False):
     if not is_live_admin_user(user, company=company, lock=lock):
         return False
     is_original = getattr(user.sudo(), '_tp_is_original_admin', None)
-    return bool(is_original and is_original())
+    return bool(is_original and is_original(company=company, lock=lock))
 
 
 def is_delegated_publisher_admin(user, company=None, lock=False):

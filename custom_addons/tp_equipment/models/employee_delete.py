@@ -14,7 +14,6 @@ Integrates with the guarded permanent deletion flow:
 import uuid
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
 from .common import INTERNAL, TECH_STATE, lock_records
 from .move import MOVE_TYPES
 
@@ -46,7 +45,6 @@ class HrEmployeeEquipmentDelete(models.Model):
         Equipment = self.env["maintenance.equipment"].with_context(active_test=False)
         Move = self.env["tp.equipment.move"]
         MoveLine = self.env["tp.equipment.move.line"]
-        emp_ids = set(self.ids)
 
         plan = {}
         for employee in self:

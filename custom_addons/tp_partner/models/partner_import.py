@@ -521,7 +521,7 @@ def parse_khkd_workbook_bytes(raw_bytes, filename, filepath=""):
                     ambiguous_keys[(it["sheet_name"], it["source_row"])] = (
                         f"Trùng hoặc thiếu mã nguồn '{key_val}' trong workbook — cần đối chiếu thủ công."
                     )
-        for norm_name, items in by_name.items():
+        for _norm_name, items in by_name.items():
             if len(items) > 1:
                 codes = ", ".join(f"{it['source_key']} (dòng {it['source_row']})" for it in items)
                 for it in items:
@@ -762,6 +762,7 @@ class PartnerImportBatch(models.Model):
 
         return vals, prev, contacts_to_add, conflicts
 
+    @api.private
     @api.model
     def preview_excel_import(self, filepath):
         """Run a full zero-write dry-run preview against the current database from a file path."""
@@ -769,10 +770,13 @@ class PartnerImportBatch(models.Model):
         parsed = parse_khkd_workbook(filepath)
         return self._preview_parsed_workbook(parsed)
 
+    @api.private
     @api.model
     def preview_excel_bytes(self, raw_bytes, filename):
         """Run a full zero-write dry-run preview from uploaded workbook bytes."""
         self._check_import_access()
+        if len(raw_bytes or b"") > 25 * 1024 * 1024:
+            raise UserError("Tệp Excel nhập danh bạ vượt quá giới hạn an toàn 25 MB.")
         parsed = parse_khkd_workbook_bytes(raw_bytes, filename)
         return self._preview_parsed_workbook(parsed)
 
@@ -895,6 +899,7 @@ class PartnerImportBatch(models.Model):
             "preserved_conflicts": preserved_conflicts,
         }
 
+    @api.private
     @api.model
     def apply_excel_import(self, filepath, batch_code=None, owner_user_id=None):
         """Apply verified partner import idempotently with advisory lock, savepoints and provenance."""
@@ -902,10 +907,13 @@ class PartnerImportBatch(models.Model):
         parsed = parse_khkd_workbook(filepath)
         return self._apply_parsed_workbook(parsed, batch_code=batch_code, owner_user_id=owner_user_id)
 
+    @api.private
     @api.model
     def apply_excel_bytes(self, raw_bytes, filename, batch_code=None, owner_user_id=None):
         """Apply verified partner import from uploaded bytes (UI wizard)."""
         self._check_import_access()
+        if len(raw_bytes or b"") > 25 * 1024 * 1024:
+            raise UserError("Tệp Excel nhập danh bạ vượt quá giới hạn an toàn 25 MB.")
         parsed = parse_khkd_workbook_bytes(raw_bytes, filename)
         return self._apply_parsed_workbook(parsed, batch_code=batch_code, owner_user_id=owner_user_id)
 

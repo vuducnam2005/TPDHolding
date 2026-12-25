@@ -1,7 +1,7 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 {
     'name': 'TPD Holding — Yêu cầu phê duyệt',
-    'version': '20.0.2.9.6',
+    'version': '20.0.2.9.7',
     'summary': 'Nền tảng lập đề nghị, phê duyệt tuần tự và thực hiện sau duyệt dùng chung cho TPD Holding',
     'category': 'Operations',
     'author': 'TANPHAT ONE',
@@ -12,8 +12,6 @@
         'bus',
         'hr',
         'project',
-        'tp_core',
-        'tp_organization',
         'tp_web_home',
         'tp_branding',
         'tp_hr_attendance',

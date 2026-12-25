@@ -1,6 +1,4 @@
 """Self-service security: session-derived identity and native, identity-checked actions."""
-import base64
-import binascii
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessDenied, AccessError, UserError

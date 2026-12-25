@@ -348,8 +348,9 @@ class AttendanceCorrectionBridge(models.Model):
         return records
 
     def write(self, vals):
+        from odoo.addons.tp_hr_attendance.models.attendance_common import is_internal as is_att_internal
         res = super().write(vals)
-        if not self.env.context.get('_tp_attendance_internal'):
+        if not is_att_internal(self):
             self._tp_sync_to_request()
         return res
 
@@ -406,7 +407,8 @@ class AttendanceCorrectionBridge(models.Model):
 
     def _tp_sync_evidence_to_request(self, corr, req, owner_user):
         """Idempotently mirror corr.evidence_file <-> req.attachment_ids without duplicating files."""
-        if self.env.context.get('_tp_skip_evidence_mirror'):
+        from .request_common import SKIP_EVIDENCE_MIRROR
+        if self.env.context.get('_tp_skip_evidence_mirror') is SKIP_EVIDENCE_MIRROR:
             return
         Attachment = self.env['ir.attachment'].sudo()
         src_att = Attachment.search([
@@ -509,9 +511,11 @@ class TpRequestAttendanceHelper(models.Model):
                 corr_vals['evidence_file'] = base64.b64encode(raw_bytes).decode('ascii')
                 corr_vals['evidence_name'] = first_att.name or 'minh_chung'
 
-        CorrectionCtx = Correction.with_context(_tp_skip_evidence_mirror=True) if valid_atts else Correction
+        from .request_common import SKIP_EVIDENCE_MIRROR
+        mirror_flag = SKIP_EVIDENCE_MIRROR if valid_atts else False
+        CorrectionCtx = Correction.with_context(_tp_skip_evidence_mirror=SKIP_EVIDENCE_MIRROR) if valid_atts else Correction
         if rec and rec.attendance_correction_id:
-            corr = rec.attendance_correction_id.with_context(_tp_skip_evidence_mirror=bool(valid_atts))
+            corr = rec.attendance_correction_id.with_context(_tp_skip_evidence_mirror=mirror_flag)
             corr.write(corr_vals)
         else:
             corr = CorrectionCtx.create(corr_vals)

@@ -3,7 +3,7 @@
 **Trạng thái:** đề xuất thiết kế để chủ nghiệp vụ xác nhận; chưa phải quy chế, chưa tạo model/action/runtime.  
 **Ngày:** 28/10/2026 (Asia/Saigon). **Phạm vi:** TP Survey, TP Design, TP Contracts/Tasks, TP Finance, TP Documents, TP HR và TP Dashboard cùng các tác vụ nền.
 
-Tài liệu này mở rộng baseline BIZ-001 cho các bước F–M trong [TP_ENTERPRISE_PROCESS_MAP.md](TP_ENTERPRISE_PROCESS_MAP.md). Đọc cùng [TP_KD_WORKFLOW_AND_PERMISSIONS.md](TP_KD_WORKFLOW_AND_PERMISSIONS.md), [TP_KD_EVIDENCE_AND_ACCEPTANCE.md](TP_KD_EVIDENCE_AND_ACCEPTANCE.md), [TP_DATABASE_DESIGN.md](TP_DATABASE_DESIGN.md), [TP_DATA_DICTIONARY_AND_ACCESS_MATRIX.md](TP_DATA_DICTIONARY_AND_ACCESS_MATRIX.md), [TP_BIZ002_INTEGRATION_AND_REPORTING.md](TP_BIZ002_INTEGRATION_AND_REPORTING.md) và [TP_BIZ002_ACCEPTANCE_AND_READINESS.md](TP_BIZ002_ACCEPTANCE_AND_READINESS.md).
+Tài liệu này mở rộng baseline BIZ-001 cho các bước F–M trong [TP_ENTERPRISE_PROCESS_MAP.md](TP_ENTERPRISE_PROCESS_MAP.md). Đọc cùng TP_KD_WORKFLOW_AND_PERMISSIONS.md (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git), TP_KD_EVIDENCE_AND_ACCEPTANCE.md (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git), [TP_DATABASE_DESIGN.md](TP_DATABASE_DESIGN.md), [TP_DATA_DICTIONARY_AND_ACCESS_MATRIX.md](TP_DATA_DICTIONARY_AND_ACCESS_MATRIX.md), [TP_BIZ002_INTEGRATION_AND_REPORTING.md](TP_BIZ002_INTEGRATION_AND_REPORTING.md) và [TP_BIZ002_ACCEPTANCE_AND_READINESS.md](TP_BIZ002_ACCEPTANCE_AND_READINESS.md).
 
 Các role/capability dưới đây là tên đề xuất, không đồng nghĩa group Odoo đã có. Mỗi transition phải kiểm actor, capability, company/project/department scope, state trước, điều kiện dữ liệu, bằng chứng và concurrency/idempotency trong **một transaction Odoo**; frontend chỉ gọi command. `null`, `0`, số âm và chưa xác nhận giữ khác nhau. Không đặt hạn mức, SLA, bốn mắt hoặc ngày bắt buộc khi chưa có Q1–Q14. Quyền backend áp dụng đồng nhất cho ORM/RPC/API/export/file/chatter/notification/audit.
 
@@ -26,7 +26,7 @@ Mỗi bảng state dùng format: **actor/capability; scope; guards; evidence; ou
 | S01 P070–P074, P103–P107; T03 | QT-TC có HR/văn thư; CNTT vận hành NAS/BASE; có nhu cầu báo cáo quản trị | Quyền HR, retention/privacy, catalog/import/cutover, KPI cadence và incident: Q11–Q14 |
 | DEC-013–017, CTR-001, OPS-001 | BASE official; grant tiền theo project; read slice hợp đồng; đã diễn tập restore local | Các workflow F–M chưa runtime; không nhận source chuẩn Odoo có sẵn là đã cài/đã nghiệm thu |
 
-S01/S03/S05 và E01–E18 có registry/hash tại [bằng chứng BIZ-001](TP_KD_EVIDENCE_AND_ACCEPTANCE.md); chúng không tự chứng minh quy chế đang hiệu lực. Chưa có bộ hồ sơ kỹ thuật/HR/kế toán thật được chủ nghiệp vụ xác nhận cho F–M.
+S01/S03/S05 và E01–E18 có registry/hash tại bằng chứng BIZ-001 (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git); chúng không tự chứng minh quy chế đang hiệu lực. Chưa có bộ hồ sơ kỹ thuật/HR/kế toán thật được chủ nghiệp vụ xác nhận cho F–M.
 
 ## F — Khảo sát hiện trường (TP Survey)
 
@@ -161,7 +161,7 @@ Departure/role change must revoke grants and shares, reassign open tasks/docs, p
 
 Request nhân sự, assignment/grant, handover và departure case là record riêng; `handed_over` không thay trạng thái còn hiệu lực của grant. Quyết định nhân sự/ủy quyền có căn cứ và chữ ký riêng; review HR hoặc thao tác IT không thay chữ ký/BASE/pháp lý. Hồ sơ lương, BHXH, khoán cá nhân và năng lực/chứng chỉ là dữ liệu nhạy cảm cần catalog/privacy Q11, chưa được mở thành payroll engine.
 
-Phân công Q2-P1 tại [KD mục 7.4](TP_KD_WORKFLOW_AND_PERMISSIONS.md#74-ma-trận-q2-p1--trách-nhiệm-và-quyền-cần-xác-nhận) tách ACCESS-REQ, ACCESS-DEC và ACCESS-OPS theo trách nhiệm; công ty chưa xác nhận bắt buộc khác cá nhân. Nhật ký và bundle mô phỏng bàn giao B03 ở [readiness 7.1](TP_BIZ002_ACCEPTANCE_AND_READINESS.md#71-nhật-ký-quyết-định-và-nghiệm-thu-điền-khi-review); không có quyền/nghiệp vụ mới nào được kích hoạt từ tài liệu này.
+Phân công Q2-P1 tại KD mục 7.4 (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git) tách ACCESS-REQ, ACCESS-DEC và ACCESS-OPS theo trách nhiệm; công ty chưa xác nhận bắt buộc khác cá nhân. Nhật ký và bundle mô phỏng bàn giao B03 ở [readiness 7.1](TP_BIZ002_ACCEPTANCE_AND_READINESS.md#71-nhật-ký-quyết-định-và-nghiệm-thu-điền-khi-review); không có quyền/nghiệp vụ mới nào được kích hoạt từ tài liệu này.
 
 ## L — Dashboard, KPI, cảnh báo và báo cáo (TP Dashboard)
 
@@ -230,7 +230,7 @@ Nếu input downstream thiếu hoặc bản cũ bị supersede/void/disputed, do
 | `access.provision/revoke`, `grant.manage` | exact user/company/project/department | Q1/Q2, HR/IT owner |
 | `report.define/publish`, `import.release`, `backup.verify`, `incident.manage` | environment + domain | Q4–Q8, IT/security owner |
 
-Q1–Q8 hiện có trong [TP_KD_WORKFLOW_AND_PERMISSIONS.md](TP_KD_WORKFLOW_AND_PERMISSIONS.md) vẫn là cổng chung: Q1 thẩm quyền/hạn mức; Q2 phân tách lập–soát–record–verify và người cấp grant; Q3 BASE ID/evidence; Q4 thuế/gross-net/currency/ngày/kỳ; Q5 catalog work item/design stage; Q6 hóa đơn/thu/chi/feed/lịch đối chiếu; Q7 vượt khoán mẹ; Q8 sửa/void sau thanh lý, tạm ứng/giữ lại. BIZ-002 bổ sung Q9–Q14 trong [tích hợp/KPI](TP_BIZ002_INTEGRATION_AND_REPORTING.md) và [readiness](TP_BIZ002_ACCEPTANCE_AND_READINESS.md): Q9 project/task/handover; Q10 survey/design/KCS; Q11 hồ sơ/HR/privacy; Q12 import/cutover; Q13 KPI/threshold/export; Q14 backup/RPO/RTO/incident. Khi thiếu căn cứ, trạng thái/role là `proposed` hoặc `unconfirmed`, không tự chuyển sang `confirmed`.
+Q1–Q8 hiện có trong TP_KD_WORKFLOW_AND_PERMISSIONS.md (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git) vẫn là cổng chung: Q1 thẩm quyền/hạn mức; Q2 phân tách lập–soát–record–verify và người cấp grant; Q3 BASE ID/evidence; Q4 thuế/gross-net/currency/ngày/kỳ; Q5 catalog work item/design stage; Q6 hóa đơn/thu/chi/feed/lịch đối chiếu; Q7 vượt khoán mẹ; Q8 sửa/void sau thanh lý, tạm ứng/giữ lại. BIZ-002 bổ sung Q9–Q14 trong [tích hợp/KPI](TP_BIZ002_INTEGRATION_AND_REPORTING.md) và [readiness](TP_BIZ002_ACCEPTANCE_AND_READINESS.md): Q9 project/task/handover; Q10 survey/design/KCS; Q11 hồ sơ/HR/privacy; Q12 import/cutover; Q13 KPI/threshold/export; Q14 backup/RPO/RTO/incident. Khi thiếu căn cứ, trạng thái/role là `proposed` hoặc `unconfirmed`, không tự chuyển sang `confirmed`.
 
 Các câu hỏi thiết kế BIZ-002 bổ sung cần giữ mở trong gói thiết kế/acceptance: **Q9** vòng đời project/task/BASE và handoff; **Q10** tiêu chuẩn khảo sát–thiết kế/BIM/KCS, issue và release; **Q11** HR, khoán cá nhân, privacy và retention hồ sơ; **Q12** data dictionary/catalog/import/cutover; **Q13** KPI, công thức, cadence/freshness và owner cảnh báo; **Q14** vận hành, RPO/RTO/SLA, backup/restore và incident. Tài liệu này chỉ tham chiếu nhóm câu hỏi, không tự chốt chúng.
 

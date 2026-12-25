@@ -160,56 +160,6 @@
         > label { flex: 1 1 145px; }
         select, input { width: 100%; min-width: 0; }
     }
-    .o_tp_att_image_log_controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: 12px;
-        > label { flex: 1 1 180px; min-width: 0; }
-        select, input { width: 100%; min-width: 0; }
-    }
-    .o_tp_att_image_table_wrap {
-        width: 100%;
-        max-height: 440px;
-        overflow: auto;
-        border: 1px solid var(--att-line);
-        border-radius: 8px;
-    }
-    .o_tp_att_image_table {
-        font-size: 13px;
-        thead th {
-            position: sticky;
-            top: 0;
-            z-index: 1;
-            background: var(--att-head);
-            border-bottom: 1px solid var(--att-line);
-            white-space: nowrap;
-        }
-    }
-    .o_tp_att_image_pair {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .o_tp_att_thumb {
-        width: 36px;
-        height: 36px;
-        border-radius: 6px;
-        object-fit: cover;
-        border: 1px solid var(--att-line);
-        background: var(--att-head);
-    }
-    .o_tp_att_thumb_empty {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 6px;
-        border: 1px dashed var(--att-line);
-        color: var(--att-muted);
-        font-size: 12px;
-    }
 }
 
 @media (max-width: 767.98px) {
@@ -217,65 +167,8 @@
         padding-inline: 12px;
         .o_tp_att_admin_grid { grid-template-columns: minmax(0, 1fr); }
         .o_tp_att_admin_export_fields > button { flex: 1 1 100%; min-height: 44px; }
-        .o_tp_att_image_log_controls > button { flex: 1 1 100%; min-height: 44px; }
-        .o_tp_att_admin_export_fields,
-        .o_tp_att_image_log_controls {
+        .o_tp_att_admin_export_fields {
             select, input { min-height: 44px; font-size: 16px; }
-        }
-        .o_tp_att_image_table_wrap {
-            max-height: none;
-            overflow: visible;
-            border: 0;
-        }
-        .o_tp_att_image_table {
-            thead {
-                position: absolute;
-                width: 1px;
-                height: 1px;
-                overflow: hidden;
-                clip: rect(0 0 0 0);
-            }
-            tbody {
-                display: grid;
-                gap: 8px;
-            }
-            tbody tr {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-                gap: 6px 12px;
-                padding: 12px;
-                background: var(--att-surface);
-                border: 1px solid var(--att-line);
-                border-radius: 10px;
-            }
-            tbody td {
-                display: block;
-                padding: 0;
-                border: 0;
-                text-align: left !important;
-                min-width: 0;
-            }
-            tbody td[data-label]::before {
-                content: attr(data-label);
-                display: block;
-                font-size: 11px;
-                font-weight: 600;
-                color: var(--att-muted);
-                margin-bottom: 2px;
-            }
-            tbody td:last-child {
-                grid-column: 1 / -1;
-                padding-top: 4px;
-                > div {
-                    display: flex !important;
-                    width: 100%;
-                    gap: 8px;
-                }
-                .btn {
-                    flex: 1 1 auto;
-                    min-height: 44px;
-                }
-            }
         }
     }
 }

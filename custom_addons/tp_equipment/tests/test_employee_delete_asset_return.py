@@ -1,7 +1,6 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 import uuid
-from odoo import Command, fields
-from odoo.exceptions import UserError
+from odoo import fields
 from odoo.tests import tagged
 from odoo.addons.tp_hr_workspace.tests.test_hr_workspace import BaseHrWorkspace
 from odoo.addons.tp_equipment.models.common import INTERNAL

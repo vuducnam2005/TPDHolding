@@ -338,7 +338,7 @@ def postcheck(cr, mapping):
             problems.append(f"old table still present: {old}")
         if _table_exists(cr, new):
             objs, _cols = _objects(cr, new)
-            for kind, name, _c in objs:
+            for _kind, name, _c in objs:
                 if not name.startswith(new + "_") and not (len(name) == 63 and name.startswith(new[:20])):
                     problems.append(f"{new}: object not named after the new table: {name}")
     olds = [t["old"] for t in mapping["tables"]]

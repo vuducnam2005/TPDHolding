@@ -100,23 +100,6 @@
     &.o_muted { background: var(--att-none-bg); color: var(--att-none); }
 }
 
-// Compact realtime attendance status bar across Tổng quan, Bảng công and Công của tôi.
-.o_tp_att_rt_bar {
-    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 12.5px;
-}
-.o_tp_att_rt_pill {
-    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-weight: 600;
-    background: var(--att-none-bg); color: var(--att-none);
-    .oi { font-size: 14px; }
-    &.o_ok { background: var(--att-ok-bg); color: var(--att-ok); }
-    &.o_info { background: var(--att-soft); color: var(--att-accent); }
-    &.o_warn { background: var(--att-warn-bg); color: var(--att-warn); }
-    &.o_danger { background: var(--att-danger-bg); color: var(--att-danger); }
-}
-.o_tp_att_rt_age {
-    color: var(--att-muted); font-size: 12px; font-variant-numeric: tabular-nums;
-}
-
 // Tables (day, period, person, history). Mobile turns rows into labelled cards.
 .o_tp_att_table_wrap { overflow: auto; background: var(--att-surface); border: 1px solid var(--att-line); border-radius: 12px; max-height: calc(100vh - 250px); }
 .o_tp_att_table {

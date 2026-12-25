@@ -163,7 +163,6 @@ class TestFaceDataManagement(AttendanceCase):
     # 1, 2, 3. 3-Tier Admin RBAC, Regular Employee Block & DEC-062/076 Protection
     def test_01_three_tier_admin_rbac_and_protected_admin_boundary(self):
         portrait = _make_portrait_b64()
-        Face = self.env["tp.hr.attendance.face.profile"]
 
         # Regular employee & non-admin HR manager MUST be blocked everywhere
         for denied_user in (self.viewer, self.manager):
@@ -389,7 +388,7 @@ class TestFaceDataManagement(AttendanceCase):
             )
             prof_b = self.env["tp.hr.attendance.face.profile"].sudo().browse(r_add["profile_id"])
             t_add_v1 = self.env["tp.hr.attendance.face.task"].sudo().browse(r_add["task_id"])
-            r_del = self.env_for(self.system_admin)["tp.hr.attendance.face.profile"].tp_face_delete(prof_b.id)
+            self.env_for(self.system_admin)["tp.hr.attendance.face.profile"].tp_face_delete(prof_b.id)
             self.assertEqual(t_add_v1.state, "superseded")
             # Late callback for v1 MUST NOT revive confirmed state!
             self._deliver_step_ack(t_add_v1, pin_snapshot={"pin": "37", "user_exists": True, "biodata_face_count": 1})

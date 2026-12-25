@@ -116,7 +116,7 @@ BASE unavailable giữ decision pending/unknown; NAS/DMS unavailable giữ metad
 
 ## 7. Câu hỏi còn mở
 
-Q1–Q8 giữ nguyên tại [workflow KD](TP_KD_WORKFLOW_AND_PERMISSIONS.md). BIZ-002 bổ sung:
+Q1–Q8 giữ nguyên tại workflow KD (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git). BIZ-002 bổ sung:
 
 | Mã | Cần xác nhận | Đầu mối đề xuất | Chặn |
 | --- | --- | --- | --- |

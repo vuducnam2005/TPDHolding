@@ -9,4 +9,5 @@ from . import (
     test_logic,
     test_overview_rollover,
     test_prune,
+    test_sec_qa_001,
 )

@@ -690,7 +690,8 @@ class AttendanceDayOverview(models.Model):
             latest_corr.setdefault((corr.employee_id.id, corr.work_date), corr)
         cleared_map = {k: c for k, c in latest_corr.items() if c.operation_kind == 'clear_day'}
         plan = self._tp_plan(company, ids, start, end)
-        now = self.env.context.get('_tp_att_now_local') or local_now(
+        ctx_now = self.env.context.get('_tp_att_now_local')
+        now = ctx_now if isinstance(ctx_now, datetime) else local_now(
             self._tp_business_tz(company), now_utc=self._tp_now_utc(),
         )
         now_hour = now.hour + now.minute / 60
@@ -1089,7 +1090,6 @@ class AttendanceDayOverview(models.Model):
         gw_sources = sources.filtered(lambda source: source.kind == 'device_gateway')
         gw_live = gw_sources.filtered(lambda source: source.live_enabled and source.state != 'paused')[:1]
         enti_sources = sources.filtered(lambda source: source.kind == 'enti_api')
-        live = enti_sources.filtered(lambda source: source.live_enabled and source.state != 'paused')[:1]
         last_event = self.env['tp.hr.attendance.event'].sudo().search([('company_id', '=', company.id)],
                                                                       order='timestamp desc', limit=1)
         latest_enti = self.env['tp.hr.attendance.enti.day'].sudo().search(

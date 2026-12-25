@@ -103,7 +103,7 @@ class IrHttp(models.AbstractModel):
         if response is None or not hasattr(response, 'headers'):
             return
         try:
-            env = request.env if request and getattr(request, 'cr', None) else None
+            env = request.env if (request and getattr(request, 'db', None)) else None
         except Exception:  # noqa: BLE001
             env = None
 
@@ -114,7 +114,10 @@ class IrHttp(models.AbstractModel):
 
         path = request.httprequest.path if request and getattr(request, 'httprequest', None) else ''
         # Prevent shared proxies/CDNs from caching authenticated or login pages across users
-        if path and not path.startswith(('/web/assets/', '/web/static/', '/tp_')) and 'Cache-Control' not in response.headers:
+        is_static_asset = path.startswith(('/web/assets/', '/web/static/')) or (
+            path.startswith('/tp_') and '/static/' in path
+        )
+        if path and not is_static_asset and 'Cache-Control' not in response.headers:
             has_uid = bool(getattr(request, 'session', None) and request.session.uid)
             if has_uid or path in ('/dang-nhap', '/web/login', '/app') or path.startswith('/app/'):
                 response.headers['Cache-Control'] = 'private, no-store'

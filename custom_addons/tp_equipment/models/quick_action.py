@@ -5,7 +5,6 @@ company, recipient, holder and version under row locks (stable id order), then r
 handover documents (``tp.equipment.move`` + ``action_done``) in the same transaction: a swap
 either returns A *and* assigns B, or changes nothing. JavaScript never writes custody fields.
 """
-import ast
 import hashlib
 import json
 import re

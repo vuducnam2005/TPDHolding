@@ -11,4 +11,5 @@ from . import (
     test_hr_profile,
     test_passkey_roles,
     test_reporting_scope,
+    test_sec_qa_001,
 )

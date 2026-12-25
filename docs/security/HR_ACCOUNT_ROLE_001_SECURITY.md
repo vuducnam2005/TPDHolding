@@ -1,7 +1,7 @@
 # HR-ACCOUNT-ROLE-001 — Danh tính và quản trị vai trò
 
 12/11/2026. Quyết định trực tiếp của người dùng; bổ sung policy HEAD hiện hành,
-không thay thẩm quyền nghiệp vụ của [ma trận KH-KD](KD_ACCESS_002_ROLE_MATRIX.md).
+không thay thẩm quyền nghiệp vụ của ma trận phân quyền doanh nghiệp ([TP_ENTERPRISE_ACCESS_MATRIX.md](TP_ENTERPRISE_ACCESS_MATRIX.md)).
 
 CHG-20261112-007: thao tác Đổi chức vụ chỉ có trong chi tiết nhân viên. Extension
 trên `tp.kd.department.role` trong addon HR thêm unique index

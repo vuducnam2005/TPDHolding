@@ -1,7 +1,7 @@
 """ACCOUNT_SECURITY passkey flow over real HTTP with native auth_passkey.
 
 A software authenticator (tests only) signs genuine WebAuthn payloads for the
-production RP ID ``tpone.tadic.vn``; every check stays native. These tests
+production RP ID ``tpdholding.vn``; every check stays native. These tests
 prove the software flow, not a physical biometric device.
 """
 import json
@@ -72,7 +72,7 @@ class TestPasskeyFlow(PasskeyHttpMixin, HttpCase):
         self.assertTrue(page.xpath("//input[@name='password']"), 'Password login must stay available.')
         self.assertTrue(page.xpath("//input[@name='webauthn_response']"))
         options = self.start_auth()
-        self.assertEqual(options['rpId'], 'tpone.tadic.vn')
+        self.assertEqual(options['rpId'], 'tpdholding.vn')
         self.assertEqual(options['userVerification'], 'required')
         self.assertFalse(options.get('allowCredentials'), 'Discoverable login must not list credentials.')
 
@@ -248,7 +248,7 @@ class TestPasskeyFlow(PasskeyHttpMixin, HttpCase):
         self.assertEqual(wizard['res_model'], 'res.users.identitycheck')
         for assertion in (
             authenticator.assertion(self.start_auth()['challenge'], bad_signature=True),
-            SoftAuthenticator('tpone.tadic.vn', 'https://tpone.tadic.vn').assertion(self.start_auth()['challenge']),
+            SoftAuthenticator('tpdholding.vn', 'https://tpdholding.vn').assertion(self.start_auth()['challenge']),
         ):
             error = self.rpc_error('res.users.identitycheck', 'run_check', [wizard['res_id']],
                                    context={'password': json.dumps(assertion)})

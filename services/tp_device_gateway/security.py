@@ -89,6 +89,11 @@ def build_signed_headers(gateway_id: str, secret: str, raw_body: bytes) -> dict[
     }
 
 
+_NONCE_LOCK = threading.Lock()
+_SEEN_NONCES: dict[str, float] = {}
+_MAX_NONCES = 4096
+
+
 def verify_signed_request(
     valid_secrets: Iterable[str],
     timestamp: str,
@@ -99,7 +104,7 @@ def verify_signed_request(
     max_skew_sec: int = 300,
     now_epoch: float | None = None,
 ) -> tuple[bool, str]:
-    """Verify HMAC-SHA256 signed request with anti-replay timestamp window and dual-key rotation."""
+    """Verify HMAC-SHA256 signed request with anti-replay timestamp window, nonce cache, and dual-key rotation."""
     secrets_list = [s for s in valid_secrets if s]
     if not secrets_list:
         return False, "gateway_secret_not_configured"
@@ -115,11 +120,29 @@ def verify_signed_request(
     now = time.time() if now_epoch is None else now_epoch
     if abs(now - ts_val) > max_skew_sec:
         return False, "timestamp_out_of_window"
+    matched = False
     for candidate_secret in secrets_list:
         expected = compute_signature(candidate_secret, ts_clean, nonce_clean, raw_body).lower()
         if hmac.compare_digest(expected, sig_clean):
-            return True, "ok"
-    return False, "invalid_signature"
+            matched = True
+            break
+    if not matched:
+        return False, "invalid_signature"
+    nonce_key = f"{sig_clean}:{ts_clean}:{nonce_clean}"
+    ttl = max(60, int(max_skew_sec) * 2)
+    with _NONCE_LOCK:
+        cutoff = now - ttl
+        if len(_SEEN_NONCES) >= _MAX_NONCES:
+            for k in [k for k, t in _SEEN_NONCES.items() if t < cutoff]:
+                _SEEN_NONCES.pop(k, None)
+            if len(_SEEN_NONCES) >= _MAX_NONCES:
+                oldest = min(_SEEN_NONCES, key=_SEEN_NONCES.get)
+                _SEEN_NONCES.pop(oldest, None)
+        seen = _SEEN_NONCES.get(nonce_key)
+        if seen is not None and seen >= cutoff:
+            return False, "replayed_nonce"
+        _SEEN_NONCES[nonce_key] = now
+    return True, "ok"
 
 
 def normalize_ip(raw_ip: str) -> str:

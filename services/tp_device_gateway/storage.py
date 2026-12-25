@@ -968,7 +968,6 @@ class GatewayStorage:
             # Reconcile device_snapshots on confirmed delete or read-back verification commands
             if new_status == "succeeded" and row["pin"]:
                 op = row["operation_type"]
-                sent_at = row["sent_at"] or ""
                 if op in ("delete_face", "delete_biophoto", "delete_biodata", "archive_remove_face"):
                     self._conn.execute(
                         """

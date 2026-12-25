@@ -2,7 +2,7 @@
 
 Ngày: 16/11/2026. Task **CORP-REPORT-001**, DEC-048, CHG-20261116-004/005/006.
 Trạng thái hiện hành CHG-20261116-008: **ĐANG TRIỂN KHAI VÀ KIỂM THỬ NATIVE TRÊN TEST18079**; as-built ở mục 14. Main18069 chưa áp; nghiệm thu nghiệp vụ và authority thật còn riêng. Các phần phân tích ban đầu bên dưới giữ lịch sử thiết kế.
-Prompt thực thi: [CLAUDE_CORP_REPORT_001_FULL_MODULE.md](../prompts/CLAUDE_CORP_REPORT_001_FULL_MODULE.md).
+Prompt thực thi: CLAUDE_CORP_REPORT_001_FULL_MODULE.md (`../prompts/CLAUDE_CORP_REPORT_001_FULL_MODULE.md`, đã lưu lịch sử Git).
 Phiên điều phối phân tích tài liệu và source; không code, nhập Word/Excel,
 đổi quyền người thật hoặc áp môi trường. Các vai trò, lịch và state chi tiết
 bên dưới là đề xuất cho phiên đặc tả, không phải quyết định nhân sự/thẩm quyền.

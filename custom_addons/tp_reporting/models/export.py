@@ -48,7 +48,9 @@ def xml_text(value):
 
 def safe_cell(value):
     value = text(value)
-    return "'" + value if value.lstrip().startswith(('=', '+', '-', '@')) else value
+    if value and (value.lstrip(' \t\r\n').startswith(('=', '+', '-', '@')) or value.startswith(('\t', '\r', '\n'))):
+        return "'" + value
+    return value
 
 
 def document_sections(payload):
@@ -317,12 +319,12 @@ class ReportingExport(models.AbstractModel):
             sheet = book.add_worksheet(title)
             sheet.freeze_panes(1, 0)
             sheet.set_column(0, len(columns) - 1, 25, wrap)
-            for column, (field_key, label) in enumerate(columns):
+            for column, (_field_key, label) in enumerate(columns):
                 sheet.write_string(0, column, label, header)
             for index, row in enumerate(rows, 1):
                 if index >= 1048576:
                     raise UserError(_('Vượt giới hạn dòng Excel; chia bộ lọc thành nhiều lần xuất.'))
-                for column, (key, field_label) in enumerate(columns):
+                for column, (key, _field_label) in enumerate(columns):
                     value = row.get(key)
                     if type(value) in (int, float):
                         sheet.write_number(index, column, value)

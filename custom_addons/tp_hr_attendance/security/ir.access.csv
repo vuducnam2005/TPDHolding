@@ -11,8 +11,10 @@ access_att_correction_reviewer,Attendance corrections direct manager and decider
 access_att_correction_admin,Attendance corrections admins (Original + delegated) read,tp.hr.attendance.correction,base.group_system,r,"[('state', '!=', 'draft')]"
 access_att_correction_manager,Attendance corrections HR manager,tp.hr.attendance.correction,hr.group_hr_manager,r,"[('state', '!=', 'draft')]"
 rule_att_correction_company,Attendance corrections company,tp.hr.attendance.correction,,crud,"[('company_id', 'in', company_ids)]"
-access_att_review_wizard_user,Attendance review dialog,tp.hr.attendance.review.wizard,base.group_user,crud,
-access_att_withdraw_wizard_user,Attendance withdraw dialog,tp.hr.attendance.withdraw.wizard,base.group_user,crud,
+access_att_review_wizard_user,Attendance review dialog,tp.hr.attendance.review.wizard,base.group_user,crud,"[('create_uid', '=', user.id)]"
+rule_att_review_wizard_owner,Attendance review dialog creator isolation,tp.hr.attendance.review.wizard,,crud,"[('create_uid', '=', user.id)]"
+access_att_withdraw_wizard_user,Attendance withdraw dialog,tp.hr.attendance.withdraw.wizard,base.group_user,crud,"[('create_uid', '=', user.id)]"
+rule_att_withdraw_wizard_owner,Attendance withdraw dialog creator isolation,tp.hr.attendance.withdraw.wizard,,crud,"[('create_uid', '=', user.id)]"
 access_att_source_manager,Attendance device sources HR manager,tp.hr.attendance.source,hr.group_hr_manager,crud,
 access_att_source_admin,Attendance device sources Admin,tp.hr.attendance.source,base.group_system,crud,
 rule_att_source_company,Attendance device sources company,tp.hr.attendance.source,,crud,"[('company_id', 'in', company_ids)]"

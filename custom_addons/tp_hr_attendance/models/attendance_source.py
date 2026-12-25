@@ -33,6 +33,7 @@ _logger = logging.getLogger(__name__)
 ADVISORY_KEY = 761121
 INGEST_MAX = 5000
 CREDENTIAL_RE = re.compile(r'^[A-Z][A-Z0-9_]{2,63}$')
+_SKIP_DAY_LOC_SYNC = object()
 SOURCE_STATES = [
     ('not_configured', 'Chưa cấu hình'),
     ('ready', 'Sẵn sàng'),
@@ -204,7 +205,7 @@ class AttendanceSource(models.Model):
         if 'location_name' in vals:
             vals = dict(vals, location_name=normalize_location(self.env, vals['location_name']) or False)
         res = super().write(vals)
-        if 'location_name' in vals and not self.env.context.get('_tp_skip_day_loc_sync'):
+        if 'location_name' in vals and self.env.context.get('_tp_skip_day_loc_sync') is not _SKIP_DAY_LOC_SYNC:
             for source in self:
                 source._tp_sync_day_locations(source.location_name or '', apply_all=False)
         return res
@@ -241,7 +242,7 @@ class AttendanceSource(models.Model):
         old = source.location_name or ''
         changed = (old != clean)
         if changed:
-            internal(source.with_context(_tp_skip_day_loc_sync=True)).write({'location_name': clean or False})
+            internal(source.with_context(_tp_skip_day_loc_sync=_SKIP_DAY_LOC_SYNC)).write({'location_name': clean or False})
         updated_days = source._tp_sync_day_locations(clean, apply_all=bool(apply_all))
         if changed or updated_days:
             _logger.info('Attendance source %s location updated by uid=%s (apply_all=%s, %s days)',

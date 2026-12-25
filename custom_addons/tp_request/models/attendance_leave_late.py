@@ -18,7 +18,6 @@ from .request_common import (
     LEAVE_UNITS,
     SWAP_KINDS,
     TRIP_KINDS,
-    active_internal_users,
     compute_business_trip_details,
     compute_early_leave_details,
     compute_late_arrival_details,

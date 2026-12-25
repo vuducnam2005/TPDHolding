@@ -194,8 +194,13 @@ def _compute_hmac(secret, timestamp, nonce, raw_body):
     return hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
 
 
+_NONCE_CACHE_LOCK = threading.Lock()
+_SEEN_GATEWAY_NONCES = {}
+_MAX_NONCE_CACHE_SIZE = 4096
+
+
 def verify_gateway_hmac(env, *, timestamp, nonce, signature, raw_body, max_skew_sec=300):
-    """Verify HMAC-SHA256 headers against hot-reloaded active/previous secrets."""
+    """Verify HMAC-SHA256 headers against hot-reloaded active/previous secrets with replay cache."""
     sec = get_gateway_secrets(env)
     valid = sec["valid_secrets"]
     if not valid:
@@ -209,13 +214,33 @@ def verify_gateway_hmac(env, *, timestamp, nonce, signature, raw_body, max_skew_
         ts_val = int(ts_clean)
     except ValueError:
         return False, "invalid_timestamp"
-    if abs(time.time() - ts_val) > max_skew_sec:
+    now_ts = time.time()
+    if abs(now_ts - ts_val) > max_skew_sec:
         return False, "timestamp_out_of_window"
+    matched = False
     for candidate in valid:
         expected = _compute_hmac(candidate, ts_clean, nonce_clean, raw_body).lower()
         if hmac.compare_digest(expected, sig_clean):
-            return True, "ok"
-    return False, "invalid_signature"
+            matched = True
+            break
+    if not matched:
+        return False, "invalid_signature"
+    nonce_key = f"{sig_clean}:{ts_clean}:{nonce_clean}"
+    ttl = max(60, int(max_skew_sec) * 2)
+    with _NONCE_CACHE_LOCK:
+        cutoff = now_ts - ttl
+        if len(_SEEN_GATEWAY_NONCES) >= _MAX_NONCE_CACHE_SIZE:
+            expired = [k for k, seen_at in _SEEN_GATEWAY_NONCES.items() if seen_at < cutoff]
+            for k in expired:
+                _SEEN_GATEWAY_NONCES.pop(k, None)
+            if len(_SEEN_GATEWAY_NONCES) >= _MAX_NONCE_CACHE_SIZE:
+                oldest_key = min(_SEEN_GATEWAY_NONCES, key=_SEEN_GATEWAY_NONCES.get)
+                _SEEN_GATEWAY_NONCES.pop(oldest_key, None)
+        seen_at = _SEEN_GATEWAY_NONCES.get(nonce_key)
+        if seen_at is not None and seen_at >= cutoff:
+            return False, "replayed_nonce"
+        _SEEN_GATEWAY_NONCES[nonce_key] = now_ts
+    return True, "ok"
 
 
 def _is_private_ip(raw_ip):
@@ -532,6 +557,7 @@ class AttendanceSourceGateway(models.Model):
         return self.sudo().search(base, order="id", limit=1)
 
     # ------------------------------------------------------------------ heartbeat ingestion
+    @api.private
     @api.model
     def tp_receive_gateway_heartbeat(self, payload):
         gateway_id = str(payload.get("gateway_id") or "").strip()
@@ -609,6 +635,7 @@ class AttendanceSourceGateway(models.Model):
         return {"ok": True, "source_id": source.id}
 
     # ------------------------------------------------------------------ event ingestion (gateway -> Odoo)
+    @api.private
     @api.model
     def tp_ingest_gateway_payload(self, payload):
         gateway_id = str(payload.get("gateway_id") or "").strip()
@@ -625,6 +652,7 @@ class AttendanceSourceGateway(models.Model):
             return {"ok": False, "error": "gateway_source_not_configured"}
         return source.tp_ingest_gateway_events(events)
 
+    @api.private
     def tp_ingest_gateway_events(self, events):
         """Process a batch of normalized device events transactionally with strict dedupe & precedence."""
         self.ensure_one()

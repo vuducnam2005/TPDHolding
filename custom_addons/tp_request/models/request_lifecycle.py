@@ -9,6 +9,7 @@ from .request_common import (
     ADMIN_LEVEL_RULES,
     ALL_ATTENDANCE_HANDLER_KINDS,
     ATTENDANCE_BRIDGE_HANDLER_KINDS,
+    INTERNAL,
     add_company_working_hours,
     format_dt_local,
     internal,
@@ -188,8 +189,10 @@ class TpRequestLifecycle(models.Model):
 
     # ------------------------------------------------------------------ Delegation-aware Workflow Overrides
     def _tp_record_actor_decision(self, step, actor, decision, note, decision_mode, now):
-        delegation_id = self.env.context.get('_tp_active_delegation_id') or 0
-        acted_by = self.env.context.get('_tp_acted_by_user') or actor
+        raw_del = self.env.context.get('_tp_active_delegation_id')
+        delegation_id = raw_del[1] if (isinstance(raw_del, tuple) and len(raw_del) == 2 and raw_del[0] is INTERNAL) else 0
+        raw_acted = self.env.context.get('_tp_acted_by_user')
+        acted_by = raw_acted[1] if (isinstance(raw_acted, tuple) and len(raw_acted) == 2 and raw_acted[0] is INTERNAL) else actor
         row = super()._tp_record_actor_decision(step, actor, decision, note, decision_mode, now)
         if delegation_id and row:
             internal(row).write({
@@ -206,9 +209,9 @@ class TpRequestLifecycle(models.Model):
         if not del_rec:
             return self, seat_user, dmode, self.env['tp.request.delegation']
         ctx_self = self.with_context(
-            _tp_active_delegation_id=del_rec.id,
-            _tp_acted_by_user=actor,
-            tp_delegation_label=f'Ủy quyền thay mặt cho {seat_user.sudo().name}',
+            _tp_active_delegation_id=(INTERNAL, del_rec.id),
+            _tp_acted_by_user=(INTERNAL, actor),
+            tp_delegation_label=(INTERNAL, f'Ủy quyền thay mặt cho {seat_user.sudo().name}'),
         )
         return ctx_self, seat_user, dmode, del_rec
 
@@ -421,7 +424,7 @@ class TpRequestLifecycle(models.Model):
             raise UserError(_('Bước duyệt này không hỗ trợ thao tác trả lại bổ sung.'))
         now = fields.Datetime.now()
         seat_user = del_rec.delegator_id
-        ctx_self = self.with_context(_tp_active_delegation_id=del_rec.id, _tp_acted_by_user=self.env.user)
+        ctx_self = self.with_context(_tp_active_delegation_id=(INTERNAL, del_rec.id), _tp_acted_by_user=(INTERNAL, self.env.user))
         ctx_self._tp_record_actor_decision(step, seat_user, 'returned', clean_reason, 'delegated', now)
         self._tp_skip_pending_decisions(step, exclude_user=seat_user)
         internal(step).write({'state': 'returned', 'decided_by_id': self.env.uid, 'decided_at': now, 'decision_note': clean_reason, 'decision_mode': 'delegated'})
@@ -473,7 +476,7 @@ class TpRequestLifecycle(models.Model):
             raise UserError(_('Loại đề nghị này không hỗ trợ thao tác từ chối ở bước hiện tại.'))
         now = fields.Datetime.now()
         seat_user = del_rec.delegator_id
-        ctx_self = self.with_context(_tp_active_delegation_id=del_rec.id, _tp_acted_by_user=self.env.user)
+        ctx_self = self.with_context(_tp_active_delegation_id=(INTERNAL, del_rec.id), _tp_acted_by_user=(INTERNAL, self.env.user))
         ctx_self._tp_record_actor_decision(step, seat_user, 'rejected', clean_reason, 'delegated', now)
         self._tp_skip_pending_decisions(step, exclude_user=seat_user)
         internal(step).write({'state': 'rejected', 'decided_by_id': self.env.uid, 'decided_at': now, 'decision_note': clean_reason, 'decision_mode': 'delegated'})
@@ -551,7 +554,7 @@ class TpRequestLifecycle(models.Model):
             'beneficiary_note': self.beneficiary_note,
             'custom_values_json': self.custom_values_json,
         }
-        new_req = self.with_context(_tp_skip_write_audit=True).create(vals)
+        new_req = self.with_context(_tp_skip_write_audit=INTERNAL).create(vals)
         internal(new_req).write({'source_request_id': self.id, 'content_version': 1, 'submission_cycle': 0})
 
         if copy_attachments:

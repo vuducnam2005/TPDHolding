@@ -1,8 +1,8 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from odoo import Command, fields
+from odoo import Command
 from odoo.addons.tp_request.controllers.main import _safe_excel_cell
 from odoo.addons.tp_request.models.request_common import UTC, add_company_working_hours, internal
 from odoo.exceptions import AccessError, UserError

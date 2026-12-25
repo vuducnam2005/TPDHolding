@@ -2,7 +2,7 @@
 import contextlib
 
 import odoo.modules.registry
-from odoo import SUPERUSER_ID, api, http
+from odoo import http
 from odoo.http import request
 
 from odoo.addons.auth_signup.controllers.main import AuthSignupHome
@@ -98,14 +98,10 @@ class TpLoginHomeController(AuthSignupHome, TotpHome):
                 qcontext['tp_login_notice'] = notice
         return response
 
-    @http.route()
+    @http.route('/web/become', type='http', auth='user', sitemap=False, readonly=True)
     def switch_to_admin(self):
-        response = super().switch_to_admin()
-        if request.session.uid:
-            if not request.env.cr.readonly:
-                request.env['res.users'].browse(request.session.uid)._tp_register_winning_session(request.session)
-            else:
-                with odoo.modules.registry.Registry(request.db).cursor() as cr:
-                    env = api.Environment(cr, SUPERUSER_ID, {})
-                    env['res.users'].browse(request.session.uid)._tp_register_winning_session(request.session)
-        return response
+        # SEC-QA-CLEANUP-001 / DEC-076: Block HTTP /web/become session escalation to SUPERUSER_ID (uid=1).
+        # Allowing base.group_system users (such as delegated business Admins) to become uid=1 would bypass
+        # 3-tier admin capability boundaries and record audit trails as Superuser instead of the real actor.
+        from werkzeug.exceptions import Forbidden
+        raise Forbidden()

@@ -34,11 +34,13 @@ class TpPersonalOperationLog(models.Model):
 
     _tp_personal_op_unique = models.UniqueIndex("(actor_id, operation, token)")
 
+    @api.private
     @api.model
     def compute_fingerprint(self, payload):
         raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
+    @api.private
     @api.model
     def acquire_or_replay(self, operation, token, payload, legacy_payload=None):
         """Serialize same-(actor, operation, token) calls via advisory transaction lock.
@@ -78,6 +80,7 @@ class TpPersonalOperationLog(models.Model):
                     return rec, clean_token, fp
         return None, clean_token, fp
 
+    @api.private
     @api.model
     def record_success(self, operation, clean_token, fingerprint, target):
         if not clean_token or not target:

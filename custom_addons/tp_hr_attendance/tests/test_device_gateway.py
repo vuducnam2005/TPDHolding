@@ -29,7 +29,7 @@ from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
 from .common import AttendanceCase
-from odoo.addons.tp_hr_attendance.models.attendance_common import DEFAULT_TZ, internal, local_today
+from odoo.addons.tp_hr_attendance.models.attendance_common import DEFAULT_TZ, internal
 from odoo.addons.tp_hr_attendance.models.device_gateway import (
     _compute_hmac,
     is_internal_gateway_request,

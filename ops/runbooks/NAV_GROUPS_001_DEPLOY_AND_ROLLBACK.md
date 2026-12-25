@@ -24,7 +24,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scri
 
 Kết quả mong đợi: `DEV DEPLOYED OK: sha=<sha> health=200 env=dev-review`. Log `tp-dev-odoo` không có `ERROR`/`Traceback`.
 
-Lưu ý: ingress Cloudflare của `tpone.tadic.vn` hiện vẫn trỏ về `8069` (Production). Để xem DEV, dùng cổng chuyển tiếp SSH từ laptop. Cách này không đổi gì trên server.
+Lưu ý: môi trường DEV chỉ lắng nghe nội bộ tại `http://127.0.0.1:8079` (`https://tpdholding.vn` phục vụ Production `8069`). Để xem DEV, dùng cổng chuyển tiếp SSH từ laptop. Cách này không đổi gì trên server.
 
 ```powershell
 ssh -F D:/TANPHAT-SSH/config -N -L 18089:127.0.0.1:8079 server-pc

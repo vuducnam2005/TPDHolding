@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .tp_contract import WORKFLOW_CONTEXT
+from .tp_contract import is_workflow_context
 
 # Fields a workflow action may fill once after the submission is created.
 RETURN_FIELDS = frozenset({'outcome', 'returned_by_id', 'returned_at', 'return_reason', 'return_issues'})
@@ -68,7 +68,7 @@ class TpContractSubmission(models.Model):
 
     def write(self, vals):
         self.check_access('write')
-        if not self.env.context.get(WORKFLOW_CONTEXT):
+        if not is_workflow_context(self.env):
             raise UserError(self.env._('Review submissions change only through workflow actions.'))
         keys = set(vals)
         for submission in self:

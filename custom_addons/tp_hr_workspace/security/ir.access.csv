@@ -1,7 +1,10 @@
 id,name,model_id,group_id/id,operation,domain
-access_tp_hr_audit_cleanup_admin,Audit list cleanup,tp.hr.audit.cleanup,base.group_system,crud,
-access_tp_hr_account_wizard_user,TP HR account wizard,tp.hr.account.wizard,hr.group_hr_user,crud,
-access_tp_hr_role_wizard_admin,TP HR role command,tp.hr.role.wizard,base.group_system,crud,
-access_tp_hr_identity_wizard_admin,TP identity reconciliation,tp.hr.identity.wizard,base.group_system,crud,
+access_tp_hr_audit_cleanup_admin,Audit list cleanup,tp.hr.audit.cleanup,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_tp_hr_audit_cleanup_owner,Audit list cleanup creator isolation,tp.hr.audit.cleanup,,crud,"[('create_uid', '=', user.id)]"
+access_tp_hr_account_wizard_user,TP HR account wizard,tp.hr.account.wizard,hr.group_hr_user,crud,"[('create_uid', '=', user.id)]"
+access_tp_hr_role_wizard_admin,TP HR role command,tp.hr.role.wizard,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_tp_hr_role_wizard_owner,TP HR role command creator isolation,tp.hr.role.wizard,,crud,"[('create_uid', '=', user.id)]"
+access_tp_hr_identity_wizard_admin,TP identity reconciliation,tp.hr.identity.wizard,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_tp_hr_identity_wizard_owner,TP identity reconciliation creator isolation,tp.hr.identity.wizard,,crud,"[('create_uid', '=', user.id)]"
 access_tp_hr_contract_hr,HR contract papers read,tp.hr.contract.document,hr.group_hr_user,r,"[('company_id', 'in', company_ids), ('employee_id', 'access', 'read')]"
 access_tp_hr_contract_write,HR contract papers edit,tp.hr.contract.document,hr.group_hr_user,cu,"[('company_id', 'in', company_ids), ('employee_id', 'access', 'write')]"

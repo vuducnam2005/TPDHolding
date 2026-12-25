@@ -155,7 +155,7 @@ Khi review một bundle, ghi tối thiểu: mã phiên bản từng chặng, act
 
 ### 7.1.1. Kết luận Q2-P1 và căn cứ của lượt review
 
-Ma trận 11 hành động, R/A, scope, field/file, căn cứ và audit nằm duy nhất tại [KD mục 7.4 — Q2-P1](TP_KD_WORKFLOW_AND_PERMISSIONS.md#74-ma-trận-q2-p1--trách-nhiệm-và-quyền-cần-xác-nhận). Các mã vai trò chức năng ở đó được dùng trong walkthrough này. `REVIEW-C/F/T` lần lượt là review thương mại/tài chính/kỹ thuật; `FINANCE`/`ACCOUNTANT` chỉ là actor mô phỏng được chỉ định, chưa phải bổ nhiệm người thật.
+Ma trận 11 hành động, R/A, scope, field/file, căn cứ và audit nằm duy nhất tại KD mục 7.4 — Q2-P1 (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git). Các mã vai trò chức năng ở đó được dùng trong walkthrough này. `REVIEW-C/F/T` lần lượt là review thương mại/tài chính/kỹ thuật; `FINANCE`/`ACCOUNTANT` chỉ là actor mô phỏng được chỉ định, chưa phải bổ nhiệm người thật.
 
 Tham chiếu nội bộ `U-20261028-Q2-ANALYSIS`: phản hồi trong chat ngày 28/10/2026 cho nhóm Q2-A và Q2-B yêu cầu tiếp tục làm đúng nghiệp vụ, phân tích kỹ và đề xuất hướng phù hợp. Kết luận: **được tiếp tục phân tích**, chưa có xác nhận vai trò/cá nhân, phạm vi ủy quyền hoặc quy tắc cùng/khác người; không chuyển Q2 sang `accepted`, không tạo quyết định mới trong DECISIONS. Mã này nhận diện phản hồi trong chat; chưa có tệp bằng chứng/ủy quyền công ty và không giả hash. Q1 về ký/duyệt/hạn mức và các Q chưa có căn cứ tiếp tục mở.
 

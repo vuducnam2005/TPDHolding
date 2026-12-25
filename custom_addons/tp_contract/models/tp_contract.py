@@ -1,8 +1,13 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-# Context key set only by tp.contract.workflow when it writes guarded fields.
+# Context key & unforgeable server sentinel set only by tp.contract.workflow when it writes guarded fields.
 WORKFLOW_CONTEXT = 'tp_contract_workflow'
+WORKFLOW_SENTINEL = object()
+
+
+def is_workflow_context(env):
+    return env.context.get(WORKFLOW_CONTEXT) is WORKFLOW_SENTINEL
 # Contract fields captured by review snapshots.
 HEADER_FIELDS = frozenset({'code', 'name', 'partner_id', 'contract_type', 'currency_id'})
 
@@ -87,7 +92,7 @@ class TpContract(models.Model):
                 raise UserError(self.env._('A contract cannot move to another project.'))
             if 'department_id' in vals and contract.department_id and vals['department_id'] != contract.department_id.id:
                 raise UserError(self.env._('The department scope of a contract cannot be changed.'))
-        if 'aggregate_version' in vals and not self.env.context.get(WORKFLOW_CONTEXT):
+        if 'aggregate_version' in vals and not is_workflow_context(self.env):
             raise UserError(self.env._('The contract version changes only through workflow actions.'))
 
     @api.constrains('project_id')

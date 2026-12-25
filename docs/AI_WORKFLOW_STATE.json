@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T04:13:50.123415+00:00",
-  "last_change_id": "CHG-20261225-003",
-  "code_digest": "805955bdb8c810a43afc61a72a4a0de5fc956dfe9e705e36e72b512a3f8dd3a7",
+  "updated_at": "2026-12-25T04:24:08.020770+00:00",
+  "last_change_id": "CHG-20261225-004",
+  "code_digest": "7699e5ed34d37e60fc88fccf29de4a265730aed9e1a74357d9d13d9a87f1f0d5",
   "code_file_count": 1030,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "c89517a7b498c3ce834e1f260b76b123739cc2e9dae774c941d35496a241d69a",
-    "docs/CHANGELOG.md": "c70c1c19de02181bc8e0fbb0c172a41846c27a681954d6f78c97d1b94a38ff8b",
-    "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
+    "docs/PROJECT_STATUS.md": "33306a609814a5e73a9557e2d92120f0589635b8e289d65ae45229378369fa98",
+    "docs/CHANGELOG.md": "5489a612774c92f36eefa6bfc6d5a476b7d33829878cdef2ee71be32fc4668ab",
+    "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
-    "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
+    "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
     "docs/ROADMAP.md": "a708ded86ac5277210fb0c8a4c56c8b90c05d18bdb72c50481c99a7feff9b218",
-    "docs/DECISIONS.md": "537d86149d2f7b90e21bf84a11c7542c9f49968875996bc09450cdf5be298da1",
+    "docs/DECISIONS.md": "f139dfe6604027ebcf6b10ca1f96f12846c25cc4cdc4397a2ba39b00d9a267eb",
     "docs/HANDOFF_TEMPLATE.md": "c7f2182efec0f0f66ac133dc7926f619b5935db5ba65d477b88830a3b2346471",
-    "docs/architecture/TP_BUSINESS_WORKFLOW.md": "4988a5387362411a5b4c667082b9875709a353dc2eb5fd4b7df0a0ffedb328f8",
-    "docs/architecture/TP_DATABASE_DESIGN.md": "fb04c77e96754685e4575997b0625b17557d6ef4f4eb6cd7fc7731ac88fc0474",
-    "docs/architecture/TP_PLATFORM_SOURCE_STRUCTURE.md": "1bd18e3e95e1fd2080e7ae81924f09e3c76258ee9422e4ebcde5518ee4e29bcf",
+    "docs/architecture/TP_BUSINESS_WORKFLOW.md": "abcbcad6d231c84524061febbc87e0e53e8c71beaf65bea110ba8ec301a41e8a",
+    "docs/architecture/TP_DATABASE_DESIGN.md": "4db64e723ffbd7e494ea706cbc25fd011d5249285d923cfc54ae58269642b016",
+    "docs/architecture/TP_PLATFORM_SOURCE_STRUCTURE.md": "b748798d26d4b6a80431440d52d3a0f659eabf081a5775a250d438443dea6cd2",
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile+ruff+diff: passed; DEV Playwright E2E HR_AUDIT_UI_BROWSER_OK"
+    "QA1 static/domain/lint: 0 tpone.tadic.vn hits, 528 py_compile, 217 XML/QWeb, 201 JS node --check, 0 ruff E9/F/B007/B033, 98 active docs 0 broken links; QA2 2x migration rehearsal rc=0 (orphan table/col dropped) + Odoo Security/Passkey/Workflow 56/56 PASS + tp_device_gateway 13/13 PASS"
   ]
 }

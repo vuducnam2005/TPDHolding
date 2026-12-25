@@ -1,11 +1,11 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
-"""Verify public URLs and deep link behavior on https://tpone.tadic.vn."""
+"""Verify public URLs and deep link behavior on https://tpdholding.vn."""
 
-import json
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, urlsplit
 import requests
 
-PUBLIC_DOMAIN = "https://tpone.tadic.vn"
+PUBLIC_DOMAIN = "https://tpdholding.vn"
+
 
 def test_public_endpoints():
     session = requests.Session()
@@ -18,27 +18,26 @@ def test_public_endpoints():
     print(f"1. /web/health: status={r_health.status_code}")
     assert r_health.status_code == 200, f"Health check failed: {r_health.status_code}"
 
-    # 2. Login page
+    # 2. Login page (DEC-088 brand: TPD Holding)
     r_login = session.get(f"{PUBLIC_DOMAIN}/dang-nhap", timeout=25)
     print(f"2. /dang-nhap: status={r_login.status_code}")
     assert r_login.status_code == 200, f"Login page failed: {r_login.status_code}"
-    assert "TANPHAT ONE" in r_login.text, "Missing TANPHAT ONE in login page"
-    assert "Tadic" in r_login.text or "tadic" in r_login.text, "Missing Tadic in login page"
+    assert "TPD Holding" in r_login.text, "Missing TPD Holding in login page"
+    assert "Tadic" in r_login.text or "tadic" in r_login.text or "TADIC" in r_login.text, "Missing TADIC credit in login page"
 
     # 3. Hierarchical Business Deep Links (Anonymous redirect)
     test_routes = [
+        "/app/trang-chu",
         "/app/nhan-su/nhan-vien/44",
         "/app/nhan-su/nhan-vien/tao-moi",
         "/app/nhan-su/nhan-vien",
         "/app/nhan-su/phong-ban",
-        "/app/nhan-su/cham-cong/tong-quan",
-        "/app/khkd/tong-quan",
-        "/app/khkd/du-an-tiem-nang",
-        "/app/khkd/quan-ly-du-an",
-        "/app/khkd/quan-tri-du-an",
+        "/app/cham-cong/tong-quan",
+        "/app/de-nghi/tong-quan",
+        "/app/van-phong-so/thong-bao",
+        "/app/ca-nhan/lich-lam-viec",
         "/app/thiet-bi/danh-sach",
         "/app/thiet-bi/danh-sach/5",
-        "/app/bao-cao/tong-quan",
         "/app/quan-tri/tai-khoan",
     ]
 
@@ -74,7 +73,6 @@ def test_public_endpoints():
 
     # 5. Check JS Bundle includes brand_routes
     print("\n5. Checking Assets Bundle on Server:")
-    # Get index or login HTML to locate asset script
     r_app = session.get(f"{PUBLIC_DOMAIN}/dang-nhap", timeout=10)
     bundle_urls = []
     for line in r_app.text.splitlines():
@@ -83,7 +81,7 @@ def test_public_endpoints():
             end = line.find('"', start)
             if start > 4 and end > start:
                 bundle_urls.append(line[start:end])
-    
+
     print(f"  Found {len(bundle_urls)} script assets on login page")
 
     # 6. Session Info Route Map
@@ -98,15 +96,12 @@ def test_public_endpoints():
     res_data = r_session.json().get("result", {})
     routes = res_data.get("tp_action_routes", {})
     xml_to_id = routes.get("xml_to_id", {})
-    id_to_xml = routes.get("id_to_xml", {})
     print(f"  tp_action_routes present: {bool(routes)}")
     print(f"  Mapped XML IDs: {len(xml_to_id)} actions")
-    # Show sample mappings
     sample_keys = [
         "tp_hr_workspace.action_employees",
-        "tp_kd_workspace.action_kd_dashboard",
-        "tp_equipment.action_equipment_list",
-        "tp_reporting.action_tp_reporting_dashboard",
+        "tp_equipment.action_equipment",
+        "tp_digital_office.action_announcements",
         "base.action_res_users",
     ]
     for k in sample_keys:
@@ -116,6 +111,7 @@ def test_public_endpoints():
     print("\n" + "=" * 60)
     print("ALL VERIFICATIONS PASSED SUCCESSFULLY!")
     print("=" * 60)
+
 
 if __name__ == "__main__":
     test_public_endpoints()

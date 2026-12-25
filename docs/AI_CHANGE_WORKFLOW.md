@@ -13,7 +13,7 @@ chủ batch tích hợp các cập nhật policy khi bàn giao cuối.
 
 **Chính sách hai môi trường mới nhất (04/12/2026 — DEC-077):** nguyên tắc
 *“làm đến đâu deploy đến đó”* áp dụng cho môi trường **DEV/REVIEW**
-(`https://tpone.tadic.vn`, nhánh `dev`, cổng `127.0.0.1:8079`, DB `tp_tanphat_review`).
+(`http://127.0.0.1:8079` [internal loopback], nhánh `dev`, DB `tp_tanphat_review`).
 Môi trường **PRODUCTION** (`https://tpdholding.vn`, nhánh `main` + tag `rel-*`,
 cổng `127.0.0.1:8069`, DB `tp_tanphat_dev`) **chỉ nhận phiên bản cụ thể đã kiểm
 tra đạt trên DEV/REVIEW và được chốt phát hành** (thay thế quy tắc 17/11 đẩy thẳng

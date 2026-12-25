@@ -4,7 +4,6 @@ import binascii
 import hashlib
 import json
 import logging
-import re
 
 from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -16,6 +15,7 @@ from odoo.addons.tp_web_login.models.avatar_utils import (
 
 _logger = logging.getLogger(__name__)
 _IDENTITY = object()
+_ENTI_IMAGE_SYNC = object()
 
 
 def _raw_avatar_bytes(val):
@@ -422,7 +422,7 @@ class EmployeeIdentity(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         internal = self.env.context.get('_tp_identity') is _IDENTITY
-        enti_sync = bool(self.env.context.get('_tp_enti_image_sync'))
+        enti_sync = self.env.context.get('_tp_enti_image_sync') is _ENTI_IMAGE_SYNC
         cleaned_list = []
         for vals in vals_list:
             if set(vals) & {'tp_avatar_seq', 'tp_avatar_version', 'tp_avatar_manual'} and not internal and not enti_sync and not self.env.su:
@@ -461,7 +461,7 @@ class EmployeeIdentity(models.Model):
 
     def write(self, vals):
         internal = self.env.context.get('_tp_identity') is _IDENTITY
-        enti_sync = bool(self.env.context.get('_tp_enti_image_sync'))
+        enti_sync = self.env.context.get('_tp_enti_image_sync') is _ENTI_IMAGE_SYNC
         if set(vals) & {'tp_avatar_seq', 'tp_avatar_version', 'tp_avatar_manual'} and not internal and not enti_sync and not self.env.su:
             raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
         if 'work_contact_id' in vals and any(e.user_id and vals['work_contact_id'] != e.user_id.partner_id.id for e in self):
@@ -733,7 +733,7 @@ class PartnerIdentity(models.Model):
 
     def write(self, vals):
         internal = self.env.context.get('_tp_identity') is _IDENTITY
-        enti_sync = bool(self.env.context.get('_tp_enti_image_sync'))
+        enti_sync = self.env.context.get('_tp_enti_image_sync') is _ENTI_IMAGE_SYNC
         if set(vals) & {'tp_avatar_seq', 'tp_avatar_version'} and not internal and not self.env.su:
             raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
         employees = self.env['hr.employee'].sudo().with_context(active_test=False, bin_size=False).search([

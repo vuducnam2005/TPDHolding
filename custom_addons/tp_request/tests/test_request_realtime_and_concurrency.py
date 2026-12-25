@@ -1,8 +1,7 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 from datetime import date, timedelta
 
-from odoo import SUPERUSER_ID, Command
-from odoo.exceptions import UserError
+from odoo import Command
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
 

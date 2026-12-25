@@ -9,18 +9,22 @@ access_tp_software_admin,Office equipment software admin,tp.equipment.software,b
 access_tp_meter_admin,Office equipment meter admin,tp.equipment.meter,base.group_system,crud,
 access_tp_move_admin,Office equipment move admin,tp.equipment.move,base.group_system,crud,
 access_tp_move_line_admin,Office equipment move line admin,tp.equipment.move.line,base.group_system,crud,
-access_tp_move_reverse_admin,Office equipment move reversal admin,tp.equipment.move.reverse,base.group_system,crud,
+access_tp_move_reverse_admin,Office equipment move reversal admin,tp.equipment.move.reverse,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_tp_move_reverse_owner,Office equipment move reversal creator isolation,tp.equipment.move.reverse,,crud,"[('create_uid', '=', user.id)]"
 access_tp_receipt_admin,Office equipment receipt admin,tp.equipment.receipt,base.group_system,crud,
 access_tp_receipt_line_admin,Office equipment receipt line admin,tp.equipment.receipt.line,base.group_system,crud,
-access_tp_equipment_reason_wizard_admin,Office equipment administrator,tp.equipment.reason.wizard,base.group_system,crud,
-access_tp_equipment_quick_action_admin,Office equipment administrator,tp.equipment.quick.action,base.group_system,crud,
+access_tp_equipment_reason_wizard_admin,Office equipment administrator,tp.equipment.reason.wizard,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_tp_equipment_reason_wizard_owner,Office equipment reason wizard creator isolation,tp.equipment.reason.wizard,,crud,"[('create_uid', '=', user.id)]"
+access_tp_equipment_quick_action_admin,Office equipment administrator,tp.equipment.quick.action,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_tp_equipment_quick_action_owner,Office equipment quick action creator isolation,tp.equipment.quick.action,,crud,"[('create_uid', '=', user.id)]"
 access_tp_equipment_proposal_admin,Office equipment administrator,tp.equipment.proposal,base.group_system,crud,
 access_tp_equipment_proposal_line_admin,Office equipment administrator,tp.equipment.proposal.line,base.group_system,crud,
 access_tp_equipment_proposal_review_admin,Office equipment administrator,tp.equipment.proposal.review,base.group_system,crud,
 access_tp_equipment_proposal_approval_admin,Office equipment administrator,tp.equipment.proposal.approval,base.group_system,crud,
 access_tp_equipment_inventory_admin,Office equipment administrator,tp.equipment.inventory,base.group_system,crud,
 access_tp_equipment_inventory_line_admin,Office equipment administrator,tp.equipment.inventory.line,base.group_system,crud,
-access_tp_equipment_inventory_adjust_admin,Office equipment administrator,tp.equipment.inventory.adjust,base.group_system,crud,
+access_tp_equipment_inventory_adjust_admin,Office equipment administrator,tp.equipment.inventory.adjust,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_tp_equipment_inventory_adjust_owner,Office equipment inventory adjust creator isolation,tp.equipment.inventory.adjust,,crud,"[('create_uid', '=', user.id)]"
 access_tp_equipment_import_batch_admin,Office equipment administrator,tp.equipment.import.batch,base.group_system,crud,
 access_tp_equipment_import_line_admin,Office equipment administrator,tp.equipment.import.line,base.group_system,crud,
 access_tp_equipment_import_column_admin,Office equipment administrator,tp.equipment.import.column,base.group_system,crud,

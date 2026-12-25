@@ -1788,3 +1788,87 @@ class PersonalCalendarEvent(models.Model):
             raise MissingError(self.env._("Tài liệu đính kèm không tồn tại trên sự kiện này."))
         att.unlink()
         return {"deleted": True}
+
+
+class IrAttachmentCalendarPrivacy(models.Model):
+    """Prevent colleagues from enumerating or reading attachments of private calendar.event records."""
+
+    _inherit = "ir.attachment"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        cleaned = []
+        for vals in vals_list:
+            if vals.get("res_model") == "calendar.event":
+                vals = dict(vals, public=False, access_token=False)
+                res_id = int(vals.get("res_id") or 0)
+                if res_id and not self.env.su:
+                    ev = self.env["calendar.event"].browse(res_id).exists()
+                    if ev and ev._check_private_event_conditions():
+                        raise AccessError(self.env._("Không có quyền đính kèm tệp vào lịch riêng tư của người khác."))
+            cleaned.append(vals)
+        return super().create(cleaned)
+
+    def write(self, vals):
+        if not self.env.su:
+            for att in self.sudo():
+                eff_model = vals.get("res_model", att.res_model)
+                eff_id = int(vals.get("res_id", att.res_id) or 0)
+                if eff_model == "calendar.event":
+                    if vals.get("public") or vals.get("access_token"):
+                        raise AccessError(self.env._("Tệp đính kèm lịch làm việc không được phép công khai."))
+                    if eff_id:
+                        ev = self.env["calendar.event"].sudo().with_context(active_test=False).browse(eff_id).exists()
+                        if ev and ev.with_env(self.env)._check_private_event_conditions():
+                            raise AccessError(self.env._("Không có quyền thao tác tệp đính kèm của lịch riêng tư."))
+        return super().write(vals)
+
+    def _inaccessible_comodel_records(self, model_and_ids, operation):
+        yield from super()._inaccessible_comodel_records(model_and_ids, operation)
+        if self.env.su or "calendar.event" not in model_and_ids:
+            return
+        cal_ids = [int(i) for i in model_and_ids.get("calendar.event") or () if i]
+        if not cal_ids:
+            return
+        evs = self.env["calendar.event"].sudo().with_context(active_test=False).browse(cal_ids).exists()
+        for ev in evs:
+            if ev.with_env(self.env)._check_private_event_conditions():
+                yield ("calendar.event", ev.id)
+
+    def _search_res_access(self, operation, domain_operator):
+        res = super()._search_res_access(operation, domain_operator)
+        if res is NotImplemented:
+            return res
+        caller_env = self.sudo(False).env
+        cal_atts = self.sudo().with_context(active_test=False).search_fetch(
+            Domain("res_model", "=", "calendar.event") & Domain("res_id", "!=", False),
+            ["res_id"],
+        )
+        if cal_atts:
+            ev_ids = list({a.res_id for a in cal_atts if a.res_id})
+            evs = caller_env["calendar.event"].sudo().with_context(active_test=False).browse(ev_ids).exists()
+            hidden_ids = [ev.id for ev in evs if ev.with_env(caller_env)._check_private_event_conditions()]
+            if hidden_ids:
+                res &= ~(Domain("res_model", "=", "calendar.event") & Domain("res_id", "in", hidden_ids))
+        return res
+
+
+class IrBinaryCalendarPrivacy(models.AbstractModel):
+    """Ensure /web/content and /web/image reject attachment IDOR on private calendar events."""
+
+    _inherit = "ir.binary"
+
+    def _find_record(self, xmlid=None, res_model="ir.attachment", res_id=None, access_token=None, field=None):
+        record = super()._find_record(
+            xmlid=xmlid, res_model=res_model, res_id=res_id, access_token=access_token, field=field
+        )
+        if not self.env.su and record._name == "ir.attachment":
+            att_su = record.sudo()
+            if att_su.res_model == "calendar.event" and att_su.res_id:
+                ev = self.env["calendar.event"].sudo().with_context(active_test=False).browse(att_su.res_id).exists()
+                if ev and ev.with_env(self.env)._check_private_event_conditions():
+                    raise AccessError(self.env._("Bạn không có quyền truy cập tệp đính kèm của lịch riêng tư."))
+        elif not self.env.su and record._name == "calendar.event":
+            if record._check_private_event_conditions():
+                raise AccessError(self.env._("Bạn không có quyền truy cập dữ liệu của lịch riêng tư."))
+        return record

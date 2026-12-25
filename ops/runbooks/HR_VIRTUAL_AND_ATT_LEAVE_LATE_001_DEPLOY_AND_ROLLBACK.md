@@ -26,16 +26,9 @@
 
 ---
 
-## 2. Cổng Cloudflare cần hoàn tất để truy cập bản DEV qua `https://tpone.tadic.vn`
+## 2. Truy cập môi trường DEV/REVIEW (`http://127.0.0.1:8079`)
 
-Kiểm tra thực tế `http://127.0.0.1:20241/config` trên `PAC-PC` ngày `07/12/2026`:
-- `tpone.tadic.vn` hiện vẫn trỏ `http://localhost:8069` (Production).
-- `tpdholding.vn` trỏ `http://127.0.0.1:8069` (Production).
-
-Để review bản DEV trực tiếp trên `https://tpone.tadic.vn`:
-1. Đăng nhập Cloudflare Zero Trust → **Networks → Tunnels → `tpone` → Public Hostname**.
-2. Sửa mục `tpone.tadic.vn` từ `http://localhost:8069` sang `http://127.0.0.1:8079` (giữ nguyên `tpdholding.vn -> http://127.0.0.1:8069`).
-3. Xác minh `https://tpone.tadic.vn/web/health` trả `X-TP-Env: dev-review` và `X-TP-Release: 45542785`.
+Môi trường DEV chạy nội bộ tại `http://127.0.0.1:8079` trên `PAC-PC` (không đi qua tên miền công khai; `https://tpdholding.vn` chỉ trỏ `http://127.0.0.1:8069` Production). Khi cần mở DEV từ máy phát triển, dùng SSH port-forward tới `127.0.0.1:8079` và xác minh `/web/health` trả `X-TP-Env: dev-review`.
 
 ---
 

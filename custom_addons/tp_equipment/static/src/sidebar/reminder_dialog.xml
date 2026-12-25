@@ -25,7 +25,7 @@
                             <input id="tp_eq_rem_warranty" type="number" min="1" max="365" class="form-control"
                                    t-att-value="this.state.warranty_warning_days"
                                    t-att-disabled="!this.state.canEdit or this.state.saving"
-                                   t-on-input="(ev) => this.state.warranty_warning_days = Number(ev.target.value)"/>
+                                   t-on-input="(ev) => this.state.warranty_warning_days = (+ev.target.value || 0)"/>
                             <small class="text-muted">Mặc định 30 ngày (từ 1 đến 365).</small>
                         </div>
                         <div class="o_tp_eq_rem_field">
@@ -33,7 +33,7 @@
                             <input id="tp_eq_rem_maint" type="number" min="1" max="180" class="form-control"
                                    t-att-value="this.state.maintenance_warning_days"
                                    t-att-disabled="!this.state.canEdit or this.state.saving"
-                                   t-on-input="(ev) => this.state.maintenance_warning_days = Number(ev.target.value)"/>
+                                   t-on-input="(ev) => this.state.maintenance_warning_days = (+ev.target.value || 0)"/>
                             <small class="text-muted">Mặc định 7 ngày (từ 1 đến 180).</small>
                         </div>
                     </div>

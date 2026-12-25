@@ -36,7 +36,6 @@ from .attendance_common import (
     DEFAULT_TZ,
     GATEWAY_HEARTBEAT_STALE_SECONDS,
     admin_tier,
-    can_manage_face_data,
     can_manage_face_target,
     deny_direct,
     fold,
@@ -2053,6 +2052,7 @@ class AttendanceFaceProfile(models.Model):
         }
 
     # ------------------------------------------------------------------ Internal Gateway Callbacks
+    @api.private
     @api.model
     def tp_receive_gateway_command_results(self, payload):
         """Process signed command ACK callbacks from tp-device-gateway, advancing multi-step state machines."""
@@ -2374,6 +2374,7 @@ class AttendanceFaceProfile(models.Model):
                 "error_message": False,
             })
 
+    @api.private
     @api.model
     def tp_receive_gateway_device_data(self, payload):
         """Update per-PIN observed device telemetry from OPERLOG/BIODATA/querydata batches."""
@@ -2608,7 +2609,7 @@ class HrEmployeeFaceLifecycle(models.Model):
             "tp.hr.attendance.source.code",
         }
         face_labels = {self._tp_label(m, "employee_id") for m in face_models if m in self.env}
-        for emp_id, entry in (plan.get("employees") or {}).items():
+        for _emp_id, entry in (plan.get("employees") or {}).items():
             remaining_blocks = []
             had_face_refs = False
             for item in entry.get("block") or []:
@@ -2629,12 +2630,15 @@ class HrEmployeeFaceLifecycle(models.Model):
     def _tp_permanent_unlink(self, plan, audit_vals_list):
         reason = (audit_vals_list[0].get("reason") if audit_vals_list else "") or "Xóa vĩnh viễn hồ sơ nhân viên"
         self.env["tp.hr.attendance.face.profile"].sudo()._tp_handle_employee_delete_tombstone(self, reason=reason)
-        return super(HrEmployeeFaceLifecycle, self.with_context(_tp_face_tombstone_done=True))._tp_permanent_unlink(plan, audit_vals_list)
+        return super(HrEmployeeFaceLifecycle, self.with_context(_tp_face_tombstone_done=_FACE_TOMBSTONE_DONE))._tp_permanent_unlink(plan, audit_vals_list)
 
     def unlink(self):
-        if not self.env.context.get("_tp_face_tombstone_done"):
+        if self.env.context.get("_tp_face_tombstone_done") is not _FACE_TOMBSTONE_DONE:
             self.env["tp.hr.attendance.face.profile"].sudo()._tp_handle_employee_delete_tombstone(self, reason="Xóa hồ sơ nhân viên")
         return super().unlink()
+
+
+_FACE_TOMBSTONE_DONE = object()
 
 
 class ResUsersFaceLifecycle(models.Model):

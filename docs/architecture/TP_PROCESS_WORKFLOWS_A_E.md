@@ -1,6 +1,6 @@
 # BIZ-002 — Workflow A–E: Kế hoạch Kinh doanh và bàn giao
 
-**Ngày:** 28/10/2026. **Trạng thái:** D — đề xuất để nghiệm thu; không triển khai action. Đọc [bộ thiết kế](TP_BIZ002_DESIGN_PACKAGE.md), [bản đồ/RACI](TP_ENTERPRISE_PROCESS_MAP.md), [dữ liệu/quyền](TP_DATA_DICTIONARY_AND_ACCESS_MATRIX.md) và [nguồn BIZ-001](TP_KD_EVIDENCE_AND_ACCEPTANCE.md).
+**Ngày:** 28/10/2026. **Trạng thái:** D — đề xuất để nghiệm thu; không triển khai action. Đọc [bộ thiết kế](TP_BIZ002_DESIGN_PACKAGE.md), [bản đồ/RACI](TP_ENTERPRISE_PROCESS_MAP.md), [dữ liệu/quyền](TP_DATA_DICTIONARY_AND_ACCESS_MATRIX.md) và nguồn BIZ-001 (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git).
 
 ## 0. Hợp đồng chung cho mọi transition
 
@@ -59,7 +59,7 @@ Mỗi hồ sơ có các chiều riêng: review nội bộ; decision/evidence BAS
 
 ## C. Hợp đồng chính/thầu phụ, phụ lục, chữ ký, hiệu lực và thanh lý
 
-**Căn cứ:** U BASE chính thức; O/E04–E08/E10; R CTR-001 có model/read/constraint, chưa có action. Bảng field/enum chủ nằm ở [KD mục 4.4](TP_KD_WORKFLOW_AND_PERMISSIONS.md), không thay enum bằng các từ nghiệp vụ trong bảng này. Cũng dùng các guard KD 4.1–4.3/5/8. **Mục đích:** quản trị danh tính + version hồ sơ có phạm vi/giá trị/bằng chứng tách khỏi quyết định. **Bắt đầu:** có yêu cầu thương thảo/hợp đồng thầu phụ thuộc project. **Kết thúc:** liquidated/terminated kèm nghĩa vụ còn lại và hồ sơ; revision cũ giữ nguyên.
+**Căn cứ:** U BASE chính thức; O/E04–E08/E10; R CTR-001 có model/read/constraint, chưa có action. Bảng field/enum chủ nằm ở KD mục 4.4 (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git), không thay enum bằng các từ nghiệp vụ trong bảng này. Cũng dùng các guard KD 4.1–4.3/5/8. **Mục đích:** quản trị danh tính + version hồ sơ có phạm vi/giá trị/bằng chứng tách khỏi quyết định. **Bắt đầu:** có yêu cầu thương thảo/hợp đồng thầu phụ thuộc project. **Kết thúc:** liquidated/terminated kèm nghĩa vụ còn lại và hồ sơ; revision cũ giữ nguyên.
 
 **RACI:** project owner KD R hồ sơ; Trưởng ban A chất lượng thương mại/điều phối; QT-TC C tài chính, chuyên môn C phạm vi; người record/verify BASE, ghi bản ký và xác nhận hiệu lực được chỉ định riêng Q1–Q3. Người ký dựa văn bản, không suy từ RACI. **Đầu vào:** company/project, đối tác, code/type/currency, phạm vi/scope_key, bản gốc/phụ lục, basis/amount_state, điều khoản/ngày, review checklist và tài liệu phân loại. **Đầu ra:** version/hash, phạm vi áp dụng theo ngày, BASE declared/verified, bản ký/thẩm quyền/hiệu lực tách nhau; bàn giao E/H/I có currency/basis và các điều kiện còn mở.
 
@@ -78,7 +78,7 @@ Mỗi hồ sơ có các chiều riêng: review nội bộ; decision/evidence BAS
 
 **Q:** giữ Q1–Q4/Q8. Chủ nghiệp vụ phải xác nhận quyền hủy bản gửi, cách xác nhận hiệu lực đồng thời hai field và correction/void sau chốt; không dùng D bổ sung này để tuyên bố đã đóng Q.
 
-**Chuẩn bị CTR-002a-P1:** [readiness mục 7.1.3](TP_BIZ002_ACCEPTANCE_AND_READINESS.md#713-đặc-tả-chuẩn-bị-ctr-002a-p1--đã-code-trên-test) chi tiết create/edit draft, submit/return/rework/resubmit bằng fixture, CSRF/version/idempotency/audit và ca kiểm. Đề xuất giữ snapshot mỗi vòng gửi review bất biến trong cùng revision chưa ký/hiệu lực; vòng sửa do bị trả không tự tạo amendment/correction pháp lý. Còn Q2 theo [KD 7.4](TP_KD_WORKFLOW_AND_PERMISSIONS.md#74-ma-trận-q2-p1--trách-nhiệm-và-quyền-cần-xác-nhận). CHG-20261028-014 đã triển khai các action này trên database test với actor fixture (DEC-020); chưa mở pilot hoặc người dùng thật.
+**Chuẩn bị CTR-002a-P1:** [readiness mục 7.1.3](TP_BIZ002_ACCEPTANCE_AND_READINESS.md#713-đặc-tả-chuẩn-bị-ctr-002a-p1--đã-code-trên-test) chi tiết create/edit draft, submit/return/rework/resubmit bằng fixture, CSRF/version/idempotency/audit và ca kiểm. Đề xuất giữ snapshot mỗi vòng gửi review bất biến trong cùng revision chưa ký/hiệu lực; vòng sửa do bị trả không tự tạo amendment/correction pháp lý. Còn Q2 theo KD 7.4 (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git). CHG-20261028-014 đã triển khai các action này trên database test với actor fixture (DEC-020); chưa mở pilot hoặc người dùng thật.
 
 ## D. Kế hoạch công việc, giao/nhận, phối hợp và nghiệm thu kết quả
 

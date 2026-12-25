@@ -1,7 +1,7 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 {
     "name": "TPD Holding — Công cụ cá nhân (Việc cá nhân, Lịch làm việc, Trao đổi)",
-    "version": "20.0.2.5.1",
+    "version": "20.0.2.5.2",
     "category": "Productivity",
     "summary": "Không gian Việc cá nhân, Lịch làm việc và Trao đổi đồng bộ thương hiệu TPD Holding",
     "author": "TANPHAT ONE",
@@ -15,7 +15,6 @@
         "project",
         "project_todo",
         "hr",
-        "tp_core",
         "tp_branding",
         "tp_web_home",
         "tp_hr_workspace",

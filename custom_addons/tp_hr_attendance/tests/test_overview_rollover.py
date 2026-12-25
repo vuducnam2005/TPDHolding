@@ -1,6 +1,5 @@
 """ATT-OVERVIEW-ROLLOVER-001 (DEC-089): Server-clock & midnight rollover tests (simulated clock only, zero OS clock mutation)."""
 from datetime import date, datetime, timedelta
-import threading
 from unittest.mock import patch
 
 from odoo.exceptions import AccessError

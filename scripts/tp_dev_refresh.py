@@ -94,7 +94,7 @@ def run_dev_sanitization_in_odoo(
     set_cfg('database.is_neutralized', 'True')
     set_cfg('database.secret', secrets.token_urlsafe(36))
     set_cfg('database.uuid', str(uuid.uuid4()))
-    set_cfg('web.base.url', 'https://tpone.tadic.vn')
+    set_cfg('web.base.url', 'http://127.0.0.1:8079')
     set_cfg('web.base.url.freeze', 'True')
     set_cfg('tp_env.mode', 'dev_review')
     set_cfg('tp_env.build_version', build_version)
@@ -425,7 +425,7 @@ def run_dev_sanitization_in_odoo(
 
     accounts_payload = {
         'environment': 'dev_review',
-        'url': 'https://tpone.tadic.vn',
+        'url': 'http://127.0.0.1:8079',
         'database': dbname,
         'note': 'DEV/REVIEW isolated accounts only. NEVER valid on Production.',
         'accounts': [

@@ -2551,7 +2551,7 @@ class TpRequest(models.Model):
             'follower_user_ids': [Command.set(valid.ids)],
             'follower_meta_json': json.dumps(new_meta, ensure_ascii=False),
         })
-        if self.approval_state != 'draft' and old_ids != new_ids and not self.env.context.get('_tp_audit_handles_followers'):
+        if self.approval_state != 'draft' and old_ids != new_ids and self.env.context.get('_tp_audit_handles_followers') is not INTERNAL:
             names = ', '.join(valid.sudo().mapped('name')) or 'Không có'
             self._tp_record_history(
                 'follower_update', state_before=self.approval_state, state_after=self.approval_state,
@@ -5837,15 +5837,16 @@ class TpRequest(models.Model):
             'expense': {
                 'expense_kind': rec.expense_kind or 'advance',
                 'expense_kind_label': dict(EXPENSE_KINDS).get(rec.expense_kind, ''),
-                'requested_amount': rec.requested_amount or 0.0,
+                'requested_amount': (rec.requested_amount or 0.0) if rec._tp_can_view_money() else 0.0,
                 'currency_symbol': rec.currency_id.symbol or '₫',
-                'beneficiary_note': rec.beneficiary_note or '',
+                'beneficiary_note': (rec.beneficiary_note or '') if rec._tp_can_view_money() else '',
                 'settlement_state': rec.financial_settlement_state or 'not_applicable',
                 'settlement_state_label': dict(FINANCIAL_SETTLEMENT_STATES).get(rec.financial_settlement_state, ''),
-                'voucher_ref': rec.voucher_ref or '',
+                'voucher_ref': (rec.voucher_ref or '') if rec._tp_can_view_money() else '',
                 'settlement_confirmed_by': rec.settlement_confirmed_by_id.sudo().name if rec.settlement_confirmed_by_id else '',
                 'settlement_confirmed_at': format_dt_local(rec.settlement_confirmed_at),
-                'settlement_note': rec.settlement_note or '',
+                'settlement_note': (rec.settlement_note or '') if rec._tp_can_view_money() else '',
+                'redacted': not rec._tp_can_view_money(),
             },
             'steps': steps,
             'approver_progress': {

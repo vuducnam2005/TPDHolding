@@ -66,8 +66,8 @@ phòng KH-KD. Dev18069 đã áp role company/phòng có thời hạn và scope
 nhận reviewer qua action có audit, không tự cấp grant hoặc bỏ bốn mắt cùng
 vòng gửi. Reviewer hiện hành đi cùng inbox/báo cáo; file đã gửi vẫn khóa sau
 rework, file mới ở nháp rework có thể lưu trữ có lịch sử. Xem
-[workflow as-built](TP_KD_NATIVE_001_WORKFLOW.md#delta-head-kd-head-001--source-bản-riêng-ngày10112026)
-và [ma trận](../security/KD_ACCESS_002_ROLE_MATRIX.md). **Full211/211 và dev apply/preservation đã đạt**, xem [acceptance](../demo/KD_HEAD_001_ACCEPTANCE.md).
+workflow as-built (`TP_KD_NATIVE_001_WORKFLOW.md`, đã lưu lịch sử Git)
+và ma trận (`../security/KD_ACCESS_002_ROLE_MATRIX.md`, đã lưu lịch sử Git). **Full211/211 và dev apply/preservation đã đạt**, xem acceptance (`../demo/KD_HEAD_001_ACCEPTANCE.md`, đã lưu lịch sử Git).
 Bốn vai khác, business acceptance/pilot và BASE/ký/hiệu lực/kế toán không được
 delta này mở. Các đoạn CTR-001/CTR-002a bên dưới là baseline thiết kế/lịch sử;
 không dùng để phủ định các slice native đã ghi riêng trong workflow KD.
@@ -76,8 +76,8 @@ không dùng để phủ định các slice native đã ghi riêng trong workflo
 
 Baseline chi tiết hiện hành cho Ban Kinh doanh/Kế hoạch:
 
-- [BIZ-001: workflow, BASE, state, ma trận quyền và cổng triển khai](TP_KD_WORKFLOW_AND_PERMISSIONS.md).
-- [Bằng chứng nguồn và ca nghiệm thu giả lập](TP_KD_EVIDENCE_AND_ACCEPTANCE.md).
+- BIZ-001: workflow, BASE, state, ma trận quyền và cổng triển khai (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git).
+- Bằng chứng nguồn và ca nghiệm thu giả lập (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git).
 - [BIZ-002 — bộ thiết kế nghiệp vụ, bản đồ A–M, workflow, dữ liệu/quyền, tích hợp và readiness](TP_BIZ002_DESIGN_PACKAGE.md).
 
 Native fake-only NATIVE-DATA-003 (CHG-20261102-014, DEC-027) đã áp dụng trên dev18069: employee gửi expense `draft→submitted`, approver native khác actor duyệt `submitted→approved`; approved chỉ tạo receipt **draft**, chưa hoàn trả/post/payment. Actor/scope/hierarchy/domain/history/side effect trong [runbook](../demo/NATIVE_DATA_003_CONNECTED_OPERATIONS.md). Refuse có lý do→manager reset→employee sửa/gửi lại chỉ kiểm clone/rollback. Đây là workflow native đã có trên dữ liệu giả, không mở capability/state TP Contracts/BASE/ký/hiệu lực hoặc thẩm quyền thật. Managed-task progress giữ policy chặn, [TASK-001](RFC_TASK_001_MANAGED_TASK_PROGRESS.md) chờ quyết định.
@@ -130,7 +130,7 @@ ACL/group rules Odoo có tính cộng quyền, global rules giới hạn giao nh
 ## 4. Project, contract và các đối tượng tiếp theo
 
 - Project dự kiến draft → review → active/on_hold → completed/cancelled; chưa triển khai ngoài active flag chuẩn/tp_managed và assignment. Không thêm state chỉ để mở CTR-001.
-- Hợp đồng giữ danh tính ổn định; version hồ sơ/review, approval reference, chữ ký, lifecycle và snapshot revision hiệu lực liên kết rõ. CTR-001 đã có các trường này ở dạng chỉ đọc. CTR-002a (chỉ test) thêm transition review: tạo/sửa draft, submit → `in_review`, return có lý do → `returned`, begin rework → `draft` và gửi lại; chưa có complete review, cancel, BASE, sign hay make_effective. Ánh xạ tên trạng thái nghiệp vụ sang field/giá trị trong code nằm ở mục 4.4 của [workflow KD](TP_KD_WORKFLOW_AND_PERMISSIONS.md).
+- Hợp đồng giữ danh tính ổn định; version hồ sơ/review, approval reference, chữ ký, lifecycle và snapshot revision hiệu lực liên kết rõ. CTR-001 đã có các trường này ở dạng chỉ đọc. CTR-002a (chỉ test) thêm transition review: tạo/sửa draft, submit → `in_review`, return có lý do → `returned`, begin rework → `draft` và gửi lại; chưa có complete review, cancel, BASE, sign hay make_effective. Ánh xạ tên trạng thái nghiệp vụ sang field/giá trị trong code nằm ở mục 4.4 của workflow KD (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git).
 - Phụ lục PKH là tổng giá trị mới ở phạm vi hạng mục/đơn vị được cập nhật; thiết kế snapshot đầy đủ phải ghép với phạm vi không đổi. Không cộng như delta.
 - Giao khoán cấp 1 gồm thầu phụ công ty và khoán nội bộ; cấp 2 thuộc khoán nội bộ cha, cùng company/project, không cộng tổng lần hai.
 - Sản lượng, nghiệm thu, hóa đơn, tiền và giữ lại tách riêng. Nghiệm thu cần căn cứ chuyên môn/bên ký; không mặc định mọi biên bản đều phải có một quyết định BASE riêng.

@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from services.tp_device_gateway.adms import build_handshake_response, parse_attlog_body
-from services.tp_device_gateway.config import GatewayConfig, GatewaySecrets, SecretStore
+from services.tp_device_gateway.config import GatewayConfig
 from services.tp_device_gateway.security import build_signed_headers, redact_text, verify_signed_request
 from services.tp_device_gateway.server import DeviceGatewayRuntime
 from services.tp_device_gateway.simulator import SenseFaceSimulator, format_attlog_row

@@ -678,10 +678,6 @@ class TpDigitalOfficeBase extends Component {
     }
 }
 
-export class TpAnnouncementsWorkspace extends TpDigitalOfficeBase {
-    initialTab = "announcements";
-}
-
 export class TpMeetingMinutesWorkspace extends TpDigitalOfficeBase {
     initialTab = "minutes";
 }

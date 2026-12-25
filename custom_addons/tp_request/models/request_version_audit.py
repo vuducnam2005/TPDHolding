@@ -9,11 +9,9 @@ from odoo.exceptions import AccessError, UserError
 from .request_common import (
     APPROVAL_STATES,
     EXPENSE_KINDS,
-    HANDLER_KINDS,
     INTERNAL,
     IT_CATEGORIES,
     LEAVE_KINDS,
-    OLD_EQUIP_CONDITIONS,
     PRIORITIES,
     format_date_vn,
     format_dt_local,
@@ -323,8 +321,9 @@ class TpRequestVersionAudit(models.Model):
 
     def _tp_resolve_actor_role_context(self, actor, action=''):
         self.ensure_one()
-        if self.env.context.get('tp_delegation_label'):
-            return self.env.context['tp_delegation_label']
+        raw_lbl = self.env.context.get('tp_delegation_label')
+        if isinstance(raw_lbl, tuple) and len(raw_lbl) == 2 and raw_lbl[0] is INTERNAL:
+            return raw_lbl[1]
         if action in ('create', 'update', 'submit', 'resubmit', 'withdraw', 'recall_to_draft', 'reopen_draft') \
                 and self.requester_user_id == actor:
             return 'Người gửi đề nghị'
@@ -344,7 +343,9 @@ class TpRequestVersionAudit(models.Model):
                            result_ref='', actor=None, changes=None, actor_role_context='',
                            represented_user=None, delegation_ref_id=0, source=''):
         actor = actor or self.env.user
-        eff_source = source or self.env.context.get('tp_audit_source') or ('bridge' if is_bridge(self) else 'ui')
+        raw_src = self.env.context.get('tp_audit_source')
+        trusted_src = raw_src[1] if (isinstance(raw_src, tuple) and len(raw_src) == 2 and raw_src[0] is INTERNAL) else ''
+        eff_source = source or trusted_src or ('bridge' if is_bridge(self) else 'ui')
         rows = []
         for rec in self:
             role_ctx = actor_role_context or rec._tp_resolve_actor_role_context(actor, action=action)
@@ -405,7 +406,7 @@ class TpRequestVersionAudit(models.Model):
 
     # ------------------------------------------------------------------ Write / Followers / Submit Audit Hooks
     def write(self, vals):
-        if is_internal(self) or is_bridge(self) or self.env.context.get('_tp_skip_write_audit'):
+        if is_internal(self) or is_bridge(self) or (self.env.context.get('_tp_skip_write_audit') is INTERNAL):
             return super().write(vals)
         tracked_keys = sorted(set(vals) & set(AUDIT_TRACKED_LABELS))
         before_by_id = self._tp_snapshot_tracked_values(tracked_keys) if tracked_keys else {}
@@ -447,7 +448,7 @@ class TpRequestVersionAudit(models.Model):
     def action_update_followers(self, follower_user_ids):
         self.ensure_one()
         before = self._tp_snapshot_tracked_values(['follower_user_ids']).get(self.id, {})
-        res = super(TpRequestVersionAudit, self.with_context(_tp_audit_handles_followers=True)).action_update_followers(
+        res = super(TpRequestVersionAudit, self.with_context(_tp_audit_handles_followers=INTERNAL)).action_update_followers(
             follower_user_ids,
         )
         changes = self._tp_diff_tracked_values(before, ['follower_user_ids']) if before else []

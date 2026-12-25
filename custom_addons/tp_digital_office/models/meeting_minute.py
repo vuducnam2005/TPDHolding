@@ -25,6 +25,7 @@ MINUTE_STATES = [
 
 _INTERNAL_MINUTE_CTX = '_tp_minute_internal_write'
 _INTERNAL_MINUTE_OP_CTX = '_tp_internal_minute_op'
+_MINUTE_SENTINEL = object()
 
 
 def _require_minutes_released(env):
@@ -118,7 +119,7 @@ class TpMeetingMinute(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        if not self.env.context.get(_INTERNAL_MINUTE_CTX):
+        if self.env.context.get(_INTERNAL_MINUTE_CTX) is not _MINUTE_SENTINEL:
             for rec in self:
                 if not rec._tp_can_manage():
                     raise AccessError(_('Chỉ Thư ký, Chủ trì cuộc họp, Trưởng phòng chủ trì hoặc Admin mới được sửa biên bản họp.'))
@@ -147,7 +148,7 @@ class TpMeetingMinute(models.Model):
                 raise UserError(_('Chỉ biên bản ở trạng thái Nháp mới chuyển sang Đã xác nhận.'))
             if not (rec.conclusion_content or '').strip():
                 raise UserError(_('Vui lòng nhập Kết luận chính thức trước khi xác nhận biên bản.'))
-            rec.with_context(**{_INTERNAL_MINUTE_CTX: True}).write({'state': 'confirmed'})
+            rec.with_context(**{_INTERNAL_MINUTE_CTX: _MINUTE_SENTINEL}).write({'state': 'confirmed'})
             rec.message_post(body=Markup('<p>Đã xác nhận nội dung biên bản họp (Phiên bản v%s).</p>') % rec.version)
         return True
 
@@ -187,11 +188,11 @@ class TpMeetingMinute(models.Model):
                 if 'tp_source_kind' in Task._fields:
                     task_vals['tp_source_kind'] = 'meeting'
                 new_task = Task.create(task_vals)
-                item.with_context(**{_INTERNAL_MINUTE_CTX: True, _INTERNAL_MINUTE_OP_CTX: True}).write({'task_id': new_task.id})
+                item.with_context(**{_INTERNAL_MINUTE_CTX: _MINUTE_SENTINEL, _INTERNAL_MINUTE_OP_CTX: _MINUTE_SENTINEL}).write({'task_id': new_task.id})
                 created_tasks.append(new_task)
 
             now = fields.Datetime.now()
-            rec.with_context(**{_INTERNAL_MINUTE_CTX: True, _INTERNAL_MINUTE_OP_CTX: True}).write({
+            rec.with_context(**{_INTERNAL_MINUTE_CTX: _MINUTE_SENTINEL, _INTERNAL_MINUTE_OP_CTX: _MINUTE_SENTINEL}).write({
                 'state': 'issued',
                 'issued_at': now,
                 'issued_by_id': self.env.uid,
@@ -227,7 +228,7 @@ class TpMeetingMinute(models.Model):
             for k in ('name', 'discussion_content', 'conclusion_content'):
                 if k in updated_vals and updated_vals[k] is not None:
                     write_vals[k] = updated_vals[k]
-        self.with_context(**{_INTERNAL_MINUTE_CTX: True}).write(write_vals)
+        self.with_context(**{_INTERNAL_MINUTE_CTX: _MINUTE_SENTINEL}).write(write_vals)
         self.message_post(
             body=Markup('<p>Mở hiệu chỉnh biên bản lên <strong>v%s</strong>. Lý do: %s</p>') % (
                 new_ver, escape(clean_reason),
@@ -243,6 +244,8 @@ class TpMeetingMinute(models.Model):
         if not ev:
             raise UserError(_('Không tìm thấy lịch họp liên kết.'))
         ev.check_access('read')
+        if hasattr(ev, '_check_private_event_conditions') and ev._check_private_event_conditions():
+            raise AccessError(_('Bạn không có quyền lập biên bản từ lịch riêng tư của người khác.'))
         existing = self.search([('calendar_event_id', '=', ev.id)], limit=1)
         if existing:
             return {'existing_minute_id': existing.id}
@@ -512,7 +515,10 @@ class TpMeetingActionItem(models.Model):
     task_id = fields.Many2one('project.task', string='Công việc đã sinh', readonly=True, ondelete='restrict', index=True)
 
     def _tp_is_internal_minute_op(self):
-        return bool(self.env.context.get(_INTERNAL_MINUTE_CTX) or self.env.context.get(_INTERNAL_MINUTE_OP_CTX))
+        return (
+            self.env.context.get(_INTERNAL_MINUTE_CTX) is _MINUTE_SENTINEL
+            or self.env.context.get(_INTERNAL_MINUTE_OP_CTX) is _MINUTE_SENTINEL
+        )
 
     @api.model_create_multi
     def create(self, vals_list):

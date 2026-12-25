@@ -15,7 +15,7 @@ from odoo.exceptions import ConcurrencyError
 from odoo.fields import Domain
 from odoo.tools import SQL, BinaryBytes, float_repr
 
-from .tp_contract import CONTRACT_TYPES, WORKFLOW_CONTEXT
+from .tp_contract import CONTRACT_TYPES, WORKFLOW_CONTEXT, WORKFLOW_SENTINEL
 from .tp_contract_line import TAX_BASES
 from odoo.addons.tp_contract.exceptions import ContractWorkflowError
 from odoo.addons.tp_project.models.tp_project_grant import CAPABILITIES
@@ -347,7 +347,7 @@ class TpContractWorkflow(models.AbstractModel):
             result = self._tp_create_amendment(contract, data, context)
         else:
             result = getattr(self, f'_tp_{action}')(contract, revision, data, context)
-        claim.with_context(**{WORKFLOW_CONTEXT: True}).write({
+        claim.with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}).write({
             'required_capabilities': ','.join(result['capabilities']),
             'result_contract_id': result['contract'].id,
             'result_revision_id': result['revision'].id,
@@ -414,7 +414,7 @@ class TpContractWorkflow(models.AbstractModel):
                          current_version=version)
 
     def _tp_bump(self, contract, version):
-        contract.sudo().with_context(**{WORKFLOW_CONTEXT: True}).write({'aggregate_version': version + 1})
+        contract.sudo().with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}).write({'aggregate_version': version + 1})
         return version + 1
 
     def _tp_fingerprint(self, action, object_ref, payload):
@@ -527,7 +527,7 @@ class TpContractWorkflow(models.AbstractModel):
 
     def _tp_apply_lines(self, revision, lines):
         revision = revision.sudo()
-        Line = self.env['tp.contract.line'].sudo().with_context(**{WORKFLOW_CONTEXT: True})
+        Line = self.env['tp.contract.line'].sudo().with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL})
         currency = revision.contract_id.currency_id
         wanted = {line['scope_key'] for line in lines}
         revision.line_ids.filtered(lambda line: line.scope_key not in wanted).unlink()
@@ -552,7 +552,7 @@ class TpContractWorkflow(models.AbstractModel):
             self._tp_refresh_change_kinds(revision)
 
     def _tp_set_amount(self, line, amount, currency, field):
-        Amount = self.env['tp.contract.line.amount'].sudo().with_context(**{WORKFLOW_CONTEXT: True})
+        Amount = self.env['tp.contract.line.amount'].sudo().with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL})
         record = Amount.search([('line_id', '=', line.id)], limit=1)
         if amount is None:
             record.unlink()
@@ -761,7 +761,7 @@ class TpContractWorkflow(models.AbstractModel):
         partner = self._tp_partner(data.get('partner_id'), project)
         company = project.sudo().company_id
         self._tp_check_code(company, code)
-        workflow = {WORKFLOW_CONTEXT: True}
+        workflow = {WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}
         contract = self.env['tp.contract'].sudo().with_context(**workflow).create({
             'code': code, 'name': name, 'project_id': project.id, 'department_id': department.id,
             'partner_id': partner.id, 'contract_type': data['contract_type'], 'currency_id': currency.id,
@@ -787,7 +787,7 @@ class TpContractWorkflow(models.AbstractModel):
         if not previous:
             raise _error(409, 'invalid_state', 'There is no revision to amend.')
         name = _require_text(data.get('name'), 'name', 'name_required')
-        workflow = {WORKFLOW_CONTEXT: True}
+        workflow = {WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}
         revision = self.env['tp.contract.revision'].sudo().with_context(**workflow).create({
             'contract_id': record.id, 'sequence': max(record.revision_ids.mapped('sequence')) + 1,
             'revision_kind': 'amendment', 'name': name, 'reference': data.get('reference'),
@@ -828,7 +828,7 @@ class TpContractWorkflow(models.AbstractModel):
         if head and self._tp_business_owner(rev) != self.env.user:
             _require_text(data.get('reason'), 'reason', 'reason_required')
         metadata_before, financial_before = self._tp_snapshot(rev) if head else (None, None)
-        workflow = {WORKFLOW_CONTEXT: True}
+        workflow = {WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}
         header = data.get('contract')
         if header:
             if rev.revision_kind != 'original':
@@ -884,7 +884,7 @@ class TpContractWorkflow(models.AbstractModel):
         metadata_sha256 = _sha256(_canonical(metadata))
         salt = secrets.token_hex(16)
         financial_sha256 = _sha256(salt.encode() + _canonical(financial))
-        workflow = {WORKFLOW_CONTEXT: True}
+        workflow = {WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}
         submission = self.env['tp.contract.submission'].sudo().with_context(**workflow).create({
             'revision_id': rev.id, 'sequence': (previous.sequence or 0) + 1,
             'previous_submission_id': previous.id, 'submitted_by_id': self.env.uid,
@@ -925,7 +925,7 @@ class TpContractWorkflow(models.AbstractModel):
             if issue['scope_key'] and issue['scope_key'] not in scope_keys:
                 raise _error(422, 'unknown_scope_key', 'The issue refers to a scope key outside the submission.',
                              field=f'issues[{index}].scope_key')
-        workflow = {WORKFLOW_CONTEXT: True}
+        workflow = {WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}
         pending.with_context(**workflow).write({
             'outcome': 'returned', 'returned_by_id': self.env.uid, 'returned_at': fields.Datetime.now(),
             'return_reason': reason, 'return_issues': data['issues'],
@@ -946,7 +946,7 @@ class TpContractWorkflow(models.AbstractModel):
             raise _error(409, 'invalid_state', 'Rework starts only from a returned revision.', review_state=rev.review_state)
         reason = _require_text(data['reason'], 'reason', 'reason_required')
         returned = rev.submission_ids.sorted('sequence')[-1:]
-        workflow = {WORKFLOW_CONTEXT: True}
+        workflow = {WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}
         returned.with_context(**workflow).write({
             'rework_started_by_id': self.env.uid, 'rework_started_at': fields.Datetime.now(), 'rework_reason': reason,
         })
@@ -970,7 +970,7 @@ class TpContractWorkflow(models.AbstractModel):
         pending = rev.submission_ids.filtered(lambda submission: submission.outcome == 'pending')
         before = {'reviewer_id': (pending.assigned_reviewer_id or pending.reviewer_id).id,
                   'original_reviewer_id': pending.reviewer_id.id}
-        pending.with_context(**{WORKFLOW_CONTEXT: True}).write({'assigned_reviewer_id': self.env.uid})
+        pending.with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}).write({'assigned_reviewer_id': self.env.uid})
         new_version = self._tp_bump(record, version)
         self._tp_audit(context, record, rev, state_before='in_review', state_after='in_review',
                        version_before=version, version_after=new_version, reason=reason, submission=pending,
@@ -991,7 +991,7 @@ class TpContractWorkflow(models.AbstractModel):
                 self._tp_capabilities(record.project_id, record.department_id, user)):
             raise _error(403, 'forbidden', 'The owner needs draft preparation rights in this project/department.')
         before = {'owner_id': self._tp_business_owner(rev).id or None}
-        rev.with_context(**{WORKFLOW_CONTEXT: True}).write({'business_owner_id': user.id})
+        rev.with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}).write({'business_owner_id': user.id})
         new_version = self._tp_bump(record, version)
         self._tp_audit(context, record, rev, state_before=rev.review_state, state_after=rev.review_state,
                        version_before=version, version_after=new_version, reason=reason,
@@ -1008,7 +1008,7 @@ class TpContractWorkflow(models.AbstractModel):
             raise _error(409, 'invalid_state', 'Documents may change only in an open draft.')
         reason = _require_text(data['reason'], 'reason', 'reason_required')
         metadata_before, financial_before = self._tp_snapshot(rev)
-        Document = self.env['tp.contract.document'].sudo().with_context(**{WORKFLOW_CONTEXT: True})
+        Document = self.env['tp.contract.document'].sudo().with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL})
         if remove:
             document = Document.search([('id', '=', data.get('document_id')), ('revision_id', '=', rev.id)])
             if not document:

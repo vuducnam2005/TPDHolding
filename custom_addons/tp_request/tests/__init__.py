@@ -12,5 +12,6 @@ from . import (
     test_request_routing,
     test_request_step_fields_exec,
     test_request_v22,
+    test_sec_qa_001,
     test_tp_request,
 )

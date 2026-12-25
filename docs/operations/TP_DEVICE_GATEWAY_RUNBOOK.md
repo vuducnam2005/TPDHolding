@@ -67,7 +67,7 @@ flowchart LR
 | `tp-prod-odoo` | `127.0.0.1:8069` | Production | `https://tpdholding.vn` (Cloudflare Tunnel); route `/tp/internal/device-gateway/*` **chặn cứng `403`** mọi request có header Cloudflare / IP public | Nâng `tp_hr_attendance 20.0.5.4.0` |
 | `Enti.exe` (song song, chưa tắt) | `192.168.1.162:8081` | Production (cũ) | Giữ nguyên trong giai đoạn xác nhận | Không tắt trước khi cắt chuyển đạt |
 | `tp-dev-device-gateway` | `127.0.0.1:18091` / `127.0.0.1:18092` | DEV/REVIEW | Chỉ loopback PAC-PC | Phục vụ kiểm thử simulator |
-| `tp-dev-odoo` | `127.0.0.1:8079` | DEV/REVIEW | `https://tpone.tadic.vn` | ENTI vẫn ở trạng thái neutralized |
+| `tp-dev-odoo` | `127.0.0.1:8079` | DEV/REVIEW | Chỉ loopback PAC-PC (`http://127.0.0.1:8079`) | ENTI vẫn ở trạng thái neutralized |
 
 ### 2.4. Lưu ý bảo mật mạng & Docker Desktop trên Windows (PAC-PC)
 

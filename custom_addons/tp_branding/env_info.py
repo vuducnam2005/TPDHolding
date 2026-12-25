@@ -26,6 +26,8 @@ _RAW_ATTACHMENT_PATH_PREFIXES = (
     '/tp_request/attachment/',
     '/tp_enterprise_ops/knowledge/doc/',
     '/tp_enterprise_governance/dossier/',
+    '/tp/dossier/download/',
+    '/tp_hr/my_contract/',
 )
 
 _EXPORT_EXTENSIONS = ('.xlsx', '.xls', '.csv', '.pdf', '.docx', '.ods')

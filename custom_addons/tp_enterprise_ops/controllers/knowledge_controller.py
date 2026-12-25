@@ -40,13 +40,16 @@ class TpEnterpriseKnowledgeController(http.Controller):
             raw = bytes(raw_val)
         else:
             raw = b''
-        disposition_type = 'attachment' if str(download).lower() in ('1', 'true', 'yes') else 'inline'
+        is_verified_pdf = raw[:5] == b'%PDF-' and (att.mimetype or doc.source_mimetype or '').lower() == 'application/pdf'
+        want_download = str(download).lower() in ('1', 'true', 'yes') or not is_verified_pdf
+        disposition_type = 'attachment' if want_download else 'inline'
         fname = att.name or doc.source_filename or f'{doc.code}.pdf'
         headers = [
-            ('Content-Type', att.mimetype or doc.source_mimetype or 'application/pdf'),
+            ('Content-Type', 'application/pdf' if is_verified_pdf else 'application/octet-stream'),
             ('Content-Length', str(len(raw))),
             ('Content-Disposition', content_disposition(fname, disposition_type=disposition_type)),
             ('X-Content-Type-Options', 'nosniff'),
+            ('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"),
             ('Cache-Control', 'private, no-store'),
         ]
         return request.make_response(raw, headers=headers)

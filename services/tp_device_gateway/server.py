@@ -146,6 +146,8 @@ class DeviceGatewayRuntime:
                             chunk_len = int(size_line.strip().split(b";", 1)[0], 16)
                         except ValueError:
                             return None, 400
+                        if chunk_len < 0:
+                            return None, 400
                         if chunk_len == 0:
                             self.rfile.readline(64)
                             break

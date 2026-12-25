@@ -10,7 +10,6 @@ from .request_common import (
     APPROVAL_POLICIES,
     EXECUTOR_MODES,
     SUBMITTER_SCOPES,
-    active_internal_users,
     format_dt_local,
     internal,
     is_live_admin_user,
@@ -107,8 +106,7 @@ class TpRequestStepFieldValue(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if not self.env.context.get('tp_internal_op') and not self.env.su:
-            # Guarded helper ensures ACL/rules cannot be bypassed via direct RPC create
+        if not self.env.su:
             from .request_common import is_internal
             if not is_internal(self):
                 raise AccessError(_('Trường theo bước chỉ được ghi qua thao tác phê duyệt hoặc thực hiện hợp lệ.'))
@@ -177,7 +175,8 @@ class TpRequestStepFieldsAndExec(models.Model):
     def _tp_parse_and_validate_custom_values(self, rtype, raw_values, schema=None, is_submit=True,
                                              existing_values=None, company=None):
         """Restrict requester input/validation to ``filled_by == 'requester'`` fields unless validating a step/exec phase."""
-        if self.env.context.get('_tp_phase_validation'):
+        from .request_common import INTERNAL
+        if self.env.context.get('_tp_phase_validation') is INTERNAL:
             return super()._tp_parse_and_validate_custom_values(
                 rtype, raw_values, schema=schema, is_submit=is_submit,
                 existing_values=existing_values, company=company,
@@ -245,7 +244,8 @@ class TpRequestStepFieldsAndExec(models.Model):
         incoming = self._tp_load_json_dict(raw_values)
         allowed_codes = {f.get('code') for f in schema_list if f.get('code')}
         clean_in = {k: v for k, v in incoming.items() if k in allowed_codes}
-        parsed, errors = super(TpRequestStepFieldsAndExec, self.with_context(_tp_phase_validation=True))._tp_parse_and_validate_custom_values(
+        from .request_common import INTERNAL
+        parsed, errors = super(TpRequestStepFieldsAndExec, self.with_context(_tp_phase_validation=INTERNAL))._tp_parse_and_validate_custom_values(
             self.type_id,
             clean_in,
             schema=schema_list,
@@ -265,7 +265,6 @@ class TpRequestStepFieldsAndExec(models.Model):
             return []
         views = self._tp_format_custom_fields_view(schema_list, parsed_values, company=self.company_id)
         view_by_code = {v['code']: v['display'] for v in views}
-        fdef_by_code = {f.get('code'): f for f in schema_list if f.get('code')}
         now = fields.Datetime.now()
         cycle = self.submission_cycle or 1
         ValModel = self.env['tp.request.step.field.value']
@@ -588,22 +587,25 @@ class TpRequestStepFieldsAndExec(models.Model):
             })
         res['step_field_values'] = step_field_values
 
-        # Approved amount & 3-layer finance summary
+        # Approved amount & 3-layer finance summary (redacted for followers without _tp_can_view_money())
         sym = rec.currency_id.symbol or '₫'
+        can_money = rec._tp_can_view_money()
         exp = dict(res.get('expense') or {})
         exp.update({
             'allow_approved_amount': bool(rec.type_id.allow_approved_amount),
-            'approved_amount': float(rec.approved_amount or 0.0),
-            'approved_amount_set': bool(rec.approved_amount_set),
-            'approved_amount_display': f"{float(rec.approved_amount or 0.0):,.0f} {sym}" if rec.approved_amount_set else '—',
-            'approved_amount_by': rec.approved_amount_by_id.sudo().name if rec.approved_amount_by_id else '',
-            'approved_amount_at': format_dt_local(rec.approved_amount_at),
-            'approved_amount_note': rec.approved_amount_note or '',
+            'approved_amount': float(rec.approved_amount or 0.0) if can_money else 0.0,
+            'approved_amount_set': bool(rec.approved_amount_set) if can_money else False,
+            'approved_amount_display': (
+                f"{float(rec.approved_amount or 0.0):,.0f} {sym}" if rec.approved_amount_set else '—'
+            ) if can_money else 'Đã ẩn theo phân quyền tài chính',
+            'approved_amount_by': (rec.approved_amount_by_id.sudo().name if rec.approved_amount_by_id else '') if can_money else '',
+            'approved_amount_at': format_dt_local(rec.approved_amount_at) if can_money else '',
+            'approved_amount_note': (rec.approved_amount_note or '') if can_money else '',
         })
         res['expense'] = exp
         res['allow_approved_amount'] = bool(rec.type_id.allow_approved_amount)
-        res['approved_amount_set'] = bool(rec.approved_amount_set)
-        res['approved_amount'] = float(rec.approved_amount or 0.0)
+        res['approved_amount_set'] = bool(rec.approved_amount_set) if can_money else False
+        res['approved_amount'] = float(rec.approved_amount or 0.0) if can_money else 0.0
 
         # Executor assignment capabilities & candidates
         is_admin = is_live_admin_user(user, company=rec.company_id)

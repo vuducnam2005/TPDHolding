@@ -1,19 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-<t t-name="tp_hr_attendance.RealtimeBar">
-    <div t-if="this.source" class="o_tp_att_rt_bar" role="status" aria-live="polite" aria-label="Trạng thái cập nhật dữ liệu chấm công">
-        <span class="o_tp_att_rt_pill" t-att-class="'o_' + this.phaseInfo.tone">
-            <i class="oi" t-att-data-icon="this.phaseInfo.icon" aria-hidden="true"/>
-            <span t-out="this.phaseInfo.text"/>
-        </span>
-        <span t-if="this.pendingCount &gt; 0" class="o_tp_att_rt_pill o_warn">
-            <i class="oi" data-icon="schedule" aria-hidden="true"/>
-            <span>Có sự kiện chờ xử lý (<t t-out="this.pendingCount"/>)</span>
-        </span>
-        <span t-if="this.stalenessText" class="o_tp_att_rt_age" t-out="this.stalenessText"/>
-    </div>
-</t>
-
 <t t-name="tp_hr_attendance.Pager">
     <nav class="o_tp_att_pager" aria-label="Phân trang">
         <span class="o_tp_att_muted" t-out="this.text"/>

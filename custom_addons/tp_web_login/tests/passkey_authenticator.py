@@ -21,7 +21,7 @@ from odoo.http.session import session_store
 from odoo.addons.auth_passkey._vendor.webauthn.helpers import bytes_to_base64url
 
 FLAG_UP, FLAG_UV, FLAG_AT = 0x01, 0x04, 0x40
-PRODUCTION_ORIGIN = 'https://tpone.tadic.vn'
+PRODUCTION_ORIGIN = 'https://tpdholding.vn'
 
 
 def b64(data):
@@ -106,14 +106,14 @@ class PasskeyHttpMixin:
     """Drives the native endpoints exactly like the browser code does (HttpCase only)."""
 
     def use_production_domain(self):
-        # Same RP ID / origin as https://tpone.tadic.vn; frozen so a system-user
+        # Same RP ID / origin as https://tpdholding.vn; frozen so a system-user
         # login over the test server address cannot rewrite it.
         parameters = self.env['ir.config_parameter'].sudo()
         parameters.set_str('web.base.url', PRODUCTION_ORIGIN)
         parameters.set_bool('web.base.url.freeze', True)
 
     def new_authenticator(self, user):
-        return SoftAuthenticator('tpone.tadic.vn', PRODUCTION_ORIGIN, str(user.id).encode())
+        return SoftAuthenticator('tpdholding.vn', PRODUCTION_ORIGIN, str(user.id).encode())
 
     def rpc(self, model, method, *args, **kwargs):
         return self.url_open('/web/dataset/call_kw', json={
@@ -200,7 +200,7 @@ class PasskeyHttpMixin:
         response = self.security_action('passkey_create', password=password)
         self.assertNotIn('error', response, response.get('error'))
         options = response['result']['context']['registration']
-        self.assertEqual(options['rp']['id'], 'tpone.tadic.vn')
+        self.assertEqual(options['rp']['id'], 'tpdholding.vn')
         self.assertEqual(options['authenticatorSelection']['userVerification'], 'required')
         self.assertEqual(options['authenticatorSelection']['residentKey'], 'required')
         return options

@@ -45,7 +45,7 @@ Giới hạn kỹ thuật: thống kê cấu trúc OOXML giới hạn tối đa 
 
 ### Cảnh báo phiên bản PKH
 
-Hash hiện tại của XL05 là `e34052d2986f…`. [Registry BIZ-001](TP_KD_EVIDENCE_AND_ACCEPTANCE.md) trước đây dùng S03 có hash `4ee0ff275058…`; bản sao/manifest cũ ở `.local/biz-001/`. Chênh hash chứng minh file thay đổi, chưa chứng minh quy tắc nghiệp vụ thay đổi. Chỉ bằng chứng/mapping phụ thuộc trực tiếp S03 cần gắn `legacy snapshot; current copy pending re-baseline`, đặc biệt E05–E11 và E17. Trước khi tái sử dụng như biểu mẫu hiện hành phải re-hash, đối chiếu sheet/range/ý nghĩa công thức và có người nghiệp vụ xác nhận. Không đổi hash registry lịch sử để che chênh lệch.
+Hash hiện tại của XL05 là `e34052d2986f…`. Registry BIZ-001 (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git) trước đây dùng S03 có hash `4ee0ff275058…`; bản sao/manifest cũ ở `.local/biz-001/`. Chênh hash chứng minh file thay đổi, chưa chứng minh quy tắc nghiệp vụ thay đổi. Chỉ bằng chứng/mapping phụ thuộc trực tiếp S03 cần gắn `legacy snapshot; current copy pending re-baseline`, đặc biệt E05–E11 và E17. Trước khi tái sử dụng như biểu mẫu hiện hành phải re-hash, đối chiếu sheet/range/ý nghĩa công thức và có người nghiệp vụ xác nhận. Không đổi hash registry lịch sử để che chênh lệch.
 
 S01/S02/S04/S05 là nguồn riêng; các DEC đã được người dùng xác nhận giữ nguyên phạm vi. Quan sát XL01/XL03 và các workbook khác không bị mất giá trị chỉ vì XL05 đổi hash; các ca mô phỏng cũng không tự thành sai hoặc thành UAT thất bại. Lượt này chưa thực hiện diff toàn bộ snapshot cũ–mới.
 

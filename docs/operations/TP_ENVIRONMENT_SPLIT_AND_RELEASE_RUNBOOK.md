@@ -1,6 +1,6 @@
 # TANPHAT ONE — Kiến trúc tách hai môi trường & Quy trình phát hành (ENV-SPLIT-001)
 
-Tài liệu vận hành chính thức cho mô hình tách độc lập **PRODUCTION** (`https://tpdholding.vn`) và **DEV/REVIEW** (`https://tpone.tadic.vn`) trên máy chủ `PAC-PC` (`server-pc`).
+Tài liệu vận hành chính thức cho mô hình tách độc lập **PRODUCTION** (`https://tpdholding.vn` — tên miền công khai duy nhất) và **DEV/REVIEW** (`http://127.0.0.1:8079` — môi trường nội bộ cô lập) trên máy chủ `PAC-PC` (`server-pc`).
 
 > **Ưu tiên chỉ thị 08/12/2026:** mỗi hạng mục được giao, hoàn tất và kiểm tra đạt phải phát hành lên `tpdholding.vn`, **không chờ người dùng nhắc "deploy tpd"**. Dùng căn cứ `-ApprovedBy "USER-STANDING-20261208-TPD-AUTO"`; vẫn giữ quy trình kiểm tra, backup, đúng release SHA và bảo toàn dữ liệu. Không phát hành code dở/foreign diff; thay đổi chỉ tài liệu không cần build/restart/upgrade runtime.
 >
@@ -10,7 +10,7 @@ Tài liệu vận hành chính thức cho mô hình tách độc lập **PRODUCT
 
 ## 1. Chính sách vận hành hai môi trường (cập nhật 05/12/2026 — DEC-077)
 
-- **DEV/REVIEW — Bản phát triển (`https://tpone.tadic.vn` — nhánh `dev`):** áp dụng nguyên tắc *“Làm đến đâu deploy đến đó”*. Môi trường này có container ứng dụng, PostgreSQL instance (`tp-dev-postgres:5434`), database (`tp_tanphat_review`), filestore và session **tách biệt vật lý 100%**, nhưng dữ liệu ban đầu được **sao chép nguyên bản** từ `tp_tanphat_dev` (giữ nguyên tài khoản, mật khẩu, nhân sự, hồ sơ, phân quyền để đăng nhập và test sát thực tế; đồng thời đã chạy `odoo-bin neutralize` khóa cứng ENTI live, AI ngoài, SMTP, push, webhook, cron). Mọi thao tác thêm/sửa/xóa trên `tpone.tadic.vn` chỉ ghi vào `tp_tanphat_review`, không bao giờ ảnh hưởng `tpdholding.vn`.
+- **DEV/REVIEW — Bản phát triển (`http://127.0.0.1:8079` — nhánh `dev`):** áp dụng nguyên tắc *“Làm đến đâu deploy đến đó”*. Môi trường này có container ứng dụng, PostgreSQL instance (`tp-dev-postgres:5434`), database (`tp_tanphat_review`), filestore và session **tách biệt vật lý 100%**, nhưng dữ liệu ban đầu được **sao chép nguyên bản** từ `tp_tanphat_dev` (giữ nguyên tài khoản, mật khẩu, nhân sự, hồ sơ, phân quyền để đăng nhập và test sát thực tế; đồng thời đã chạy `odoo-bin neutralize` khóa cứng ENTI live, AI ngoài, SMTP, push, webhook, cron). Mọi thao tác thêm/sửa/xóa trên DEV (`127.0.0.1:8079`) chỉ ghi vào `tp_tanphat_review`, không bao giờ ảnh hưởng `tpdholding.vn`.
 - **PRODUCTION — Bản dùng ổn định (`https://tpdholding.vn` — nhánh `main` + tag `rel-YYYYMMDD-NNN`):** dành cho lãnh đạo và nhân viên sử dụng hằng ngày, chứa dữ liệu nghiệp vụ thật (`tp_tanphat_dev` trên `tp-postgres:5433`) và đồng bộ chấm công ENTI thật. Theo chỉ thị **08/12/2026**, mã nguồn/module của mỗi hạng mục hoàn tất đã kiểm tra phải được đóng gói phát hành sang `tpdholding.vn`, **không chờ lệnh "deploy tpd" riêng** (chỉ nâng cấp code & schema, không bao giờ chép ngược dữ liệu test của DEV đè lên Production).
 
 ---
@@ -20,13 +20,11 @@ Tài liệu vận hành chính thức cho mô hình tách độc lập **PRODUCT
 ```mermaid
 flowchart LR
     subgraph CF["Cloudflare Edge & Zero Trust Tunnel (tpone)"]
-        CF_PROD["https://tpdholding.vn<br/>(Bản ổn định - Người dùng chính thức)"]
-        CF_DEV["https://tpone.tadic.vn<br/>(Bản phát triển - Đội dev & Review)"]
+        CF_PROD["https://tpdholding.vn<br/>(Tên miền công khai duy nhất - Người dùng chính thức)"]
     end
 
     CF_SVC["Windows Service: Cloudflared<br/>(c681f2f0-62f2-4928-8632-433afe74dbab)"]
     CF_PROD --> CF_SVC
-    CF_DEV --> CF_SVC
 
     subgraph PROD["PRODUCTION — C:\\TANPHAT-prod (tanphat-prod-net)"]
         PROD_ODOO["tp-prod-odoo<br/>127.0.0.1:8069 -> 8069<br/>Image bất biến: tanphat-one-prod:&lt;tag&gt;<br/>Mem: 4 GB · CPU: 2.5"]
@@ -45,16 +43,15 @@ flowchart LR
     end
 
     CF_SVC -->|"tpdholding.vn -> http://127.0.0.1:8069"| PROD_ODOO
-    CF_SVC -->|"tpone.tadic.vn -> http://127.0.0.1:8079"| DEV_ODOO
 ```
 
 ---
 
 ## 3. Danh mục dịch vụ, thư mục, cổng và cơ sở dữ liệu trên `PAC-PC`
 
-| Thành phần | PRODUCTION (`tpdholding.vn`) | DEV/REVIEW (`tpone.tadic.vn`) | Ghi chú cách ly |
+| Thành phần | PRODUCTION (`tpdholding.vn`) | DEV/REVIEW (`127.0.0.1:8079`) | Ghi chú cách ly |
 | --- | --- | --- | --- |
-| **URL công khai** | `https://tpdholding.vn` | `https://tpone.tadic.vn` | Tách cookie theo domain độc lập; `web.base.url.freeze = True` |
+| **URL truy cập** | `https://tpdholding.vn` (công khai duy nhất) | `http://127.0.0.1:8079` (loopback / SSH forward) | Tách origin & session độc lập; `web.base.url.freeze = True` |
 | **Origin nội bộ** | `http://127.0.0.1:8069` | `http://127.0.0.1:8079` | Chỉ bind loopback `127.0.0.1`, không mở cổng ra LAN/Internet |
 | **Thư mục runtime** | `C:\TANPHAT-prod` | `C:\TANPHAT-dev` | Tách biệt ACL; DEV không mount `C:\TANPHAT-prod` hoặc `C:\TANPHAT-backups` |
 | **Nguồn mã chạy** | Image bất biến `tanphat-one-prod:<release_tag>` đóng từ `C:\TANPHAT-prod\releases\<tag>\source` (`chmod a-w`) | `C:\Projects\TANPHAT-ONE` (nhánh `dev`), mount chỉ đọc (`:ro`) vào `/workspace` | Sửa file hoặc `git pull` ở DEV không thể làm đổi code/bundle của Production |
@@ -78,7 +75,7 @@ Mọi thao tác vận hành trên `server-pc` thực hiện qua công cụ có r
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scripts\tp_env_ctl.ps1 status
 ```
 
-### 4.2. Deploy lên DEV/REVIEW (`tpone.tadic.vn`)
+### 4.2. Deploy lên DEV/REVIEW (`http://127.0.0.1:8079`)
 1. Commit thay đổi đúng phạm vi trên nhánh `dev` và `git push origin dev` (không đẩy working tree dở).
 2. Trên `server-pc`, chạy:
    ```powershell
@@ -103,7 +100,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scri
    - **Tuyệt đối không sao chép database DEV sang Production.**
 
 ### 4.4. Sao chép / Làm mới dữ liệu từ Production sang DEV (`refresh-dev`)
-Khi muốn đồng bộ lại dữ liệu mới nhất từ `tpdholding.vn` (`tp_tanphat_dev`) sang `tpone.tadic.vn` (`tp_tanphat_review`) để 2 bản có dữ liệu khởi đầu giống nhau:
+Khi muốn đồng bộ lại dữ liệu mới nhất từ `tpdholding.vn` (`tp_tanphat_dev`) sang DEV (`127.0.0.1:8079`, `tp_tanphat_review`) để 2 bản có dữ liệu khởi đầu giống nhau:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scripts\tp_env_ctl.ps1 refresh-dev
 ```
@@ -119,7 +116,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scri
    - Chỉ dừng/sửa `tp-dev-odoo` (`cd C:\TANPHAT-dev; docker compose stop odoo`) hoặc chạy lại `refresh-dev`.
    - **Tuyệt đối không** restart, restore hay đụng tới `tp-prod-odoo` / `tp-postgres` để chữa lỗi của DEV.
 2. **Rollback Route Cloudflare:**
-   - Trong Cloudflare Zero Trust (`Networks -> Tunnels -> tpone -> Public Hostname`): đảm bảo `tpdholding.vn -> http://127.0.0.1:8069`. Nếu DEV bảo trì, có thể tạm trỏ `tpone.tadic.vn` sang trang bảo trì hoặc dừng `tp-dev-odoo` (Cloudflare trả 502 cho riêng `tpone.tadic.vn`, Production không bị ảnh hưởng).
+   - Trong Cloudflare Zero Trust (`Networks -> Tunnels -> tpone -> Public Hostname`): đảm bảo duy nhất `tpdholding.vn -> http://127.0.0.1:8069` (DEV chỉ truy cập qua `http://127.0.0.1:8079` nội bộ, không phơi qua Public Hostname).
 3. **Rollback Ứng dụng Production (khi schema tương thích ngược):**
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scripts\tp_env_ctl.ps1 rollback -Target prod -Mode app -ToRelease <tag_truoc_do>
@@ -140,5 +137,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scri
   - Từ `18/12/2026`, `scripts/tp_env_ctl.ps1 release-prod` tự động dọn thư mục giải nén tạm `C:\TANPHAT-prod\releases\<tag>\source` (`~1.10 GB`/lần) ngay sau khi `docker build` đóng xong image bất biến và ghi `release-manifest.json` (`rollback -Mode app` chỉ dùng `release-manifest.json` và image `tanphat-one-prod:<tag>`).
   - Dùng `python scripts/tp_clean_cache.py --repo <path> [--releases C:\TANPHAT-prod\releases]` (mặc định `--dry-run`, chỉ xóa khi thêm `--apply` và ghi `--manifest`) để dọn cache tái tạo được mà không chạm DB/filestore/secrets/backups/symlink.
   - Bằng chứng kiểm thử/xuất thử của tác vụ cục bộ đặt trong `.local/<task-id>/` (đã `.gitignore`) thay vì commit trùng vào source; tái sử dụng worktree sạch sẵn có và gỡ bằng `git worktree remove` sau khi nhánh đã hợp nhất để tránh nhân bản ~1.1 GB/worktree.
-- **Bổ sung trạng thái định tuyến Cloudflare Tunnel (`08/12/2026`, `CHG-20261208-001`):** Kiểm tra tại `http://127.0.0.1:20241/config` trên `server-pc` ghi nhận cả `tpdholding.vn` (`http://127.0.0.1:8069`) và `tpone.tadic.vn` (`http://localhost:8069`) đang cùng trỏ về cổng Production `8069` (`rel-20261208-001` / `99a88d6b`), trong khi DEV thực tế chạy độc lập tại `127.0.0.1:8079` (`X-TP-Env=dev-review`, `bfc8a5d2`). Khi cần mở `https://tpone.tadic.vn` ra đúng môi trường DEV/REVIEW, cần cập nhật rule ingress của `tpone.tadic.vn` về `http://127.0.0.1:8079`.
+- **Chuẩn hóa định tuyến Cloudflare Tunnel (`SEC-QA-CLEANUP-001`):** `https://tpdholding.vn` (`http://127.0.0.1:8069`) là tên miền công khai duy nhất của hệ thống; môi trường DEV thực tế chạy hoàn toàn cô lập tại `http://127.0.0.1:8079` (`X-TP-Env=dev-review`, `web.base.url = http://127.0.0.1:8079`) và truy cập qua loopback / SSH port-forward.
 - **Phát hành Production `rel-20261208-001` (`08/12/2026`):** Backup trước nâng cấp lưu tại `C:\TANPHAT-backups\prod-env\20261208T092416` (`dump_bytes=10965716`, `toc_lines=17833`, `pause_seconds=43.84`); nâng cấp `tp_branding`, `tp_web_home`, `tp_personal_tools`, `tp_kd_workspace`, `tp_enterprise_ops` từ commit cherry-pick cô lập `99a88d6b` lên image `tanphat-one-prod:rel-20261208-001`.

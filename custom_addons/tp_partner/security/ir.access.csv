@@ -12,5 +12,6 @@ partner_import_batch_manager,Import batches readable/actionable by leaders,tp.pa
 partner_import_batch_admin,Import batches managed by admins,tp.partner.import.batch,base.group_system,crud,
 partner_import_line_manager,Import lines readable/resolvable by leaders,tp.partner.import.line,tp_partner.group_partner_manager,ru,
 partner_import_line_admin,Import lines managed by admins,tp.partner.import.line,base.group_system,crud,
-partner_import_wizard_manager,Import wizard for leaders,tp.partner.import.wizard,tp_partner.group_partner_manager,crud,
-partner_import_wizard_admin,Import wizard for admins,tp.partner.import.wizard,base.group_system,crud,
+partner_import_wizard_manager,Import wizard for leaders,tp.partner.import.wizard,tp_partner.group_partner_manager,crud,"[('create_uid', '=', user.id)]"
+partner_import_wizard_admin,Import wizard for admins,tp.partner.import.wizard,base.group_system,crud,"[('create_uid', '=', user.id)]"
+rule_partner_import_wizard_owner,Import wizard creator isolation,tp.partner.import.wizard,,crud,"[('create_uid', '=', user.id)]"

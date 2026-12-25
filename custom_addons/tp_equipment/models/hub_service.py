@@ -3,12 +3,12 @@
 Extends ``tp.equipment.dashboard`` so every read automatically respects ``check_admin`` and
 ``tp_admin_delegation`` scoped access without introducing duplicate models or bypassing workflows.
 """
-from datetime import date, timedelta
+from datetime import date
 
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 from .common import (
     AVAILABILITY,
@@ -27,7 +27,6 @@ from .import_batch import PENDING as IMPORT_PENDING
 from .inventory import INVENTORY_STATES, RESULTS as INV_RESULTS, SCOPES as INV_SCOPES
 from .move import MOVE_STATES, MOVE_TYPES
 from .proposal import APPROVAL_STATES, PROGRESS, REVIEW_STATES
-from .quick_action import OPEN_REPAIR
 from .receipt import RECEIPT_SOURCE, RECEIPT_STATES
 from .repair import TP_OPEN_STATES, TP_REQUEST_KIND, TP_REQUEST_STATE, TP_RESULT
 
@@ -1538,7 +1537,7 @@ class EquipmentHubService(models.AbstractModel):
             s = (eq.serial_no or "").strip().lower()
             if s:
                 serial_map.setdefault(s, []).append(eq)
-        for s, eq_list in serial_map.items():
+        for _s, eq_list in serial_map.items():
             if len(eq_list) > 1:
                 for eq in eq_list:
                     counts["serial_issue"] += 1

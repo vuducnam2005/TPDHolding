@@ -1528,10 +1528,34 @@ class ProtectedServerAction(models.Model):
     _name = 'ir.actions.server'
     _inherit = ['ir.actions.server', 'tp.admin.original.only.mixin']
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not _is_trusted_supreme_or_cli(self.env):
+            if any(vals.get('state') == 'code' or vals.get('code') for vals in vals_list):
+                raise AccessError(self.env._('Tạo hoặc chỉnh sửa mã Python thực thi trên máy chủ chỉ dành cho Admin hệ thống tối cao.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if ('code' in vals or vals.get('state') == 'code') and not _is_trusted_supreme_or_cli(self.env):
+            raise AccessError(self.env._('Tạo hoặc chỉnh sửa mã Python thực thi trên máy chủ chỉ dành cho Admin hệ thống tối cao.'))
+        return super().write(vals)
+
 
 class ProtectedCron(models.Model):
     _name = 'ir.cron'
     _inherit = ['ir.cron', 'tp.admin.original.only.mixin']
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not _is_trusted_supreme_or_cli(self.env):
+            if any(vals.get('state') == 'code' or vals.get('code') for vals in vals_list):
+                raise AccessError(self.env._('Tạo hoặc chỉnh sửa mã Python của tác vụ định kỳ chỉ dành cho Admin hệ thống tối cao.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if ('code' in vals or vals.get('state') == 'code') and not _is_trusted_supreme_or_cli(self.env):
+            raise AccessError(self.env._('Tạo hoặc chỉnh sửa mã Python của tác vụ định kỳ chỉ dành cho Admin hệ thống tối cao.'))
+        return super().write(vals)
 
     def method_direct_trigger(self):
         _require_original_admin(self.env)
@@ -1563,24 +1587,62 @@ class ProtectedUiMenu(models.Model):
     _inherit = ['ir.ui.menu', 'tp.admin.original.only.mixin']
 
 
+_SUPREME_PROTECTED_XMLIDS = frozenset({
+    ('base', 'user_admin'),
+    ('base', 'user_root'),
+    ('base', 'public_user'),
+    ('base', 'default_user'),
+    ('base', 'group_system'),
+    ('base', 'group_erp_manager'),
+    ('base', 'group_user'),
+})
+
+
 class ProtectedModelData(models.Model):
     _inherit = 'ir.model.data'
 
+    def _tp_check_supreme_xmlids(self, vals=None):
+        if _is_trusted_supreme_or_cli(self.env):
+            return
+        msg = self.env._('Định danh hạt nhân bảo mật và tài khoản Tối cao chỉ do Admin hệ thống tối cao thay đổi.')
+        if vals:
+            mod = vals.get('module')
+            name = vals.get('name')
+            if mod == 'tp_admin_delegation' or (mod, name) in _SUPREME_PROTECTED_XMLIDS:
+                raise AccessError(msg)
+        for rec in self.sudo():
+            if rec.module == 'tp_admin_delegation' or (rec.module, rec.name) in _SUPREME_PROTECTED_XMLIDS:
+                raise AccessError(msg)
+            if vals and ('res_id' in vals or 'model' in vals or 'module' in vals or 'name' in vals):
+                eff_pair = (vals.get('module', rec.module), vals.get('name', rec.name))
+                if eff_pair in _SUPREME_PROTECTED_XMLIDS or eff_pair[0] == 'tp_admin_delegation':
+                    raise AccessError(msg)
+
     @api.model_create_multi
     def create(self, vals_list):
+        ctx_model = self.env.context.get('default_model')
+        ctx_module = self.env.context.get('default_module')
         if not _is_trusted_original_or_cli(self.env):
-            if any(vals.get('model') in _SENSITIVE_XMLID_MODELS
-                   or vals.get('module') in ('base', 'tp_admin_delegation', 'tp_core', 'hr')
+            if any((vals.get('model') or ctx_model) in _SENSITIVE_XMLID_MODELS
+                   or (vals.get('module') or ctx_module) in ('base', 'tp_admin_delegation', 'tp_core', 'hr')
                    for vals in vals_list):
                 raise AccessError(self.env._('Định danh hệ thống/bảo mật chỉ do Quản trị gốc thay đổi.'))
+        if not _is_trusted_supreme_or_cli(self.env):
+            for vals in vals_list:
+                mod = vals.get('module') or ctx_module
+                name = vals.get('name') or self.env.context.get('default_name')
+                if mod == 'tp_admin_delegation' or (mod, name) in _SUPREME_PROTECTED_XMLIDS:
+                    raise AccessError(self.env._('Định danh hạt nhân bảo mật và tài khoản Tối cao chỉ do Admin hệ thống tối cao thay đổi.'))
         return super().create(vals_list)
 
     def write(self, vals):
         _require_original_admin(self.env, self.env._('Định danh hệ thống/bảo mật chỉ do Quản trị gốc thay đổi.'))
+        self._tp_check_supreme_xmlids(vals)
         return super().write(vals)
 
     def unlink(self):
         _require_original_admin(self.env, self.env._('Định danh hệ thống/bảo mật chỉ do Quản trị gốc thay đổi.'))
+        self._tp_check_supreme_xmlids()
         return super().unlink()
 
 

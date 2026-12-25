@@ -1,6 +1,4 @@
 """Self-service personal profile API strictly scoped to the logged-in user's employee."""
-import base64
-import binascii
 
 from markupsafe import Markup
 
@@ -10,7 +8,7 @@ from odoo.tools.mail import html_to_inner_content
 
 from .hr_history import extract_history_item
 from .identity import image_kind
-from odoo.addons.tp_web_login.models.avatar_utils import MAX_AVATAR_BYTES, validate_and_normalize_avatar
+from odoo.addons.tp_web_login.models.avatar_utils import validate_and_normalize_avatar
 
 SELF_EDITABLE_SCALAR_FIELDS = {
     'image_1920': 'Ảnh đại diện',

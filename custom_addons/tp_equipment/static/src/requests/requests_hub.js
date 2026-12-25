@@ -88,8 +88,8 @@ export class TpEquipmentRequestsRepairsHub extends Component {
                 const reloadIfVisible = () => {
                     if (this.alive && !document.hidden) this.load(true);
                 };
-                unsubEq = busService.subscribe("tp_equipment/updated", reloadIfVisible);
-                unsubReq = busService.subscribe("tp_request/updated", reloadIfVisible);
+                unsubEq = busService.subscribe("tp_equipment/updated", () => reloadIfVisible());
+                unsubReq = busService.subscribe("tp_request/updated", () => reloadIfVisible());
                 busService.start?.();
             }
         });

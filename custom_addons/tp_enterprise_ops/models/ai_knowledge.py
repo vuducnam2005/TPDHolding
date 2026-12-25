@@ -26,6 +26,8 @@ _HTML_PROBE_MARKERS = (
     b'<!doctype html',
     b'<html',
     b'<head>',
+    b'<svg',
+    b'<script',
     b'accounts.google.com',
     b'servicelogin',
     b'google drive - virus scan',
@@ -80,7 +82,7 @@ _POLICY_SYNONYMS = {
 
 _STOP_WORDS = frozenset({
     'la', 'gi', 'the', 'nao', 'co', 'duoc', 'khong', 'trong', 'cua', 'cho', 'toi', 'hoi',
-    've', 'theo', 'noi', 'quy', 'cong', 'ty', 'va', 'hay', 'hoac', 'khi', 'nao', 'ai',
+    've', 'theo', 'noi', 'quy', 'cong', 'ty', 'va', 'hay', 'hoac', 'khi', 'ai',
     'nhu', 'sao', 'thi', 'may', 'bao', 'nhieu', 'can', 'lam', 'de', 'voi', 'cac', 'nhung',
 })
 
@@ -91,8 +93,7 @@ def sanitize_reference_text(val):
     text = _SCRIPT_TAG_RE.sub('', text)
     text = _HTML_TAG_RE.sub('', text)
     text = _INJECTION_LINE_RE.sub('', text)
-    return text.strip()
-    text = re.sub(r'\bon(?:error|load|click|mouseover)\s*=', 'on_attr=', text, flags=re.I)
+    text = re.sub(r'\bon[a-z0-9_]+\s*=', 'on_attr=', text, flags=re.I)
     return text.strip()
 
 
@@ -366,7 +367,7 @@ class TpAiKnowledgeDoc(models.Model):
             # Exact same source checksum -> idempotent: do not duplicate document or chunks!
             if publish and existing_same.state != 'published':
                 existing_same.action_publish()
-            return {'status': 'unchanged', 'doc': existing_same, 'created': False}
+            return {'status': 'unchanged', 'doc': existing_same.with_env(self.env), 'created': False}
 
         # Parse sections automatically from text/MD or PyPDF2 text if structured sections weren't pre-supplied
         parsed_sections = list(sections or [])
@@ -431,7 +432,7 @@ class TpAiKnowledgeDoc(models.Model):
 
         if publish:
             doc.action_publish()
-        return {'status': 'created', 'doc': doc, 'created': True}
+        return {'status': 'created', 'doc': doc.with_env(self.env), 'created': True}
 
     @api.model
     def _tp_extract_sections_from_bytes(self, raw_bytes, filename, mimetype):

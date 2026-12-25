@@ -17,8 +17,6 @@ Runbook của hạng mục đang làm, hoặc được tài liệu đang sửa d
 Chuyển vào `history/` khi hạng mục đóng và các tài liệu dẫn tới đã commit:
 [ANN_UI_002](ANN_UI_002_DEPLOY_AND_ROLLBACK.md),
 [CORP_REPORT_001](CORP_REPORT_001_DEPLOY_AND_ROLLBACK.md),
-[BRAND_WHITELABEL_002](BRAND_WHITELABEL_002_DEPLOY_AND_ROLLBACK.md),
-[UI_LOGIN_002](UI_LOGIN_002_DEPLOY_AND_ROLLBACK.md),
 [EQUIP_001](EQUIP_001_DEPLOY_IMPORT_AND_ROLLBACK.md),
 [HR_EMPLOYEE_ORDER / AUTH-SESSION-001](HR_EMPLOYEE_ORDER_DEPLOY_AND_ROLLBACK.md) và
 [UI_TABLE_FILTER_001](UI_TABLE_FILTER_001_DEPLOY_AND_ROLLBACK.md).
@@ -41,7 +39,7 @@ của hạng mục đó.
    bước 4 và 5.
 5. Chỉ `docker restart tp-odoo`; không đụng `tp-postgres`, `tp-tunnel`. Chờ
    `/web/health` trả 200.
-6. Kiểm public `https://tpone.tadic.vn` (`scripts/verify_public_urls.py`). Không tạo dữ
+6. Kiểm public `https://tpdholding.vn` (`scripts/verify_public_urls.py`). Không tạo dữ
    liệu giả hay phiên đăng nhập cạnh tranh trên server.
 
 Rollback:

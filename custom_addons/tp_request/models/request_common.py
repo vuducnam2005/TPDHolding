@@ -15,6 +15,7 @@ from odoo.tools import SQL
 DEFAULT_TZ = 'Asia/Ho_Chi_Minh'
 INTERNAL = object()
 BRIDGE_INTERNAL = object()
+SKIP_EVIDENCE_MIRROR = object()
 CONTEXT_KEY = '_tp_request_internal'
 BRIDGE_KEY = '_tp_request_bridge'
 

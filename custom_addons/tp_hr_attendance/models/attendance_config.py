@@ -57,7 +57,11 @@ class AttendanceRule(models.Model):
                 and (not self.department_ids or (department and department in self.department_ids)))
 
     def write(self, vals):
-        if any(rule.state == 'confirmed' for rule in self) and set(vals) - {'note'} and not self.env.context.get('_tp_rule_reset'):
+        if (
+            any(rule.state == 'confirmed' for rule in self)
+            and set(vals) - {'note'}
+            and self.env.context.get('_tp_rule_reset') is not _RULE_RESET
+        ):
             raise UserError(self.env._('Quy tắc đã xác nhận; đưa về nháp trước khi sửa.'))
         return super().write(vals)
 
@@ -79,7 +83,7 @@ class AttendanceRule(models.Model):
         if not self.env.user.has_group(HR_MANAGER):
             raise AccessError(self.env._('Chỉ quản lý nhân sự được xác nhận quy tắc tính công.'))
         for rule in self.filtered(lambda r: r.state == 'draft'):
-            rule.with_context(_tp_rule_reset=True).write({'state': 'confirmed', 'confirmed_by': self.env.user.id, 'confirmed_at': fields.Datetime.now()})
+            rule.with_context(_tp_rule_reset=_RULE_RESET).write({'state': 'confirmed', 'confirmed_by': self.env.user.id, 'confirmed_at': fields.Datetime.now()})
             _logger.info('Attendance rule %s confirmed by user %s', rule.id, self.env.uid)
         self._affected_days()._tp_recompute()
         return True
@@ -89,7 +93,10 @@ class AttendanceRule(models.Model):
             raise AccessError(self.env._('Chỉ quản lý nhân sự được đổi quy tắc tính công.'))
         days = self._affected_days()
         for rule in self.filtered(lambda r: r.state == 'confirmed'):
-            rule.with_context(_tp_rule_reset=True).write({'state': 'draft', 'confirmed_by': False, 'confirmed_at': False})
+            rule.with_context(_tp_rule_reset=_RULE_RESET).write({'state': 'draft', 'confirmed_by': False, 'confirmed_at': False})
             _logger.info('Attendance rule %s reset to draft by user %s', rule.id, self.env.uid)
         days._tp_recompute()
         return True
+
+
+_RULE_RESET = object()

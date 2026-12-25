@@ -25,7 +25,7 @@
 
 - Git ban đầu sạch; HEAD `0c3083fb` (CHG-008). Không có `.local/ai-workflow/active.json` trước lượt; `ai_workflow.py check` đạt CHG-008. Đã `start` checkpoint riêng cho tài liệu. Không có draft `tp_contract`/grant chưa bàn giao cần đóng thay: source thực tế là read slice đã có trong CHG-006. Không chạy test cũ để biến thành kết quả mới.
 - `dev.ps1 status`: Odoo/PostgreSQL dev lắng nghe, cấu hình tồn tại. Không setup, upgrade, seed, sửa database hoặc credential.
-- Registry S01–S05 và E01–E18 giữ tại [bằng chứng BIZ-001](TP_KD_EVIDENCE_AND_ACCEPTANCE.md). SHA-256 của cả năm bản NAS và bản sao đọc khớp manifest trong lượt này. Tái sử dụng `.local/biz-001` sau khi kiểm hash; không chạy macro/external link, không thêm file nguồn hay dữ liệu thật vào Git.
+- Registry S01–S05 và E01–E18 giữ tại bằng chứng BIZ-001 (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git). SHA-256 của cả năm bản NAS và bản sao đọc khớp manifest trong lượt này. Tái sử dụng `.local/biz-001` sau khi kiểm hash; không chạy macro/external link, không thêm file nguồn hay dữ liệu thật vào Git.
 - Có sai lệch diễn đạt trong tài liệu cũ: mở đầu workflow/source structure vẫn nói contract chưa runtime, dù CTR-001 đã có read slice; database mô tả `verification_state` là declared/verified dù code là pending/verified/disputed. Lượt này sửa mô tả theo source; không nâng mức đảm bảo runtime hoặc bổ sung transition bằng tài liệu.
 
 ## 3. Cách đọc và phân loại căn cứ
@@ -45,7 +45,7 @@ Mọi nội dung thiết kế mới mặc định là D nếu không gắn U/O/R
 | Luật workflow chung | [TP_BUSINESS_WORKFLOW](TP_BUSINESS_WORKFLOW.md) | Là điểm vào; không sao lại toàn bộ bảng state |
 | Bản đồ và RACI liên phòng | TP_ENTERPRISE_PROCESS_MAP | Đọc trước khi đi vào action |
 | A–E/F–M | Hai tài liệu workflow | C giữ state code của BIZ-001 mục 4.4; không tạo bộ enum cạnh tranh |
-| Quy tắc KD/contract đã phân tích | [TP_KD_WORKFLOW_AND_PERMISSIONS](TP_KD_WORKFLOW_AND_PERMISSIONS.md) | Giữ Q1–Q8 và mapping CTR-001; BIZ-002 bổ sung các phần còn thiếu |
+| Quy tắc KD/contract đã phân tích | TP_KD_WORKFLOW_AND_PERMISSIONS (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git) | Giữ Q1–Q8 và mapping CTR-001; BIZ-002 bổ sung các phần còn thiếu |
 | Nguồn và ca BIZ-001 | TP_KD_EVIDENCE_AND_ACCEPTANCE | Không chép bản trích doanh nghiệp vào tài liệu mới |
 | Khái niệm field/quyền/ERD | TP_DATA_DICTIONARY_AND_ACCESS_MATRIX | [Database design](TP_DATABASE_DESIGN.md) giữ schema thực tế và hướng triển khai; dictionary mới không tuyên bố migration |
 | Nguồn KPI, ranh giới tích hợp, màn hình/API | TP_BIZ002_INTEGRATION_AND_REPORTING | Không sửa OpenAPI hoặc sinh client trong lượt này |
@@ -62,7 +62,7 @@ Quyết định chuyển sang code thuộc người dùng. Khi được chuyển
 
 Phạm vi có thể chọn gần nhất sau quyết định chuyển giai đoạn là CTR-002a tối thiểu trên test với actor fixture/scope và draft/submit/return; chưa mở hủy bản gửi, grant admin, BASE/legal hoặc dữ liệu thật khi Q còn liên quan. Từng slice A–M có checklist riêng trong readiness. BIZ-002 không tuyên bố đã đủ điều kiện pilot/production.
 
-CHG-20261028-013 bổ sung [Q2-P1](TP_KD_WORKFLOW_AND_PERMISSIONS.md#74-ma-trận-q2-p1--trách-nhiệm-và-quyền-cần-xác-nhận) với 11 hành động; [readiness 7.1](TP_BIZ002_ACCEPTANCE_AND_READINESS.md#71-nhật-ký-quyết-định-và-nghiệm-thu-điền-khi-review) ghi phản hồi yêu cầu tiếp tục phân tích, inventory thiếu bundle đủ điều kiện, SIM-P1 ba bundle bàn giấy và CTR-002a-P1 action/fixture/version/test gate. Vai trò/Q2 và các bundle chưa được công ty accepted; local source hashes khớp không thay bằng chứng hồ sơ hoặc xác nhận NAS hiện hành. Runtime đang dừng theo status, khác baseline lịch sử mục 2.
+CHG-20261028-013 bổ sung Q2-P1 (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git) với 11 hành động; [readiness 7.1](TP_BIZ002_ACCEPTANCE_AND_READINESS.md#71-nhật-ký-quyết-định-và-nghiệm-thu-điền-khi-review) ghi phản hồi yêu cầu tiếp tục phân tích, inventory thiếu bundle đủ điều kiện, SIM-P1 ba bundle bàn giấy và CTR-002a-P1 action/fixture/version/test gate. Vai trò/Q2 và các bundle chưa được công ty accepted; local source hashes khớp không thay bằng chứng hồ sơ hoặc xác nhận NAS hiện hành. Runtime đang dừng theo status, khác baseline lịch sử mục 2.
 
 ## 6. Chỉ mục nghiệm thu A–M
 
@@ -70,7 +70,7 @@ CHG-20261028-013 bổ sung [Q2-P1](TP_KD_WORKFLOW_AND_PERMISSIONS.md#74-ma-trậ
 | --- | --- | --- | --- | --- |
 | A | Cơ hội, đánh giá tham gia, đấu thầu, kết quả | [A–E](TP_PROCESS_WORKFLOWS_A_E.md) | A-N / A-X | Q1, Q3 |
 | B | Dự án, phân công, kế hoạch, hold/complete/cancel | [A–E](TP_PROCESS_WORKFLOWS_A_E.md) | B-N / B-X | Q9 |
-| C | Hợp đồng, phụ lục, ký, hiệu lực, thanh lý | [A–E](TP_PROCESS_WORKFLOWS_A_E.md), [KD](TP_KD_WORKFLOW_AND_PERMISSIONS.md) | C-N / C-X | Q1–Q4, Q8 |
+| C | Hợp đồng, phụ lục, ký, hiệu lực, thanh lý | [A–E](TP_PROCESS_WORKFLOWS_A_E.md), KD (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git) | C-N / C-X | Q1–Q4, Q8 |
 | D | Giao việc, nhận/trả, phối hợp, quá hạn, bàn giao | [A–E](TP_PROCESS_WORKFLOWS_A_E.md) | D-N / D-X | Q9 |
 | E | Giao khoán, thầu phụ cấp 1/2, điều chỉnh, quyết toán | [A–E](TP_PROCESS_WORKFLOWS_A_E.md) | E-N / E-X | Q7, Q8 |
 | F | Khảo sát hiện trường | [F–M](TP_PROCESS_WORKFLOWS_F_M.md) | F-N / F-X | Q5, Q10 |

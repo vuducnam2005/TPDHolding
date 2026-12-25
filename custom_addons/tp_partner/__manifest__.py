@@ -1,7 +1,7 @@
 {
     "name": "TPD Holding — CRM",
     "summary": "CRM quản lý khách hàng, đối tác, nhà thầu phụ, chủ đầu tư: danh bạ 360°, năng lực, đánh giá, nhập Excel và tổng quan (CRM-003)",
-    "version": "20.0.3.1.1",
+    "version": "20.0.3.1.2",
     "license": "LGPL-3",
     "author": "Tan Phat JSC",
     "category": "Sales/CRM",

@@ -1,9 +1,9 @@
 # Quy chuẩn đặt tên URL hệ thống TANPHAT ONE (TP_URL_NAMING_STANDARD)
 
-> **Mã quy chuẩn:** TP-URL-STD-001  
-> **Áp dụng:** Toàn bộ phân hệ và màn hình trên nền tảng TANPHAT ONE (`https://tpone.tadic.vn`)  
-> **Ngày ban hành:** 20/11/2026  
-> **Quyết định liên quan:** DEC-030 (Native Odoo Direction), BRAND-WHITELABEL-002, SYSTEM-URL-001  
+> **Mã quy chuẩn:** TP-URL-STD-001
+> **Áp dụng:** Toàn bộ phân hệ và màn hình trên nền tảng TANPHAT ONE (`https://tpdholding.vn`)
+> **Ngày ban hành:** 20/11/2026
+> **Quyết định liên quan:** DEC-030 (Native Odoo Direction), BRAND-WHITELABEL-002, SYSTEM-URL-001
 
 ---
 
@@ -23,7 +23,7 @@ Mục tiêu cốt lõi:
 
 Tất cả các màn hình ứng dụng người dùng chạy dưới domain chính:
 ```
-https://tpone.tadic.vn
+https://tpdholding.vn
 ```
 
 ### 2.1. Cấu trúc cấp 2 (Phân hệ / Mục)

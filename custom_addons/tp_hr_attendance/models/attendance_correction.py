@@ -807,6 +807,10 @@ class AttendanceCorrection(models.Model):
         employee = self.env['hr.employee'].sudo().with_context(active_test=False).browse(int(employee_id or 0)).exists()
         if not employee or employee.company_id != company:
             raise UserError(self.env._('Không tìm thấy nhân viên trong công ty đang chọn.'))
+        if employee.user_id:
+            from odoo.addons.tp_admin_delegation.models.guards import can_manage_account_target
+            if not can_manage_account_target(self.env, employee.user_id, allow_self=True):
+                raise AccessError(self.env._('Admin hệ thống được phân quyền không thể sửa hoặc xóa chấm công của Admin hệ thống tối cao.'))
         try:
             day_date = fields.Date.to_date(work_date) if work_date else False
         except (TypeError, ValueError):

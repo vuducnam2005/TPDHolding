@@ -4,14 +4,14 @@
 
 > **Cập nhật quan trọng ngày 04–05/12/2026 (`ENV-SPLIT-001` / `DEC-077`):**
 > Thay thế hướng dẫn cũ ngày 17/11/2026 về việc đẩy trực tiếp mọi thay đổi lên bản chính thức.
-> - **“Làm đến đâu deploy đến đó”** nay **chỉ áp dụng cho bản phát triển DEV/REVIEW (`https://tpone.tadic.vn`, nhánh `dev`, DB riêng `tp_tanphat_review` sao chép nguyên bản từ `tp_tanphat_dev`)**.
+> - **“Làm đến đâu deploy đến đó”** nay **chỉ áp dụng cho bản phát triển DEV/REVIEW (`http://127.0.0.1:8079` [internal loopback], nhánh `dev`, DB riêng `tp_tanphat_review` sao chép nguyên bản từ `tp_tanphat_dev`)**.
 > - **Bản ổn định PRODUCTION (`https://tpdholding.vn`, nhánh `main` + tag `rel-YYYYMMDD-NNN`, DB thật `tp_tanphat_dev`)** nhận mỗi hạng mục hoàn tất đã kiểm tra theo chỉ thị 08/12/2026, **không cần lệnh "deploy tpd" riêng**; không đưa commit hoặc thay đổi đang làm dở sang Production.
 
 Xem kiến trúc chi tiết, sơ đồ, lệnh vận hành và rollback tại [TP_ENVIRONMENT_SPLIT_AND_RELEASE_RUNBOOK.md](TP_ENVIRONMENT_SPLIT_AND_RELEASE_RUNBOOK.md).
 
 ---
 
-## 1. Luồng giao bản liên tục lên DEV/REVIEW (`tpone.tadic.vn`)
+## 1. Luồng giao bản liên tục lên DEV/REVIEW (`http://127.0.0.1:8079`)
 
 1. Đọc `PROJECT_STATUS.md` và kiểm tra `git status` thực tế; giữ nguyên checkpoint/diff của phiên khác, không `git add .`, không `git reset --hard`.
 2. Thực hiện đúng scope, kiểm cú pháp (`ruff`, XML, `node --check`) và unit test liên quan.
@@ -20,7 +20,7 @@ Xem kiến trúc chi tiết, sơ đồ, lệnh vận hành và rollback tại [T
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scripts\tp_env_ctl.ps1 deploy-dev -Ref origin/dev -Modules "<module_thay_doi>"
    ```
-5. Kiểm tra trên DEV/REVIEW (`tpone.tadic.vn`): đăng nhập bằng tài khoản thực tế đã được nhân bản sang `tp_tanphat_review`, kiểm chức năng, phân quyền, giao diện desktop/mobile, console và bundle JS/CSS mới (mọi dữ liệu tạo/sửa thử chỉ nằm trong `tp_tanphat_review`).
+5. Kiểm tra trên DEV/REVIEW (`http://127.0.0.1:8079`): đăng nhập bằng tài khoản thực tế đã được nhân bản sang `tp_tanphat_review`, kiểm chức năng, phân quyền, giao diện desktop/mobile, console và bundle JS/CSS mới (mọi dữ liệu tạo/sửa thử chỉ nằm trong `tp_tanphat_review`).
 
 ---
 

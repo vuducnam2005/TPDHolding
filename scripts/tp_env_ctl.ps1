@@ -6,7 +6,7 @@
 .DESCRIPTION
     Enforces strict physical & logical separation between:
       - PRODUCTION (https://tpdholding.vn -> 127.0.0.1:8069, C:\TANPHAT-prod, DB tp_tanphat_dev on tp-postgres:5433)
-      - DEV/REVIEW (https://tpone.tadic.vn -> 127.0.0.1:8079, C:\TANPHAT-dev + C:\Projects\TANPHAT-ONE, DB tp_tanphat_review on tp-dev-postgres:5434)
+      - DEV/REVIEW (http://127.0.0.1:8079 [internal loopback], C:\TANPHAT-dev + C:\Projects\TANPHAT-ONE, DB tp_tanphat_review on tp-dev-postgres:5434)
     Never logs secrets. Blocks cross-environment contamination.
 #>
 param(

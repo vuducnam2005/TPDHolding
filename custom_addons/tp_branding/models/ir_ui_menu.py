@@ -62,7 +62,7 @@ class TpReleaseIrUiMenu(models.Model):
             for mid in blocked:
                 result.pop(mid, None)
         valid_ids = {k for k in result.keys() if isinstance(k, int)}
-        for key, entry in list(result.items()):
+        for _key, entry in list(result.items()):
             if not isinstance(entry, dict):
                 continue
             children = entry.get('children') or []

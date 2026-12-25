@@ -3,7 +3,7 @@ import logging
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .tp_contract import WORKFLOW_CONTEXT
+from .tp_contract import WORKFLOW_CONTEXT, WORKFLOW_SENTINEL, is_workflow_context
 
 _logger = logging.getLogger(__name__)
 
@@ -97,7 +97,7 @@ class TpContractOutbox(models.Model):
 
     def write(self, vals):
         self.check_access('write')
-        if not self.env.context.get(WORKFLOW_CONTEXT) or set(vals) - {'state', 'attempt_count', 'last_error', 'delivered_at'}:
+        if not is_workflow_context(self.env) or set(vals) - {'state', 'attempt_count', 'last_error', 'delivered_at'}:
             raise UserError(self.env._('Only the delivery worker updates notification delivery.'))
         return super().write(vals)
 
@@ -108,7 +108,7 @@ class TpContractOutbox(models.Model):
     @api.model
     def _tp_deliver_pending(self, limit=100):
         """Deliver pending events; a failing event stays pending for the next run."""
-        events = self.sudo().with_context(**{WORKFLOW_CONTEXT: True}).search([('state', '=', 'pending')], limit=limit)
+        events = self.sudo().with_context(**{WORKFLOW_CONTEXT: WORKFLOW_SENTINEL}).search([('state', '=', 'pending')], limit=limit)
         for event in events:
             try:
                 with self.env.cr.savepoint():
@@ -153,7 +153,7 @@ class TpContractIdempotency(models.Model):
     def write(self, vals):
         self.check_access('write')
         allowed = {'required_capabilities', 'result_contract_id', 'result_revision_id', 'result_submission_id'}
-        if not self.env.context.get(WORKFLOW_CONTEXT) or set(vals) - allowed or any(self.mapped('result_contract_id')):
+        if not is_workflow_context(self.env) or set(vals) - allowed or any(self.mapped('result_contract_id')):
             raise UserError(self.env._('An idempotency result is recorded once.'))
         return super().write(vals)
 

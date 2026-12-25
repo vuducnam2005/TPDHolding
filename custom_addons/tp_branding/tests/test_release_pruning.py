@@ -244,7 +244,7 @@ class TestReleasePruning(HttpCase):
             payload = self._rpc(
                 '/web/action/load',
                 {'action_id': identifier},
-                headers={'Host': 'tpone.tadic.vn'},
+                headers={'Host': 'tpdholding.vn'},
             )
             result = payload.get('result') or {}
             self.assertEqual(result.get('tag'), 'tp_branding.feature_unreleased', identifier)

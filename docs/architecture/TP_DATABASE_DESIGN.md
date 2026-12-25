@@ -106,7 +106,7 @@ Runtime dev chỉ bind loopback, chưa là triển khai production. Khi triển 
 
 ## 7. Đề xuất chi tiết cho phần nghiệp vụ tiếp theo
 
-Bốn dòng đầu (hợp đồng, revision, dòng phạm vi, approval reference) đã có read slice trong `tp_contract` (CTR-001, DEC-017); các model còn lại chưa được tạo. [Baseline BIZ-001](TP_KD_WORKFLOW_AND_PERMISSIONS.md) và [nguồn/ca nghiệm thu](TP_KD_EVIDENCE_AND_ACCEPTANCE.md) là đầu vào hiện hành. Có thể triển khai read slice với dữ liệu giả; action chốt/pháp lý đợi cổng thẩm quyền và hồ sơ thực tế. Không copy cấu trúc nhật ký Excel thành bảng transaction đa năng.
+Bốn dòng đầu (hợp đồng, revision, dòng phạm vi, approval reference) đã có read slice trong `tp_contract` (CTR-001, DEC-017); các model còn lại chưa được tạo. Baseline BIZ-001 (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git) và nguồn/ca nghiệm thu (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git) là đầu vào hiện hành. Có thể triển khai read slice với dữ liệu giả; action chốt/pháp lý đợi cổng thẩm quyền và hồ sơ thực tế. Không copy cấu trúc nhật ký Excel thành bảng transaction đa năng.
 
 | Model (đã có/đề xuất) | Trường/quan hệ cốt lõi | Vai trò |
 | --- | --- | --- |

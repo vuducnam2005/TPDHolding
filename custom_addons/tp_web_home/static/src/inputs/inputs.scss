@@ -100,7 +100,7 @@ $tp-input-editable: ".o_form_editable .o_field_widget:not(.o_readonly_modifier)"
 }
 
 // Headings keep their own type scale (employee name, record titles).
-.o_form_editable :is(h1, h2, .oe_title, .o_tp_hr_name, .tp_kd_bp_title) .o_input:where(:not(.o_input .o_input)) {
+.o_form_editable :is(h1, h2, .oe_title, .o_tp_hr_name) .o_input:where(:not(.o_input .o_input)) {
     min-height: 0;
     font-size: inherit;
 }

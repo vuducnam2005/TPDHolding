@@ -6,10 +6,9 @@ services:
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: tp_odoo
-      POSTGRES_PASSWORD: tp_tanphat_prod_secret_2026
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in gitignored .env}
     volumes:
       - tp_pgdata:/var/lib/postgresql/data
-      - ./latest_deploy_full.dump:/latest_deploy_full.dump:ro
       - ./ops/docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
     ports:
       - "127.0.0.1:5433:5432"
@@ -26,15 +25,7 @@ services:
       - .:/workspace
       - ./docker_data/filestore:/var/lib/odoo/filestore
     ports:
-      - "8069:8069"
-
-  tunnel:
-    image: node:20-alpine
-    container_name: tp-tunnel
-    restart: unless-stopped
-    depends_on:
-      - odoo
-    command: sh -c "npx -y localtunnel --port 8069 --local-host odoo --subdomain tanphatone"
+      - "127.0.0.1:8069:8069"
 
 volumes:
   tp_pgdata:

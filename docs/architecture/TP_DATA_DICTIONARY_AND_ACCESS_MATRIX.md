@@ -3,7 +3,7 @@
 **Phạm vi:** mô hình khái niệm dùng chung cho gói thiết kế BIZ-002 (A–M), với trọng tâm TP Projects, TP Contracts, TP Tasks, TP Finance và TP Documents. Đây là tài liệu thiết kế; không tạo model, migration, security rule hoặc API mới.
 
 **Ngày:** 28/10/2026 (Asia/Saigon)  
-**Nguồn hiện hành:** [TP_DATABASE_DESIGN](TP_DATABASE_DESIGN.md), [TP_BUSINESS_WORKFLOW](TP_BUSINESS_WORKFLOW.md), [BIZ-001 workflow và quyền](TP_KD_WORKFLOW_AND_PERMISSIONS.md), [BIZ-001 evidence](TP_KD_EVIDENCE_AND_ACCEPTANCE.md), `custom_addons/tp_*`, `contracts/openapi/tanphat-v1.yaml`.
+**Nguồn hiện hành:** [TP_DATABASE_DESIGN](TP_DATABASE_DESIGN.md), [TP_BUSINESS_WORKFLOW](TP_BUSINESS_WORKFLOW.md), BIZ-001 workflow và quyền (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git), BIZ-001 evidence (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git), `custom_addons/tp_*`, `contracts/openapi/tanphat-v1.yaml`.
 
 ## Cách đọc trạng thái
 
@@ -445,7 +445,7 @@ Thiết kế Proposed cho capability mở rộng:
 3. `grant_provisioned`/`grant_active` (vai trò kỹ thuật `ACCESS-OPS` áp dụng đúng quyết định ở ORM/API/file; không tự mở rộng scope).
 4. `grant_revocation_decided` → `grant_revoked`/`expired` (quyết định thu hồi và thao tác thu hồi lưu actor, revoked_at, reason, evidence); record grant giữ lịch sử, không xóa để che audit.
 
-Người quyết định cấp/thu hồi và người thao tác kỹ thuật là **Unconfirmed Q2**. Thiết kế tách hai trách nhiệm để truy vết; chưa kết luận công ty bắt buộc hai cá nhân khác nhau. Khi chưa chốt, chỉ `SUPERUSER-SETUP` tạo grant dev/test; không mở API ghi grant cho người dùng. Ma trận vai trò và câu hỏi Q2 nằm ở [KD mục 7.4](TP_KD_WORKFLOW_AND_PERMISSIONS.md#74-ma-trận-q2-p1--trách-nhiệm-và-quyền-cần-xác-nhận), không dùng bảng capability đề xuất này để suy quyền từ chức danh.
+Người quyết định cấp/thu hồi và người thao tác kỹ thuật là **Unconfirmed Q2**. Thiết kế tách hai trách nhiệm để truy vết; chưa kết luận công ty bắt buộc hai cá nhân khác nhau. Khi chưa chốt, chỉ `SUPERUSER-SETUP` tạo grant dev/test; không mở API ghi grant cho người dùng. Ma trận vai trò và câu hỏi Q2 nằm ở KD mục 7.4 (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git), không dùng bảng capability đề xuất này để suy quyền từ chức danh.
 
 ### 7.2 Delegation
 

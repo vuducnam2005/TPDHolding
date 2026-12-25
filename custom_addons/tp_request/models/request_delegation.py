@@ -7,17 +7,17 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from .request_common import (
-    ADMIN_LEVEL_RULES,
     DEFAULT_CATEGORY_BY_HANDLER,
     REQUEST_CATEGORIES,
     active_internal_users,
     format_dt_local,
-    internal,
     is_live_admin_user,
     is_original_admin_user,
     lock_rows,
 )
 from .request_type import CATEGORY_LABELS
+
+_DELEGATION_INTERNAL = object()
 
 DELEGATION_SCOPE_MODES = [
     ('all_permitted', 'Toàn bộ loại tôi có quyền duyệt'),
@@ -126,14 +126,15 @@ class TpRequestDelegation(models.Model):
         return records
 
     def write(self, vals):
-        if not self.env.su and not self.env.context.get('_tp_delegation_internal'):
+        is_trusted = self.env.su or (self.env.context.get('_tp_delegation_internal') is _DELEGATION_INTERNAL)
+        if not is_trusted:
             for rec in self:
                 is_orig = is_original_admin_user(self.env.user, company=rec.company_id, lock=True)
                 if rec.delegator_id != self.env.user and not is_orig:
                     raise AccessError(_('Bạn không có quyền chỉnh sửa bản ghi ủy quyền này.'))
-            forbidden = set(vals) & {'delegator_id', 'delegate_id', 'company_id'}
-            if forbidden:
-                raise AccessError(_('Không được thay đổi người ủy quyền, người nhận hoặc công ty trên ủy quyền đã tạo; hãy thu hồi và tạo mới.'))
+        forbidden = set(vals) & {'delegator_id', 'delegate_id', 'company_id'}
+        if forbidden:
+            raise AccessError(_('Không được thay đổi người ủy quyền, người nhận hoặc công ty trên ủy quyền đã tạo; hãy thu hồi và tạo mới.'))
         res = super().write(vals)
         if set(vals) & {'state', 'date_from', 'date_to', 'scope_mode'}:
             self._tp_push_delegation_bus('delegation_updated')
@@ -154,7 +155,7 @@ class TpRequestDelegation(models.Model):
         clean = (reason or '').strip()
         if not clean:
             raise UserError(_('Bắt buộc nhập lý do thu hồi ủy quyền.'))
-        self.with_context(_tp_delegation_internal=True).write({
+        self.with_context(_tp_delegation_internal=_DELEGATION_INTERNAL).write({
             'state': 'revoked',
             'revoked_at': fields.Datetime.now(),
             'revoked_by_id': self.env.uid,

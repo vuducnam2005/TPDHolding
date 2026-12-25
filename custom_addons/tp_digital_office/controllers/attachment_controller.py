@@ -144,7 +144,8 @@ class TpDigitalOfficeAttachmentController(http.Controller):
             'res_id': rec.id,
             'mimetype': mimetype,
         })
-        rec.with_context(_tp_minute_internal_write=True).write({'attachment_ids': [Command.link(att.id)]})
+        from odoo.addons.tp_digital_office.models.meeting_minute import _MINUTE_SENTINEL
+        rec.with_context(_tp_minute_internal_write=_MINUTE_SENTINEL).write({'attachment_ids': [Command.link(att.id)]})
         return request.make_json_response({
             'ok': True,
             'attachment': {

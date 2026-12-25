@@ -52,7 +52,7 @@ Phạm vi: chỉ `tp_digital_office` (`20.0.2.1.0` → `20.0.2.2.0`). `tp_web_ho
    - các dòng `access_tp_announcement*_full_admin` đã hết;
    - `tp_announcement_history.company_id` không còn NULL ở dòng có thông báo;
    - Admin gốc thật vẫn là `is_announcement_admin`; mọi Admin ủy quyền thì không.
-7. **Kiểm public** `https://tpone.tadic.vn`:
+7. **Kiểm public** `https://tpdholding.vn`:
    - `/web/health` trả 200;
    - `/app/van-phong-so/thong-bao` và `?muc=toan-bo` khi chưa đăng nhập trả 303;
    - bundle JS mới có marker `tp_announcement_nav_data`, `tp_takeover_announcement`,

@@ -1,7 +1,7 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 {
     'name': 'TPD Holding — Quản trị Dự án WBS/CPM, Hồ sơ NAS & Điều hành Lãnh đạo',
-    'version': '20.0.1.1.1',
+    'version': '20.0.1.1.2',
     'category': 'Services/Project',
     'summary': 'WBS, đường găng CPM thực, Baseline tiến độ, Hồ sơ phiên bản & NAS metadata, và Dashboard Điều hành Lãnh đạo 11 chỉ tiêu tài chính',
     'author': 'TANPHAT ONE',

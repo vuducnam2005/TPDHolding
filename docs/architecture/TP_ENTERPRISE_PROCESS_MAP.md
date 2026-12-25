@@ -4,7 +4,7 @@
 **Phạm vi:** bản đồ A–M, trách nhiệm quy trình, điểm bàn giao và cổng chuyển giai đoạn.  
 **Trạng thái:** baseline phân tích để chủ nghiệp vụ rà soát; không phải quy chế đã ban hành, biên bản nghiệm thu hay danh sách chức năng đã triển khai.
 
-Tài liệu chi tiết cho từng quy trình nằm ở [Workflow A–E](TP_PROCESS_WORKFLOWS_A_E.md) và [Workflow F–M](TP_PROCESS_WORKFLOWS_F_M.md). [Workflow KD](TP_KD_WORKFLOW_AND_PERMISSIONS.md) giữ nguyên Q1–Q8 và ánh xạ field/state hợp đồng hiện hành; bảng dưới đây không thay các transition chi tiết tại đó. BIZ-002 ưu tiên hoàn thiện tài liệu trước khi mở code tiếp theo.
+Tài liệu chi tiết cho từng quy trình nằm ở [Workflow A–E](TP_PROCESS_WORKFLOWS_A_E.md) và [Workflow F–M](TP_PROCESS_WORKFLOWS_F_M.md). Workflow KD (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git) giữ nguyên Q1–Q8 và ánh xạ field/state hợp đồng hiện hành; bảng dưới đây không thay các transition chi tiết tại đó. BIZ-002 ưu tiên hoàn thiện tài liệu trước khi mở code tiếp theo.
 
 ## 1. Cách đọc nguồn và mức xác nhận
 
@@ -17,7 +17,7 @@ Tài liệu chi tiết cho từng quy trình nằm ở [Workflow A–E](TP_PROCE
 
 **Confirmed theo quyết định người dùng:** BASE là nơi phê duyệt chính thức giai đoạn đầu; Odoo/TANPHAT ONE giữ hồ sơ nghiệp vụ và kết quả được ghi nhận, không tạo luồng duyệt chính thức song song. Người quản trị dự án được giao, Trưởng ban, QT-TC và lãnh đạo được giao xem tiền trong scope; hỗ trợ/kỹ thuật cần cấp riêng. Chưa biết hạn mức ký/duyệt. Xem DEC-013–017 tại [Sổ quyết định](../DECISIONS.md).
 
-**Observed theo đối chiếu tài liệu:** E01–E18 trong [registry bằng chứng](TP_KD_EVIDENCE_AND_ACCEPTANCE.md) là vị trí nguồn đã đọc, không phải quyết định đã xác nhận hoặc kết luận nguồn còn hiệu lực pháp lý. S01 mô tả chức năng/chủ trì; S03–S05 cho thấy cách quản trị giá trị, revision và đối chiếu. Không tự nhận S05 là bằng chứng dịch vụ import hay đối chiếu kế toán đang chạy.
+**Observed theo đối chiếu tài liệu:** E01–E18 trong registry bằng chứng (`TP_KD_EVIDENCE_AND_ACCEPTANCE.md`, đã lưu lịch sử Git) là vị trí nguồn đã đọc, không phải quyết định đã xác nhận hoặc kết luận nguồn còn hiệu lực pháp lý. S01 mô tả chức năng/chủ trì; S03–S05 cho thấy cách quản trị giá trị, revision và đối chiếu. Không tự nhận S05 là bằng chứng dịch vụ import hay đối chiếu kế toán đang chạy.
 
 Các đoạn S01 bổ sung dưới đây dùng cùng hash/phiên bản S01 trong registry, theo nhãn paragraph/table của bản trích `.local/biz-001/S01.txt`: P064–P074 (QT-TC, kế toán, văn phòng, HR), P084–P098 (khảo sát, thiết kế, BIM/KCS), P101–P111 (Văn phòng Miền Nam, CNTT, TVGS), T02 (CT/TH/PH) và T03 (ánh xạ phân hệ đề xuất của tài liệu nguồn). Không sao chép tên người hoặc dữ liệu doanh nghiệp thực tế vào bản đồ.
 
@@ -143,7 +143,7 @@ Không phát tán tiền qua tiêu đề, mô tả, tên file, notification, aud
 
 ## 7. Khoảng trống và cổng rà soát
 
-Q1–Q8 giữ nguyên định danh/nội dung ở [workflow KD](TP_KD_WORKFLOW_AND_PERMISSIONS.md); không đánh số lại hoặc coi câu hỏi đã đóng trong BIZ-002. Các đầu mối sau là **Proposed** để thu thập bằng chứng, không phải phân công nhân sự đã có hiệu lực.
+Q1–Q8 giữ nguyên định danh/nội dung ở workflow KD (`TP_KD_WORKFLOW_AND_PERMISSIONS.md`, đã lưu lịch sử Git); không đánh số lại hoặc coi câu hỏi đã đóng trong BIZ-002. Các đầu mối sau là **Proposed** để thu thập bằng chứng, không phải phân công nhân sự đã có hiệu lực.
 
 | Khoảng trống (Unconfirmed) | Phạm vi / liên quan | Đầu mối rà soát đề xuất | Bằng chứng để chốt / phần được tiếp tục |
 | --- | --- | --- | --- |

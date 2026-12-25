@@ -33,7 +33,7 @@ Phạm vi: chỉ `tp_digital_office` (`20.0.2.0.0` → `20.0.2.1.0`). `tp_web_ho
    `tp-odoo`. Không đụng `tp-postgres`, `tp-tunnel`, `9router` (`localhost:20128`).
 6. Kiểm chỉ đọc (ORM `cr.rollback()`): version module `20.0.2.1.0`, số thông báo/tệp/
    người nhận không đổi, tệp đang đính kèm vẫn có `res_id`.
-7. Kiểm public `https://tpone.tadic.vn`: `/web/health` 200, `/app/van-phong-so/thong-bao`
+7. Kiểm public `https://tpdholding.vn`: `/web/health` 200, `/app/van-phong-so/thong-bao`
    ẩn danh 303, bundle JS mới có marker `TpAnnFileBox`, `AnnUploadQueue`,
    `TpAnnRichEditor`, `tp_announcement_publish_check`; CSS có `.tp-ann-drop`.
    Không tạo thông báo giả, không gửi thử tới nhân viên thật trên server.
