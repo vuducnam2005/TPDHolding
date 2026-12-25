@@ -1297,3 +1297,30 @@
         gap: 2px;
     }
 }
+
+// MEETING-SCHEDULE-GOV-001: the meeting / trip behind a member's task.
+.tp-todo-schedule-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: #1e40af;
+    overflow-wrap: anywhere;
+    .oi { font-size: 14px; }
+    &[data-scope="external"] { color: #92400e; }
+}
+.tp-todo-schedule-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    background: #eff6ff;
+    font-size: 13px;
+    &[data-scope="external"] { border-color: #fde68a; background: #fffbeb; }
+    > div:first-child { width: 100%; }
+}

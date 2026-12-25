@@ -2789,6 +2789,9 @@ class TpAiTools(models.AbstractModel):
         delayed_tasks = []
         if Task.has_access('read'):
             t_dom = [('company_id', 'in', [False, company.id]), ('state', 'not in', ('1_done', '1_canceled'))]
+            if 'tp_schedule_member_uid' in Task._fields:
+                # An organizer is the assigner of every participant's meeting task: count only their own.
+                t_dom.append(('tp_schedule_member_uid', 'in', [False, self.env.uid]))
             if not gov_released:
                 uid = self.env.uid
                 t_dom = ['&', ('active', '=', True)] + t_dom + [

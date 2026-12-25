@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- MEETING-SCHEDULE-GOV-001 — Đặt lịch họp và công tác: Tổng quan · Đặt lịch họp · Lịch họp của tôi · Cài đặt -->
+    <t t-name="tp_personal_tools.ScheduleApp">
+        <t t-set="page" t-value="this.page()"/>
+        <div class="tp-rb tp-sg" t-att-class="{'is-mobile': this.api.isMobile(), 'is-lobby': this.state.lobby}" t-att-data-tab="this.state.tab" t-att-data-page="this.view().page">
+            <div class="tp-rb-main">
+                <header class="tp-sg-head">
+                    <div class="tp-sg-head-row">
+                        <div class="tp-sg-head-text">
+                            <h1 class="tp-rb-title">
+                                <span class="tp-rb-title-ico" aria-hidden="true"><i class="oi" t-att-data-icon="page.icon"/></span>
+                                <t t-out="page.title"/>
+                            </h1>
+                            <p class="tp-sg-lead tp-sg-nolobby" t-out="page.lead"/>
+                        </div>
+                        <div class="tp-sg-head-side">
+                            <span t-if="this.state.offline" class="tp-rb-offline" role="status"><i class="oi" data-icon="cloud_off" aria-hidden="true"/>Mất kết nối, đang chờ mạng</span>
+                            <span t-elif="this.state.updated" class="tp-rb-updated">Cập nhật lúc <t t-out="this.clockLabel(this.state.updated)"/></span>
+                            <button t-if="['overview', 'mine'].includes(this.view().page)" type="button" class="tp-rb-btn is-primary tp-sg-new tp-sg-nolobby" t-on-click="() => this.openForm()">
+                                <i class="oi" data-icon="add" aria-hidden="true"/><span>Đặt lịch họp / Công tác</span>
+                            </button>
+                        </div>
+                    </div>
+                    <ul t-if="this.view().page === 'booking'" class="tp-sg-quick" aria-label="Chọn loại lịch để đặt">
+                        <li t-foreach="this.quick()" t-as="q" t-key="q.category" t-att-style="'--i:' + q_index">
+                            <button type="button" t-att-data-scope="q.scope" t-att-data-category="q.category" t-on-click="() => this.openForm({ scope: q.scope, category: q.category })">
+                                <span class="tp-sg-quick-ico" aria-hidden="true"><i class="oi" t-att-data-icon="q.icon"/></span>
+                                <span><strong t-out="q.title"/><small t-out="q.note"/></span>
+                            </button>
+                        </li>
+                    </ul>
+                    <nav t-if="this.siblings().length" class="tp-sg-tabs tp-sg-nolobby" role="tablist" t-att-aria-label="page.title">
+                        <button t-foreach="this.siblings()" t-as="tb" t-key="tb.key" type="button" role="tab" class="tp-sg-tab" t-att-data-key="tb.key"
+                                t-att-class="{'is-active': this.state.tab === tb.key}" t-att-aria-selected="this.state.tab === tb.key ? 'true' : 'false'"
+                                t-on-click="() => this.setTab(tb.key)">
+                            <i class="oi" t-att-data-icon="tb.icon" aria-hidden="true"/><span t-out="this.api.isMobile() ? tb.short : tb.label"/>
+                        </button>
+                    </nav>
+                </header>
+                <t t-component="this.view().component" t-key="this.state.tab" params="this.state.params[this.state.tab]" api="this.api" lobby="this.state.lobby"/>
+            </div>
+            <ScheduleDetail t-if="this.state.detailId" t-key="this.state.detailId" eventId="this.state.detailId" api="this.api" onClose="() => this.closeDetail()"/>
+            <ScheduleForm t-if="this.state.form" t-key="this.state.formKey" options="this.state.form" api="this.api" onClose="(saved) => this.closeForm(saved)"/>
+        </div>
+    </t>
+</templates>

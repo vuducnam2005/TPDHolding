@@ -69,7 +69,7 @@
         <field name="params" eval="{'group': 'office', 'section': 'calendar'}"/>
     </record>
     <record id="action_nav_office_rooms" model="ir.actions.client">
-        <field name="name">Đặt phòng họp · Văn phòng số</field>
+        <field name="name">Đặt lịch họp và công tác · Văn phòng số</field>
         <field name="tag">tp_web_home.nav_page</field>
         <field name="path">ung-dung-van-phong-so-dat-phong-hop</field>
         <field name="params" eval="{'group': 'office', 'section': 'rooms'}"/>

@@ -49,6 +49,14 @@ PRIVATE_SEARCH_SENSITIVE_ROOTS = frozenset(
         "res_model",
         "res_id",
         "tp_project_id",
+        "tp_schedule_category",
+        "tp_external_location",
+        "tp_partner_unit_id",
+        "tp_partner_unit_name",
+        "tp_host_employee_id",
+        "tp_preparation_note",
+        "tp_invited_employee_ids",
+        "tp_invite_selection_json",
     }
 )
 
@@ -1244,8 +1252,13 @@ class PersonalCalendarEvent(models.Model):
             supplied_pids = list(resolved_participants["partner_ids"])
         else:
             supplied_pids = [int(p) for p in (vals.get("partner_ids") or []) if str(p).isdigit()]
-        if my_pid not in supplied_pids:
-            supplied_pids.insert(0, my_pid)
+        schedule_vals, host_pid, host_emp_id = self._tp_sched_parse_form(vals.get("schedule"), existing_ev)
+        anchor_pid = my_pid
+        if existing_ev and existing_ev.sudo().tp_schedule_scope:
+            anchor_pid = existing_ev.sudo().user_id.partner_id.id or my_pid
+        for pid in (host_pid, anchor_pid):
+            if pid and pid not in supplied_pids:
+                supplied_pids.insert(0, pid)
         valid_partners = self.env["res.partner"].sudo().search([("id", "in", supplied_pids)])
 
         privacy = vals.get("privacy") or "public"
@@ -1294,6 +1307,8 @@ class PersonalCalendarEvent(models.Model):
         invited_employee_ids = None
         if resolved_participants is not None:
             invited_employee_ids = list(resolved_participants["employee_ids"])
+            if host_emp_id and host_emp_id not in invited_employee_ids:
+                invited_employee_ids.append(host_emp_id)
             write_vals["tp_invite_selection_json"] = json.dumps(
                 resolved_participants["selection"], ensure_ascii=False, sort_keys=True
             )
@@ -1331,6 +1346,8 @@ class PersonalCalendarEvent(models.Model):
             st = str(vals.get("room_booking_state") or "none")
             if st in ("none", "confirmed", "cancelled"):
                 write_vals["tp_room_booking_state"] = st
+
+        write_vals.update(schedule_vals)
 
         if categ_ids or "categ_ids" in vals:
             write_vals["categ_ids"] = [Command.set(categ_ids)]
@@ -1427,7 +1444,8 @@ class PersonalCalendarEvent(models.Model):
             if ev_latest and invited_employee_ids is not None:
                 # Non-HR organizers do not have direct ORM read ACL on hr.employee; resolution was validated server-side.
                 ev_latest.sudo().write({"tp_invited_employee_ids": [Command.set(invited_employee_ids)]})
-            if ev_latest and in_app_meeting and privacy != "private":
+            # Schedules (rooms, trips) are announced by `_tp_sched_after_change` for every write path.
+            if ev_latest and in_app_meeting and privacy != "private" and not ev_latest.tp_schedule_scope:
                 new_other_pids = {
                     p.id
                     for p in ev_latest.partner_ids
@@ -1507,7 +1525,7 @@ class PersonalCalendarEvent(models.Model):
             ev.sudo().write({"tp_invited_employee_ids": [Command.set(invited_employee_ids)]})
         if use_discuss_call and not ev.videocall_location:
             ev.set_discuss_videocall_location()
-        if in_app_meeting and privacy != "private":
+        if in_app_meeting and privacy != "private" and not ev.tp_schedule_scope:
             invitee_pids = sorted(
                 {
                     p.id
@@ -1748,7 +1766,8 @@ class PersonalCalendarEvent(models.Model):
         ev_name = ev.name or "Lịch làm việc"
         is_priv = ev.effective_privacy == "private"
         is_in_app = ev._is_tp_email_disabled_meeting()
-        if other_pids and not is_priv:
+        is_schedule = bool(ev.tp_schedule_scope)
+        if other_pids and not is_priv and not is_schedule:
             self.env.user.partner_id.sudo().with_context(
                 tp_force_inbox=is_in_app,
                 no_mail_to_attendees=is_in_app,
@@ -1771,6 +1790,8 @@ class PersonalCalendarEvent(models.Model):
         deleted_id = ev.id
         if ev.recurrency and ev.recurrence_id:
             ev.action_mass_deletion(scope)
+        elif is_schedule:
+            self.tp_schedule_cancel(ev.id)  # kept as history under "Đã hủy"
         else:
             ev.unlink()
         return {"deleted": True, "event_id": deleted_id, "recurrence_scope": scope}

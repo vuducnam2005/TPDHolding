@@ -8,11 +8,8 @@ overlap guard (`calendar.event._tp_lock_and_check_room_conflicts`). Nothing here
 selecting a cell in the browser reserves nothing until `tp_room_book` commits.
 """
 
-import html
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-
-from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, MissingError, ValidationError
@@ -26,6 +23,7 @@ from .personal_calendar import (
     _user_tz,
 )
 
+MAX_TITLE = 250
 MAX_DURATION_MINUTES = 24 * 60
 SUGGEST_STEP_MINUTES = 15
 SUGGEST_DAY_START = 7 * 60
@@ -278,8 +276,8 @@ class TpMeetingRoomBooking(models.Model):
         title = str(vals.get("title") or "").strip()
         if not title:
             raise ValidationError(self.env._("Vui lòng nhập tiêu đề cuộc họp."))
-        if len(title) > 200:
-            raise ValidationError(self.env._("Tiêu đề cuộc họp tối đa 200 ký tự."))
+        if len(title) > MAX_TITLE:
+            raise ValidationError(self.env._("Tiêu đề cuộc họp tối đa %s ký tự.", MAX_TITLE))
         event_id = int(vals.get("event_id") or 0)
         Event = self.env["calendar.event"]
         existing = Event.browse(event_id).exists() if event_id else Event
@@ -312,6 +310,8 @@ class TpMeetingRoomBooking(models.Model):
         if isinstance(vals.get("participant_selection"), dict):
             payload["participant_selection"] = vals.get("participant_selection")
             payload["participant_digest"] = str(vals.get("participant_digest") or "")
+        if isinstance(vals.get("schedule"), dict):
+            payload["schedule"] = dict(vals["schedule"], scope="internal")
         if existing:
             payload["expected_write_date"] = str(vals.get("expected_write_date") or "")
             payload["recurrence_update"] = "self_only"
@@ -338,55 +338,7 @@ class TpMeetingRoomBooking(models.Model):
     @api.model
     def tp_room_cancel_booking(self, event_id, expected_write_date=""):
         """Cancel a meeting from the board: archive it (history kept), release the slot, notify."""
-        self.env["res.users"]._tp_require_internal_caller()
-        ev = self.env["calendar.event"].browse(int(event_id or 0)).exists()
-        if not ev:
-            raise MissingError(self.env._("Lịch họp không còn tồn tại, có thể đã được hủy trước đó."))
-        if not ev._tp_can_modify_event():
-            raise AccessError(self.env._("Chỉ người chủ trì mới được hủy lịch họp này."))
-        if not ev.active:
-            return {"ok": True, "event_id": ev.id}
-        current_wd = ev._tp_write_date_token()
-        if expected_write_date and current_wd and str(expected_write_date).strip() != current_wd:
-            raise ValidationError(
-                self.env._("Lịch họp vừa được cập nhật ở nơi khác. Vui lòng tải lại trước khi hủy."),
-            )
-        my_pid = self.env.user.partner_id.id
-        other_pids = sorted(
-            {
-                p.id
-                for p in ev.partner_ids
-                if p and p.id != my_pid and any(u.active and not u.share for u in p.user_ids)
-            },
-        )
-        name = ev.name or "Cuộc họp"
-        room_name = ev.tp_room_id.sudo().name or ""
-        tz = _user_tz(self.env)
-        slot = _fmt_slot(ev.tp_booking_start, ev.tp_booking_stop, tz, ev.allday) if ev.tp_booking_start else ""
-        is_in_app = ev._is_tp_email_disabled_meeting() if hasattr(ev, "_is_tp_email_disabled_meeting") else bool(ev.tp_room_id)
-        ev.with_context(no_mail_to_attendees=is_in_app).write({"active": False})
-        if other_pids and ev.effective_privacy != "private":
-            self.env.user.partner_id.sudo().with_context(
-                tp_force_inbox=True,
-                no_mail_to_attendees=True,
-                mail_notify_force_send=False,
-                mail_create_nosubscribe=True,
-            ).message_notify(
-                partner_ids=other_pids,
-                subject=self.env._("Hủy lịch họp: %s", name),
-                body=Markup("<p>%s</p>")
-                % html.escape(
-                    self.env._(
-                        "%(who)s đã hủy cuộc họp “%(name)s” tại %(room)s (%(slot)s).",
-                        who=self.env.user.name,
-                        name=name,
-                        room=room_name,
-                        slot=slot,
-                    ),
-                ),
-                subtype_xmlid="mail.mt_comment",
-            )
-        return {"ok": True, "event_id": ev.id}
+        return self.env["calendar.event"].tp_schedule_cancel(event_id, expected_write_date)
 
     @api.model
     def _tp_stop_label(self, en, board_day):

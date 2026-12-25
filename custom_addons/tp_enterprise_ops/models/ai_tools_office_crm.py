@@ -359,7 +359,7 @@ class TpAiOfficeCrmTools(models.AbstractModel):
             return {
                 'status': 'unreleased',
                 'checked_at': checked_at,
-                'message': 'Chức năng Đặt phòng họp hiện chưa được phát hành trên môi trường này.',
+                'message': 'Chức năng Đặt lịch họp và công tác hiện chưa được phát hành trên môi trường này.',
             }
 
         tz = _user_tz(self.env)
@@ -740,7 +740,7 @@ class TpAiOfficeCrmTools(models.AbstractModel):
     def _tp_exec_get_my_room_bookings(self, args, _profile, _today, _company, citations_bag, _aliases):
         checked_at = _now_checked_label(self.env)
         if 'tp.meeting.room' not in self.env or not is_feature_released(self.env, 'personal_tools.calendar'):
-            return {'status': 'unreleased', 'checked_at': checked_at, 'message': 'Chức năng Đặt phòng họp chưa phát hành.'}
+            return {'status': 'unreleased', 'checked_at': checked_at, 'message': 'Chức năng Đặt lịch họp và công tác chưa phát hành.'}
         scope = str(args.get('scope') or 'upcoming').strip().lower()
         if scope not in ('upcoming', 'past', 'cancelled'):
             scope = 'upcoming'
@@ -748,7 +748,7 @@ class TpAiOfficeCrmTools(models.AbstractModel):
         page_size = 10 if limit <= 10 else (20 if limit <= 20 else 50)
         page = max(1, int(args.get('page') or 1))
         res = self.env['tp.meeting.room'].tp_room_my_bookings({'scope': scope, 'page': page, 'page_size': page_size})
-        cit = self._tp_make_citation('tp_personal_tools.action_room_booking_board', 'Mở Đặt phòng họp')
+        cit = self._tp_make_citation('tp_personal_tools.action_room_booking_board', 'Mở Đặt lịch họp và công tác')
         if cit:
             citations_bag.append(cit)
         total = int(res.get('total') or 0)

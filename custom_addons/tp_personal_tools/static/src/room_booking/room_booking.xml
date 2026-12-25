@@ -1,427 +1,143 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <!-- OFFICE-ROOM-002 — Đặt phòng họp (rooms × time on the shared calendar data). -->
+    <!-- OFFICE-ROOM-002 — Sơ đồ phòng họp (rooms × time on the shared calendar data). -->
     <t t-name="tp_personal_tools.RoomBookingBoard">
-        <t t-set="b" t-value="this.state.board"/>
-        <div class="tp-rb" t-att-class="{'is-mobile': this.isMobile(), 'has-form': this.state.formOpen}">
-            <div class="tp-rb-main">
-                <header class="tp-rb-head">
-                    <div class="tp-rb-head-row">
-                        <div class="tp-rb-titles">
-                            <h1 class="tp-rb-title">
-                                <span class="tp-rb-title-ico" aria-hidden="true"><i class="oi" data-icon="groups"/></span>
-                                Đặt phòng họp
-                            </h1>
-                            <p class="tp-rb-sub">Chọn phòng và khung giờ còn trống. Lịch đã đặt hiển thị cho mọi người và đồng bộ với Lịch làm việc.</p>
-                        </div>
-                        <div class="tp-rb-head-actions">
-                            <button t-if="b and b.can_manage_rooms" type="button" class="tp-rb-btn" t-on-click="() => this.openRooms()">
-                                <i class="oi" data-icon="settings" aria-hidden="true"/><span>Phòng họp</span>
-                            </button>
-                            <button type="button" class="tp-rb-btn is-primary" t-att-disabled="!b or !b.rooms.length"
-                                    t-on-click="() => this.newBooking()">
-                                <i class="oi" data-icon="add" aria-hidden="true"/><span>Đặt phòng</span>
-                            </button>
-                        </div>
+        <t t-set="b" t-value="this.board"/>
+        <div class="tp-sg-view">
+            <div class="tp-sg-toolbar">
+                <div class="tp-sg-toolbar-row">
+                    <div class="tp-rb-datenav" role="group" aria-label="Chọn ngày">
+                        <button type="button" class="tp-rb-icon-btn" title="Ngày trước" aria-label="Ngày trước" t-on-click="() => this.shiftDay(-1)"><i class="oi" data-icon="chevron_left" aria-hidden="true"/></button>
+                        <button type="button" class="tp-rb-btn is-today" t-att-class="{'is-on': this.isToday()}" t-on-click="() => this.goDate('')">Hôm nay</button>
+                        <button type="button" class="tp-rb-icon-btn" title="Ngày sau" aria-label="Ngày sau" t-on-click="() => this.shiftDay(1)"><i class="oi" data-icon="chevron_right" aria-hidden="true"/></button>
+                        <label class="tp-rb-date"><span class="visually-hidden">Ngày xem</span>
+                            <input type="date" class="tp-rb-input" t-att-value="b ? b.date : ''" t-on-change="(ev) => ev.target.value and this.goDate(ev.target.value)"/></label>
+                        <strong class="tp-rb-daytitle" t-out="this.dayTitle()"/>
                     </div>
-
-                    <div class="tp-rb-views" role="tablist" aria-label="Chế độ xem">
-                        <button type="button" role="tab" class="tp-rb-view" t-att-class="{'is-active': this.state.view === 'board'}"
-                                t-att-aria-selected="this.state.view === 'board' ? 'true' : 'false'" t-on-click="() => this.setView('board')">
-                            <i class="oi" data-icon="view_timeline" aria-hidden="true"/> Lịch phòng
-                        </button>
-                        <button type="button" role="tab" class="tp-rb-view" t-att-class="{'is-active': this.state.view === 'mine'}"
-                                t-att-aria-selected="this.state.view === 'mine' ? 'true' : 'false'" t-on-click="() => this.setView('mine')">
-                            <i class="oi" data-icon="today" aria-hidden="true"/> Lịch đã đặt của tôi
-                            <span t-if="this.state.mine.counts.upcoming" class="tp-rb-count"><t t-esc="this.state.mine.counts.upcoming"/></span>
-                        </button>
+                    <button t-if="b and b.can_manage_rooms" type="button" class="tp-rb-btn" t-on-click="() => this.openRooms()"><i class="oi" data-icon="settings" aria-hidden="true"/><span>Danh mục phòng họp</span></button>
+                </div>
+                <div t-if="b and (b.locations.length or b.capacities.length)" class="tp-sg-toolbar-row">
+                    <MobileFilterToggle values="[this.props.params.location, this.props.params.min_capacity]"/>
+                    <div class="tp-sg-filters">
+                        <label t-if="b.locations.length" class="tp-sg-filter"><span>Địa điểm</span>
+                            <select class="tp-rb-input" t-on-change="(ev) => this.change({ location: ev.target.value })">
+                                <option value="" t-att-selected="!this.props.params.location">Tất cả địa điểm</option>
+                                <option t-foreach="b.locations" t-as="loc" t-key="loc" t-att-value="loc" t-att-selected="loc === this.props.params.location"><t t-out="loc"/></option>
+                            </select></label>
+                        <label t-if="b.capacities.length" class="tp-sg-filter"><span>Sức chứa</span>
+                            <select class="tp-rb-input" t-on-change="(ev) => this.change({ min_capacity: ev.target.value })">
+                                <option value="0">Mọi sức chứa</option>
+                                <option t-foreach="b.capacities" t-as="cap" t-key="cap" t-att-value="cap" t-att-selected="'' + cap === this.props.params.min_capacity">Từ <t t-out="cap"/> người</option>
+                            </select></label>
+                        <button t-if="this.hasFilters()" type="button" class="tp-rb-link" t-on-click="() => this.resetFilters()">Xóa lọc</button>
                     </div>
+                </div>
+            </div>
+            <InlineErrors server="this.source.state.error" attempt="this.source.state.error ? 1 : 0" intro="'Chưa tải được sơ đồ phòng'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
 
-                    <div t-if="this.state.view === 'board'" class="tp-rb-toolbar">
-                        <div class="tp-rb-datenav" role="group" aria-label="Chọn ngày">
-                            <button type="button" class="tp-rb-icon-btn" title="Ngày trước" aria-label="Ngày trước" t-on-click="() => this.shiftDay(-1)">
-                                <i class="oi" data-icon="chevron_left" aria-hidden="true"/>
-                            </button>
-                            <button type="button" class="tp-rb-btn is-today" t-att-class="{'is-on': this.isToday()}" t-on-click="() => this.goToday()">Hôm nay</button>
-                            <button type="button" class="tp-rb-icon-btn" title="Ngày sau" aria-label="Ngày sau" t-on-click="() => this.shiftDay(1)">
-                                <i class="oi" data-icon="chevron_right" aria-hidden="true"/>
-                            </button>
-                            <label class="tp-rb-date">
-                                <span class="visually-hidden">Ngày xem</span>
-                                <input type="date" class="tp-rb-input" t-att-value="this.state.date" t-on-change="this.onDateInput"/>
-                            </label>
-                            <strong class="tp-rb-daytitle" t-esc="this.dayTitle()"/>
-                        </div>
-                        <MobileFilterToggle values="[this.state.filters.location, this.state.filters.min_capacity]"/>
-                        <div class="tp-rb-filters">
-                            <label t-if="b and b.locations.length" class="tp-rb-filter">
-                                <span>Địa điểm</span>
-                                <select class="tp-rb-input" t-att-value="this.state.filters.location" t-on-change="(ev) => this.onFilter('location', ev)">
-                                    <option value="">Tất cả</option>
-                                    <option t-foreach="b.locations" t-as="loc" t-key="loc" t-att-value="loc"><t t-esc="loc"/></option>
-                                </select>
-                            </label>
-                            <label t-if="b and b.capacities.length" class="tp-rb-filter">
-                                <span>Sức chứa</span>
-                                <select class="tp-rb-input" t-att-value="this.state.filters.min_capacity" t-on-change="(ev) => this.onFilter('min_capacity', ev)">
-                                    <option value="0">Mọi sức chứa</option>
-                                    <option t-foreach="b.capacities" t-as="cap" t-key="cap" t-att-value="cap">Từ <t t-esc="cap"/> người</option>
-                                </select>
-                            </label>
-                            <button t-if="this.hasFilters()" type="button" class="tp-rb-link" t-on-click="() => this.resetFilters()">Xóa lọc</button>
-                        </div>
-                    </div>
-
-                    <div class="tp-rb-status" aria-live="polite">
-                        <span t-if="this.state.offline" class="tp-rb-offline" role="status">
-                            <i class="oi" data-icon="cloud_off" aria-hidden="true"/>
-                            Mất kết nối — dữ liệu hiển thị cập nhật lần cuối lúc <t t-esc="this.lastUpdatedLabel() or '—'"/>. Hệ thống sẽ tự tải lại khi có mạng.
-                        </span>
-                        <span t-elif="this.state.lastUpdated" class="tp-rb-updated">
-                            <i class="oi" data-icon="refresh" aria-hidden="true" t-att-class="{'is-spin': this.state.refreshing}"/>
-                            Cập nhật lúc <t t-esc="this.lastUpdatedLabel()"/>
-                        </span>
-                    </div>
-                </header>
-
-                <div t-if="this.state.loadError" class="tp-rb-alert is-error" role="alert">
-                    <i class="oi" data-icon="error" aria-hidden="true"/>
-                    <div><strong t-esc="this.state.loadError.title"/><div t-esc="this.state.loadError.message"/></div>
-                    <button type="button" class="tp-rb-btn" t-on-click="() => this.loadBoard()">Tải lại</button>
+            <div t-if="this.source.state.loading and !b" class="tp-rb-skeleton" aria-label="Đang tải lịch phòng" role="progressbar">
+                <div t-foreach="[1, 2, 3]" t-as="sk" t-key="sk" class="tp-rb-skel-row"/>
+            </div>
+            <t t-elif="b and !b.room_total">
+                <div class="tp-rb-empty" role="status">
+                    <span class="tp-rb-empty-ico" aria-hidden="true"><i class="oi" data-icon="groups"/></span>
+                    <strong>Chưa có phòng họp</strong>
+                    <t t-if="b.can_manage_rooms">
+                        <span>Thêm phòng họp đầu tiên để mọi người có thể đặt lịch.</span>
+                        <button type="button" class="tp-rb-btn is-primary" t-on-click="() => this.addFirstRoom()">Thêm phòng họp</button>
+                    </t>
+                    <span t-else="">Công ty chưa khai báo phòng họp. Vui lòng liên hệ Admin hệ thống để được thêm phòng.</span>
+                </div>
+            </t>
+            <t t-elif="b and !b.rooms.length">
+                <div class="tp-rb-empty" role="status">
+                    <span class="tp-rb-empty-ico" aria-hidden="true"><i class="oi" data-icon="filter_alt_off"/></span>
+                    <strong>Không có phòng phù hợp bộ lọc</strong>
+                    <button type="button" class="tp-rb-btn" t-on-click="() => this.resetFilters()">Xóa lọc</button>
+                </div>
+            </t>
+            <t t-elif="b">
+                <div class="tp-rb-legend" aria-label="Chú giải">
+                    <span class="tp-rb-lg is-free"><i class="oi" data-icon="check_box_outline_blank" aria-hidden="true"/>Còn trống</span>
+                    <span class="tp-rb-lg is-busy"><i class="oi" data-icon="lock" aria-hidden="true"/>Đã đặt</span>
+                    <span class="tp-rb-lg is-mine"><i class="oi" data-icon="person" aria-hidden="true"/>Lịch của tôi</span>
+                    <span class="tp-rb-lg is-past"><i class="oi" data-icon="history" aria-hidden="true"/>Đã qua</span>
                 </div>
 
-                <!-- ========================= BOARD ========================= -->
-                <t t-if="this.state.view === 'board'">
-                    <div t-if="this.state.loading and !b" class="tp-rb-skeleton" aria-label="Đang tải lịch phòng" role="progressbar">
-                        <div t-foreach="[1, 2, 3]" t-as="sk" t-key="sk" class="tp-rb-skel-row"/>
-                    </div>
-                    <t t-elif="b and !b.room_total">
-                        <div class="tp-rb-empty" role="status">
-                            <span class="tp-rb-empty-ico" aria-hidden="true"><i class="oi" data-icon="groups"/></span>
-                            <strong>Chưa có phòng họp</strong>
-                            <t t-if="b.can_manage_rooms">
-                                <span>Thêm phòng họp đầu tiên để mọi người có thể đặt lịch.</span>
-                                <button type="button" class="tp-rb-btn is-primary" t-on-click="() => this.addFirstRoom()">Thêm phòng họp</button>
-                            </t>
-                            <span t-else="">Công ty chưa khai báo phòng họp. Vui lòng liên hệ Admin hệ thống để được thêm phòng.</span>
-                        </div>
-                    </t>
-                    <t t-elif="b and !b.rooms.length">
-                        <div class="tp-rb-empty" role="status">
-                            <span class="tp-rb-empty-ico" aria-hidden="true"><i class="oi" data-icon="filter_alt_off"/></span>
-                            <strong>Không có phòng phù hợp bộ lọc</strong>
-                            <button type="button" class="tp-rb-btn" t-on-click="() => this.resetFilters()">Xóa lọc</button>
-                        </div>
-                    </t>
-                    <t t-elif="b">
-                        <div class="tp-rb-legend" aria-label="Chú giải">
-                            <span class="tp-rb-lg is-free"><i class="oi" data-icon="check_box_outline_blank" aria-hidden="true"/>Còn trống</span>
-                            <span class="tp-rb-lg is-busy"><i class="oi" data-icon="lock" aria-hidden="true"/>Đã đặt</span>
-                            <span class="tp-rb-lg is-mine"><i class="oi" data-icon="person" aria-hidden="true"/>Lịch của tôi</span>
-                            <span class="tp-rb-lg is-sel"><i class="oi" data-icon="check_box" aria-hidden="true"/>Đang chọn</span>
-                            <span class="tp-rb-lg is-past"><i class="oi" data-icon="history" aria-hidden="true"/>Đã qua</span>
-                        </div>
-
-                        <!-- Desktop / tablet: one horizontal scroller limited to the board -->
-                        <div t-if="!this.isMobile()" class="tp-rb-grid" t-att-class="{'is-refreshing': this.state.refreshing}">
-                            <div class="tp-rb-grid-scroll" tabindex="-1">
-                                <div class="tp-rb-grid-inner" t-att-style="'--tp-rb-hours:' + this.hours().length">
-                                    <div class="tp-rb-row is-head">
-                                        <div class="tp-rb-roomcol is-head">Phòng họp</div>
-                                        <div class="tp-rb-track is-head" aria-hidden="true">
-                                            <span t-foreach="this.hours()" t-as="h" t-key="h" class="tp-rb-hour" t-att-style="'left:' + this.pct(h) + '%'"><t t-esc="this.hhmm(h)"/></span>
-                                        </div>
-                                    </div>
-                                    <div t-foreach="b.rooms" t-as="room" t-key="room.id" class="tp-rb-row">
-                                        <div class="tp-rb-roomcol">
-                                            <strong class="tp-rb-roomname" t-esc="room.name"/>
-                                            <span class="tp-rb-roommeta">
-                                                <span><i class="oi" data-icon="group" aria-hidden="true"/> <t t-esc="room.capacity"/> người</span>
-                                                <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-esc="room.location"/></span>
-                                            </span>
-                                        </div>
-                                        <div class="tp-rb-track">
-                                            <span t-foreach="this.hours()" t-as="h" t-key="h" class="tp-rb-gridline" t-att-style="'left:' + this.pct(h) + '%'" aria-hidden="true"/>
-                                            <t t-foreach="this.cells(room.id)" t-as="cell" t-key="cell.start">
-                                                <button t-if="cell.state === 'free'" type="button" class="tp-rb-cell is-free"
-                                                        t-att-class="{'is-sel': this.isCellSelected(room.id, cell.start)}"
-                                                        t-att-style="this.cellStyle(cell.start)"
-                                                        t-att-aria-label="this.cellLabel(room, cell)"
-                                                        t-att-title="this.hhmm(cell.start) + ' – còn trống'"
-                                                        t-on-click="() => this.onCellClick(room, cell)">
-                                                    <i t-if="this.isCellSelected(room.id, cell.start)" class="oi" data-icon="check" aria-hidden="true"/>
-                                                </button>
-                                                <span t-elif="cell.state === 'past'" class="tp-rb-cell is-past" t-att-style="this.cellStyle(cell.start)" aria-hidden="true"/>
-                                            </t>
-                                            <button t-foreach="this.roomBookings(room.id)" t-as="bk" t-key="bk.id" type="button" class="tp-rb-block"
-                                                    t-att-class="{'is-mine': bk.is_mine, 'is-invited': bk.is_invited, 'is-private': bk.is_private}"
-                                                    t-att-style="this.blockStyle(bk)" t-att-aria-label="this.blockLabel(bk)" t-att-title="this.blockLabel(bk)"
-                                                    t-on-click="() => this.openDetail(bk)">
-                                                <span class="tp-rb-block-time"><i class="oi" t-att-data-icon="bk.is_private ? 'lock' : (bk.is_mine ? 'person' : 'event_busy')" aria-hidden="true"/> <t t-esc="bk.start_label"/>–<t t-esc="bk.stop_label"/></span>
-                                                <span class="tp-rb-block-title" t-esc="bk.title"/>
-                                            </button>
-                                            <span t-if="this.showNowLine()" class="tp-rb-now" t-att-style="this.nowStyle()" aria-label="Thời điểm hiện tại"/>
-                                        </div>
-                                    </div>
+                <!-- Desktop / tablet: one horizontal scroller limited to the board -->
+                <div t-if="!this.isMobile()" class="tp-rb-grid" t-att-class="{'is-refreshing': this.source.state.loading}">
+                    <div class="tp-rb-grid-scroll" tabindex="-1">
+                        <div class="tp-rb-grid-inner" t-att-style="'--tp-rb-hours:' + this.hours().length">
+                            <div class="tp-rb-row is-head">
+                                <div class="tp-rb-roomcol is-head">Phòng họp</div>
+                                <div class="tp-rb-track is-head" aria-hidden="true">
+                                    <span t-foreach="this.hours()" t-as="h" t-key="h" class="tp-rb-hour" t-att-style="'left:' + this.pct(h) + '%'"><t t-out="this.hhmm(h)"/></span>
                                 </div>
                             </div>
-                        </div>
-
-                        <!-- Mobile: one card per room with free / booked time segments -->
-                        <div t-else="" class="tp-rb-cards" t-att-class="{'is-refreshing': this.state.refreshing}">
-                            <section t-foreach="b.rooms" t-as="room" t-key="room.id" class="tp-rb-card" t-att-aria-label="room.name">
-                                <header class="tp-rb-card-head">
-                                    <strong t-esc="room.name"/>
+                            <div t-foreach="b.rooms" t-as="room" t-key="room.id" class="tp-rb-row">
+                                <div class="tp-rb-roomcol">
+                                    <strong class="tp-rb-roomname" t-att-title="this.roomInfo(room)" t-out="room.name"/>
+                                    <t t-set="live" t-value="this.liveState(room.id)"/>
+                                    <span t-if="live" class="tp-sg-live" t-att-class="{'is-busy': live.busy}" t-out="live.label"/>
                                     <span class="tp-rb-roommeta">
-                                        <span><i class="oi" data-icon="group" aria-hidden="true"/> <t t-esc="room.capacity"/> người</span>
-                                        <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-esc="room.location"/></span>
+                                        <span><i class="oi" data-icon="group" aria-hidden="true"/> <t t-out="room.capacity"/> người</span>
+                                        <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-out="room.location"/></span>
                                     </span>
-                                </header>
-                                <ul class="tp-rb-segs">
-                                    <li t-foreach="this.segments(room.id)" t-as="seg" t-key="seg.kind + seg.s">
-                                        <button t-if="seg.kind === 'busy'" type="button" class="tp-rb-seg is-busy"
-                                                t-att-class="{'is-mine': seg.b.is_mine, 'is-private': seg.b.is_private}" t-on-click="() => this.openDetail(seg.b)">
-                                            <span class="tp-rb-seg-time"><t t-esc="seg.b.start_label"/>–<t t-esc="seg.b.stop_label"/></span>
-                                            <span class="tp-rb-seg-state"><i class="oi" data-icon="lock" aria-hidden="true"/> Đã đặt · <t t-esc="seg.b.title"/></span>
-                                        </button>
-                                        <button t-else="" type="button" class="tp-rb-seg is-free" t-on-click="() => this.onSegmentBook(room, seg)">
-                                            <span class="tp-rb-seg-time"><t t-esc="this.hhmm(seg.s)"/>–<t t-esc="seg.e >= 1440 ? '24:00' : this.hhmm(seg.e)"/></span>
-                                            <span class="tp-rb-seg-state"><i class="oi" data-icon="check_box_outline_blank" aria-hidden="true"/> Còn trống</span>
-                                            <span class="tp-rb-seg-cta">Đặt</span>
-                                        </button>
-                                    </li>
-                                    <li t-if="!this.segments(room.id).length" class="tp-rb-seg-none">Không còn khung giờ trong ngày.</li>
-                                </ul>
-                            </section>
-                        </div>
-                    </t>
-                </t>
-
-                <!-- ========================= MY BOOKINGS ========================= -->
-                <section t-else="" class="tp-rb-mine" aria-label="Lịch đã đặt của tôi">
-                    <t t-set="mine" t-value="this.state.mine"/>
-                    <div class="tp-rb-tabs" role="tablist">
-                        <button t-foreach="this.MY_TABS" t-as="tb" t-key="tb[0]" type="button" role="tab" class="tp-rb-tab"
-                                t-att-class="{'is-active': mine.scope === tb[0]}" t-att-aria-selected="mine.scope === tb[0] ? 'true' : 'false'"
-                                t-on-click="() => this.setMineScope(tb[0])">
-                            <t t-esc="tb[1]"/> <span class="tp-rb-count"><t t-esc="mine.counts[tb[0]] || 0"/></span>
-                        </button>
-                    </div>
-                    <div t-if="mine.error" class="tp-rb-alert is-error" role="alert"><div><strong t-esc="mine.error.title"/><div t-esc="mine.error.message"/></div></div>
-                    <div t-if="mine.loading and !mine.items.length" class="tp-rb-skeleton"><div t-foreach="[1, 2]" t-as="sk" t-key="sk" class="tp-rb-skel-row"/></div>
-                    <div t-elif="!mine.items.length" class="tp-rb-empty" role="status">
-                        <span class="tp-rb-empty-ico" aria-hidden="true"><i class="oi" data-icon="event_available"/></span>
-                        <strong t-if="mine.scope === 'upcoming'">Bạn chưa có lịch họp sắp tới</strong>
-                        <strong t-elif="mine.scope === 'past'">Chưa có lịch họp đã qua</strong>
-                        <strong t-else="">Chưa có lịch họp đã hủy</strong>
-                        <button t-if="mine.scope === 'upcoming'" type="button" class="tp-rb-btn is-primary" t-on-click="() => this.setView('board')">Xem lịch phòng</button>
-                    </div>
-                    <ul t-else="" class="tp-rb-mylist" t-att-class="{'is-refreshing': mine.loading}">
-                        <li t-foreach="mine.items" t-as="it" t-key="it.id" class="tp-rb-myrow" t-att-class="{'is-cancelled': it.state === 'cancelled'}">
-                            <div class="tp-rb-myrow-main">
-                                <strong class="tp-rb-myrow-title" t-esc="it.title"/>
-                                <span class="tp-rb-myrow-meta">
-                                    <span><i class="oi" data-icon="schedule" aria-hidden="true"/> <t t-esc="it.range_label"/></span>
-                                    <span><i class="oi" data-icon="groups" aria-hidden="true"/> <t t-esc="it.room_name"/><t t-if="it.room_location"> · <t t-esc="it.room_location"/></t></span>
-                                    <span><i class="oi" data-icon="group" aria-hidden="true"/> <t t-esc="it.attendee_count"/> người</span>
-                                    <span t-if="it.recurrency" class="tp-rb-chip">Lặp lại</span>
-                                    <span t-if="it.state === 'cancelled'" class="tp-rb-chip is-muted">Đã hủy</span>
-                                </span>
-                            </div>
-                            <div class="tp-rb-myrow-actions">
-                                <button t-if="it.date and it.state !== 'cancelled'" type="button" class="tp-rb-btn is-sm" t-on-click="() => this.showOnBoard(it)">Xem trên lịch phòng</button>
-                                <button t-if="it.can_edit" type="button" class="tp-rb-btn is-sm" t-on-click="() => this.editBooking(it.id)">Sửa</button>
-                                <button t-if="it.can_edit" type="button" class="tp-rb-btn is-sm is-danger" t-on-click="() => this.cancelBooking({id: it.id, title: it.title, range_label: it.range_label, write_date: it.write_date})">Hủy</button>
-                            </div>
-                        </li>
-                    </ul>
-                    <nav t-if="this.minePages() > 1" class="tp-rb-pager" aria-label="Phân trang">
-                        <button type="button" class="tp-rb-icon-btn" aria-label="Trang trước" t-att-disabled="mine.page &lt;= 1" t-on-click="() => this.mineGo(-1)"><i class="oi" data-icon="chevron_left" aria-hidden="true"/></button>
-                        <span>Trang <t t-esc="mine.page"/>/<t t-esc="this.minePages()"/></span>
-                        <button type="button" class="tp-rb-icon-btn" aria-label="Trang sau" t-att-disabled="mine.page >= this.minePages()" t-on-click="() => this.mineGo(1)"><i class="oi" data-icon="chevron_right" aria-hidden="true"/></button>
-                    </nav>
-                </section>
-            </div>
-
-            <!-- ========================= DETAIL ========================= -->
-            <div t-if="this.state.detail" class="tp-rb-overlay" t-on-click.self="() => this.closeDetail()">
-                <t t-set="d" t-value="this.state.detail"/>
-                <section class="tp-rb-dialog is-detail" role="dialog" aria-modal="true" aria-labelledby="tp_rb_detail_title"
-                         t-on-keydown="(ev) => ev.key === 'Escape' and this.closeDetail()">
-                    <header class="tp-rb-dialog-head">
-                        <h2 id="tp_rb_detail_title"><i class="oi" t-att-data-icon="d.is_private ? 'lock' : 'event'" aria-hidden="true"/> <t t-esc="d.title"/></h2>
-                        <button type="button" class="tp-rb-icon-btn" aria-label="Đóng" t-on-click="() => this.closeDetail()"><i class="oi" data-icon="close" aria-hidden="true"/></button>
-                    </header>
-                    <dl class="tp-rb-dl">
-                        <dt>Phòng</dt><dd t-esc="d.roomName"/>
-                        <dt>Thời gian</dt><dd t-esc="d.range_label"/>
-                        <dt>Thời lượng</dt><dd t-esc="this.durationLabel(d.duration_minutes)"/>
-                        <t t-if="!d.is_private">
-                            <dt>Người chủ trì</dt><dd t-esc="d.organizer or '—'"/>
-                            <dt>Người tham dự</dt><dd><t t-esc="d.attendee_count"/> người</dd>
-                        </t>
-                    </dl>
-                    <p t-if="d.is_private" class="tp-rb-note"><i class="oi" data-icon="visibility_off" aria-hidden="true"/> Lịch riêng tư: chỉ hiển thị phòng bận và khoảng giờ.</p>
-                    <p t-elif="d.is_invited" class="tp-rb-note"><i class="oi" data-icon="mail" aria-hidden="true"/> Bạn được mời tham dự. Chỉ người chủ trì được sửa hoặc hủy lịch.</p>
-                    <p t-if="d.recurrency" class="tp-rb-note"><i class="oi" data-icon="repeat" aria-hidden="true"/> Lịch lặp lại: thao tác tại đây chỉ áp dụng cho lần họp này.</p>
-                    <footer class="tp-rb-dialog-foot">
-                        <button t-if="!d.is_private" type="button" class="tp-rb-btn" t-on-click="() => this.openCalendar()">Mở Lịch làm việc</button>
-                        <button t-if="d.can_edit and !d.allday" type="button" class="tp-rb-btn" t-on-click="() => this.editBooking(d.id)">Sửa</button>
-                        <button t-if="d.can_edit" type="button" class="tp-rb-btn is-danger" t-on-click="() => this.cancelBooking(d)">Hủy lịch họp</button>
-                    </footer>
-                </section>
-            </div>
-
-            <!-- ========================= FORM ========================= -->
-            <div t-if="this.state.formOpen" class="tp-rb-overlay is-form" t-on-click.self="() => this.closeForm()">
-                <section class="tp-rb-dialog is-form" role="dialog" aria-modal="true" aria-labelledby="tp_rb_form_title" t-on-keydown="this.onFormKeydown">
-                    <header class="tp-rb-dialog-head">
-                        <h2 id="tp_rb_form_title"><i class="oi" data-icon="event_available" aria-hidden="true"/> <t t-esc="this.state.form.eventId ? 'Sửa lịch họp' : 'Đặt phòng họp'"/></h2>
-                        <button type="button" class="tp-rb-icon-btn" aria-label="Đóng" t-on-click="() => this.closeForm()"><i class="oi" data-icon="close" aria-hidden="true"/></button>
-                    </header>
-                    <div class="tp-rb-dialog-body">
-                        <InlineErrors errors="this.fieldErrors()" server="this.state.serverError" attempt="this.state.attempt"/>
-
-                        <div t-if="this.state.conflict" class="tp-rb-alert is-error" role="alert">
-                            <i class="oi" data-icon="event_busy" aria-hidden="true"/>
-                            <div>
-                                <strong>Chưa đặt được: phòng vừa có người đặt</strong>
-                                <div>Phòng <t t-esc="this.state.conflict.conflict.room_name"/> đã bận <t t-esc="this.state.conflict.conflict.slot_label"/>. Thông tin bạn nhập vẫn được giữ; chọn giờ hoặc phòng khác bên dưới.</div>
+                                </div>
+                                <div class="tp-rb-track">
+                                    <span t-foreach="this.hours()" t-as="h" t-key="h" class="tp-rb-gridline" t-att-style="'left:' + this.pct(h) + '%'" aria-hidden="true"/>
+                                    <t t-foreach="this.cells(room.id)" t-as="cell" t-key="cell.start">
+                                        <button t-if="cell.state === 'free'" type="button" class="tp-rb-cell is-free"
+                                                t-att-style="this.cellStyle(cell.start)"
+                                                t-att-aria-label="this.cellLabel(room, cell)"
+                                                t-att-title="this.hhmm(cell.start) + ' – còn trống'"
+                                                t-on-click="() => this.book(room.id, cell.start)"/>
+                                        <span t-elif="cell.state === 'past'" class="tp-rb-cell is-past" t-att-style="this.cellStyle(cell.start)" aria-hidden="true"/>
+                                    </t>
+                                    <button t-foreach="this.roomBookings(room.id)" t-as="bk" t-key="bk.id" type="button" class="tp-rb-block"
+                                            t-att-class="{'is-mine': bk.is_mine, 'is-invited': bk.is_invited, 'is-private': bk.is_private}"
+                                            t-att-style="this.blockStyle(bk)" t-att-aria-label="this.blockLabel(bk)" t-att-title="this.blockLabel(bk)"
+                                            t-on-click="() => this.props.api.openDetail(bk.id)">
+                                        <span class="tp-rb-block-time"><i class="oi" t-att-data-icon="bk.is_private ? 'lock' : (bk.is_mine ? 'person' : 'event_busy')" aria-hidden="true"/> <t t-out="bk.start_label"/>–<t t-out="bk.stop_label"/></span>
+                                        <span class="tp-rb-block-title" t-out="bk.title"/>
+                                    </button>
+                                    <span t-if="this.showNowLine()" class="tp-rb-now" t-att-style="this.nowStyle()" aria-label="Thời điểm hiện tại"/>
+                                </div>
                             </div>
                         </div>
-
-                        <label class="tp-rb-field">
-                            <span>Tiêu đề cuộc họp <em aria-hidden="true">*</em></span>
-                            <input id="tp_rb_title" type="text" class="tp-rb-input" maxlength="200" t-att-value="this.state.form.title"
-                                   placeholder="Ví dụ: Họp giao ban phòng Kỹ thuật" t-on-input="(ev) => this.onField('title', ev)"/>
-                        </label>
-
-                        <fieldset class="tp-rb-fieldset">
-                            <legend>Thời gian &amp; phòng</legend>
-                            <div class="tp-rb-grid2">
-                                <label class="tp-rb-field">
-                                    <span>Phòng họp <em aria-hidden="true">*</em></span>
-                                    <select id="tp_rb_room" class="tp-rb-input" t-att-value="this.state.form.roomId" t-on-change="(ev) => this.onField('roomId', ev)">
-                                        <option value="0">— Chọn phòng —</option>
-                                        <option t-foreach="b ? b.rooms : []" t-as="r" t-key="r.id" t-att-value="r.id"><t t-esc="r.display_label"/></option>
-                                    </select>
-                                </label>
-                                <label class="tp-rb-field">
-                                    <span>Ngày họp <em aria-hidden="true">*</em></span>
-                                    <input id="tp_rb_date" type="date" class="tp-rb-input" t-att-value="this.state.form.date" t-on-change="(ev) => this.onField('date', ev)"/>
-                                </label>
-                                <div class="tp-rb-field">
-                                    <span id="tp_rb_start_lbl">Giờ bắt đầu <em aria-hidden="true">*</em></span>
-                                    <TpTime24Field id="'tp_rb_start'" value="this.state.form.startTime" stepMinutes="5" onChange="(v) => this.onStartTime(v)"/>
-                                </div>
-                                <div class="tp-rb-field">
-                                    <span>Kết thúc (tự tính)</span>
-                                    <output class="tp-rb-end" for="tp_rb_start" t-att-class="{'is-cross': this.endInfo() and this.endInfo().crosses}">
-                                        <t t-if="this.endInfo()"><i class="oi" data-icon="schedule" aria-hidden="true"/> <t t-esc="this.endInfo().label"/></t>
-                                        <t t-else="">—</t>
-                                    </output>
-                                </div>
-                            </div>
-                            <div class="tp-rb-field" id="tp_rb_duration">
-                                <span>Thời lượng họp <em aria-hidden="true">*</em></span>
-                                <div class="tp-rb-chips" role="radiogroup" aria-label="Thời lượng họp">
-                                    <button t-foreach="this.DURATION_PRESETS" t-as="p" t-key="p[0]" type="button" role="radio" class="tp-rb-chipbtn"
-                                            t-att-class="{'is-on': !this.state.form.customMode and this.state.form.duration === p[0]}"
-                                            t-att-aria-checked="!this.state.form.customMode and this.state.form.duration === p[0] ? 'true' : 'false'"
-                                            t-on-click="() => this.setPreset(p[0])"><t t-esc="p[1]"/></button>
-                                    <button type="button" role="radio" class="tp-rb-chipbtn" t-att-class="{'is-on': this.state.form.customMode}"
-                                            t-att-aria-checked="this.state.form.customMode ? 'true' : 'false'" t-on-click="() => this.setCustom()">Tùy chỉnh</button>
-                                </div>
-                                <div t-if="this.state.form.customMode" class="tp-rb-custom">
-                                    <label><select class="tp-rb-input" t-att-value="this.state.form.customH" aria-label="Số giờ" t-on-change="(ev) => this.onField('customH', ev)">
-                                        <option t-foreach="[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]" t-as="hv" t-key="hv" t-att-value="hv"><t t-esc="hv"/></option>
-                                    </select> giờ</label>
-                                    <label><select class="tp-rb-input" t-att-value="this.state.form.customM" aria-label="Số phút" t-on-change="(ev) => this.onField('customM', ev)">
-                                        <option t-foreach="[0,5,10,15,20,25,30,35,40,45,50,55]" t-as="mv" t-key="mv" t-att-value="mv"><t t-esc="mv"/></option>
-                                    </select> phút</label>
-                                </div>
-                            </div>
-
-                            <div class="tp-rb-avail" aria-live="polite">
-                                <span t-if="this.state.checking" class="tp-rb-avail-row is-checking"><i class="oi" data-icon="refresh" aria-hidden="true"/> Đang kiểm tra khả dụng…</span>
-                                <t t-elif="this.state.check and this.state.check.error">
-                                    <span class="tp-rb-avail-row is-warn"><i class="oi" data-icon="warning" aria-hidden="true"/> <t t-esc="this.state.check.error"/></span>
-                                    <button type="button" class="tp-rb-link" data-available-offline="true" t-att-disabled="this.state.busy" t-on-click="() => this.runCheck()">Kiểm tra lại</button>
-                                </t>
-                                <t t-elif="this.state.check and this.state.check.available">
-                                    <span class="tp-rb-avail-row is-ok"><i class="oi" data-icon="check_circle" aria-hidden="true"/> Còn trống — có thể đặt.</span>
-                                </t>
-                                <t t-elif="this.state.check and !this.state.check.available">
-                                    <span class="tp-rb-avail-row is-bad"><i class="oi" data-icon="event_busy" aria-hidden="true"/>
-                                        Phòng đã bận <t t-esc="this.state.check.conflict.slot_label"/> (<t t-esc="this.state.check.conflict.title"/>).</span>
-                                    <div t-if="this.state.check.suggestions and (this.state.check.suggestions.same_room.length or this.state.check.suggestions.other_rooms.length)" class="tp-rb-suggest">
-                                        <span>Gợi ý:</span>
-                                        <button t-foreach="this.state.check.suggestions.same_room" t-as="sg" t-key="'s' + sg.start_time" type="button" class="tp-rb-chipbtn is-suggest" t-on-click="() => this.applySuggestion(sg)">
-                                            <i class="oi" data-icon="schedule" aria-hidden="true"/> <t t-esc="sg.label"/>
-                                        </button>
-                                        <button t-foreach="this.state.check.suggestions.other_rooms" t-as="sg" t-key="'r' + sg.room_id" type="button" class="tp-rb-chipbtn is-suggest" t-on-click="() => this.applySuggestion(sg)">
-                                            <i class="oi" data-icon="groups" aria-hidden="true"/> <t t-esc="sg.name"/> (<t t-esc="sg.capacity"/> người)
-                                        </button>
-                                    </div>
-                                </t>
-                            </div>
-                        </fieldset>
-
-                        <fieldset class="tp-rb-fieldset">
-                            <legend>Người tham dự &amp; nội dung</legend>
-                            <div class="tp-rb-field">
-                                <span>Người tham dự</span>
-                                <TpMeetingParticipantPicker
-                                    roomId="this.state.form.roomId"
-                                    selection="this.state.form.participantSelection"
-                                    summary="this.state.form.participantSummary"
-                                    disabled="this.state.busy"
-                                    onChange="(payload) => this.onParticipantSelectionChange(payload)"/>
-                            </div>
-                            <label class="tp-rb-field">
-                                <span>Nội dung / ghi chú</span>
-                                <textarea class="tp-rb-input" rows="3" t-att-value="this.state.form.notes" placeholder="Chương trình họp, tài liệu cần chuẩn bị…"
-                                          t-on-input="(ev) => this.onField('notes', ev)"/>
-                            </label>
-                            <div class="tp-rb-grid2">
-                                <label class="tp-rb-field">
-                                    <span>Quyền riêng tư</span>
-                                    <select class="tp-rb-input" t-att-value="this.state.form.privacy" t-on-change="(ev) => this.onField('privacy', ev)">
-                                        <option value="public">Công khai nội bộ</option>
-                                        <option value="confidential">Chỉ nội bộ công ty</option>
-                                        <option value="private">Riêng tư (người khác chỉ thấy “Bận”)</option>
-                                    </select>
-                                </label>
-                                <label t-if="this.state.alarms.length" class="tp-rb-field">
-                                    <span>Nhắc lịch trên hệ thống</span>
-                                    <select class="tp-rb-input" t-att-value="this.state.form.alarmId" t-on-change="(ev) => this.onField('alarmId', ev)">
-                                        <option value="0">Không nhắc</option>
-                                        <option t-foreach="this.state.alarms" t-as="al" t-key="al.id" t-att-value="al.id"><t t-esc="al.name"/></option>
-                                    </select>
-                                </label>
-                            </div>
-                            <p t-if="this.state.form.recurrency" class="tp-rb-note"><i class="oi" data-icon="repeat" aria-hidden="true"/> Lịch lặp lại: thay đổi chỉ áp dụng cho lần họp này.</p>
-                        </fieldset>
-
-                        <section class="tp-rb-summary" aria-label="Tóm tắt">
-                            <strong>Tóm tắt</strong>
-                            <span><i class="oi" data-icon="groups" aria-hidden="true"/> <t t-esc="(this.state.check and this.state.check.summary and this.state.check.summary.room_name) or this.roomName(this.state.form.roomId) or '—'"/></span>
-                            <span><i class="oi" data-icon="calendar_today" aria-hidden="true"/> <t t-esc="this.fmtDate(this.state.form.date) or '—'"/></span>
-                            <span><i class="oi" data-icon="schedule" aria-hidden="true"/> <t t-esc="this.state.form.startTime"/> – <t t-esc="this.endInfo() ? this.endInfo().endTime + (this.endInfo().crosses ? ' (' + this.fmtDate(this.endInfo().endDate) + ')' : '') : '—'"/></span>
-                            <span><i class="oi" data-icon="timer" aria-hidden="true"/> <t t-esc="this.duration() > 0 ? this.durationLabel(this.duration()) : '—'"/></span>
-                        </section>
                     </div>
-                    <footer class="tp-rb-dialog-foot">
-                        <button type="button" class="tp-rb-btn" t-att-disabled="this.state.busy" t-on-click="() => this.closeForm()">Hủy bỏ</button>
-                        <button type="button" class="tp-rb-btn is-primary" t-att-disabled="this.state.busy" t-att-aria-busy="this.state.busy ? 'true' : 'false'" t-on-click="() => this.submit()">
-                            <i class="oi" t-att-data-icon="this.state.busy ? 'refresh' : 'check'" t-att-class="{'is-spin': this.state.busy}" aria-hidden="true"/>
-                            <t t-if="this.state.busy">Đang kiểm tra và lưu…</t>
-                            <t t-elif="this.state.form.eventId">Lưu thay đổi</t>
-                            <t t-else="">Xác nhận đặt phòng</t>
-                        </button>
-                    </footer>
-                </section>
-            </div>
+                </div>
+
+                <!-- Mobile: one card per room with free / booked time segments -->
+                <div t-else="" class="tp-rb-cards" t-att-class="{'is-refreshing': this.source.state.loading}">
+                    <section t-foreach="b.rooms" t-as="room" t-key="room.id" class="tp-rb-card" t-att-aria-label="room.name">
+                        <header class="tp-rb-card-head">
+                            <strong t-out="room.name"/>
+                            <t t-set="live" t-value="this.liveState(room.id)"/>
+                            <span t-if="live" class="tp-sg-live" t-att-class="{'is-busy': live.busy}" t-out="live.label"/>
+                            <span class="tp-rb-roommeta">
+                                <span><i class="oi" data-icon="group" aria-hidden="true"/> <t t-out="room.capacity"/> người</span>
+                                <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-out="room.location"/></span>
+                            </span>
+                        </header>
+                        <ul class="tp-rb-segs">
+                            <li t-foreach="this.segments(room.id)" t-as="seg" t-key="seg.kind + seg.s">
+                                <button t-if="seg.kind === 'busy'" type="button" class="tp-rb-seg is-busy"
+                                        t-att-class="{'is-mine': seg.b.is_mine, 'is-private': seg.b.is_private}" t-on-click="() => this.props.api.openDetail(seg.b.id)">
+                                    <span class="tp-rb-seg-time"><t t-out="seg.b.start_label"/>–<t t-out="seg.b.stop_label"/></span>
+                                    <span class="tp-rb-seg-state"><i class="oi" data-icon="lock" aria-hidden="true"/> Đã đặt · <t t-out="seg.b.title"/></span>
+                                </button>
+                                <button t-else="" type="button" class="tp-rb-seg is-free" t-on-click="() => this.onSegmentBook(room, seg)">
+                                    <span class="tp-rb-seg-time"><t t-out="this.hhmm(seg.s)"/>–<t t-out="seg.e >= 1440 ? '24:00' : this.hhmm(seg.e)"/></span>
+                                    <span class="tp-rb-seg-state"><i class="oi" data-icon="check_box_outline_blank" aria-hidden="true"/> Còn trống</span>
+                                    <span class="tp-rb-seg-cta">Đặt</span>
+                                </button>
+                            </li>
+                            <li t-if="!this.segments(room.id).length" class="tp-rb-seg-none">Không còn khung giờ trong ngày.</li>
+                        </ul>
+                    </section>
+                </div>
+            </t>
 
             <!-- ========================= ROOMS (managers) ========================= -->
             <div t-if="this.state.rooms.open" class="tp-rb-overlay" t-on-click.self="() => this.closeRooms()">
@@ -455,8 +171,8 @@
                             <ul t-else="" class="tp-rb-roomlist">
                                 <li t-foreach="rm.items" t-as="r" t-key="r.id" t-att-class="{'is-inactive': !r.active}">
                                     <div>
-                                        <strong t-esc="r.name"/> <span class="tp-rb-muted">(<t t-esc="r.code"/>)</span>
-                                        <div class="tp-rb-muted"><t t-esc="r.capacity"/> người<t t-if="r.location"> · <t t-esc="r.location"/></t><t t-if="!r.active"> · Ngưng sử dụng</t></div>
+                                        <strong t-out="r.name"/> <span class="tp-rb-muted">(<t t-out="r.code"/>)</span>
+                                        <div class="tp-rb-muted"><t t-out="r.capacity"/> người<t t-if="r.location"> · <t t-out="r.location"/></t><t t-if="!r.active"> · Ngưng sử dụng</t></div>
                                     </div>
                                     <button type="button" class="tp-rb-btn is-sm" t-on-click="() => this.editRoom(r)">Sửa</button>
                                 </li>

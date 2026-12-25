@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tp_personal_tools.ScheduleColumns">
+        <figure class="tp-sg-card tp-sg-chart" aria-label="Số lịch trong công ty và ngoài công ty theo thời gian">
+            <figcaption class="tp-sg-card-head">
+                <h3 t-out="this.props.title"/>
+                <ul class="tp-sg-legend">
+                    <li t-foreach="this.series()" t-as="s" t-key="s.key"><span class="tp-sg-swatch" t-att-data-series="s.key"/><t t-out="s.label"/></li>
+                </ul>
+            </figcaption>
+            <div class="tp-sg-plot">
+                <div class="tp-sg-axis" aria-hidden="true">
+                    <span t-foreach="this.ticks()" t-as="tick" t-key="tick" t-att-style="'bottom:' + this.tickPos(tick)"><t t-out="tick"/></span>
+                </div>
+                <div class="tp-sg-cols">
+                    <span t-foreach="this.ticks()" t-as="tick" t-key="tick" class="tp-sg-gridline" t-att-style="'bottom:' + this.tickPos(tick)" aria-hidden="true"/>
+                    <button t-foreach="this.props.buckets" t-as="b" t-key="b.key" type="button" class="tp-sg-col"
+                            t-att-class="{'is-today': b.is_today, 'is-hover': this.state.hover === b.key}" t-att-aria-label="this.label(b)"
+                            t-on-mouseenter="() => (this.state.hover = b.key)" t-on-mouseleave="() => (this.state.hover = '')"
+                            t-on-focus="() => (this.state.hover = b.key)" t-on-blur="() => (this.state.hover = '')"
+                            t-on-click="() => this.props.onPick(b)">
+                        <span class="tp-sg-stack">
+                            <t t-foreach="this.series()" t-as="s" t-key="s.key">
+                                <span t-if="b[s.key]" class="tp-sg-bar" t-att-data-series="s.key" t-att-style="'height:' + this.pct(b[s.key]) + '%'"/>
+                            </t>
+                        </span>
+                        <span class="tp-sg-col-label" aria-hidden="true"><t t-if="this.showLabel(b_index)" t-out="b.label"/></span>
+                        <span t-if="this.state.hover === b.key" class="tp-sg-tip" t-att-class="this.side(b_index)" aria-hidden="true">
+                            <strong t-out="b.title"/>
+                            <span t-foreach="this.series()" t-as="s" t-key="s.key"><i class="tp-sg-swatch" t-att-data-series="s.key"/><t t-out="s.label"/> <b t-out="b[s.key]"/></span>
+                        </span>
+                    </button>
+                </div>
+                <p t-if="this.isEmpty()" class="tp-sg-plot-empty" role="status">Chưa có lịch trong kỳ này</p>
+            </div>
+        </figure>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleDonut">
+        <figure class="tp-sg-card tp-sg-chart" aria-label="Cơ cấu trạng thái và loại hình">
+            <figcaption class="tp-sg-card-head"><h3>Trạng thái và loại hình</h3></figcaption>
+            <div class="tp-sg-donut">
+                <svg viewBox="0 0 120 120" role="img" t-att-aria-label="'Tổng ' + this.total() + ' lịch'">
+                    <circle cx="60" cy="60" t-att-r="this.RADIUS" class="tp-sg-donut-track"/>
+                    <g transform="rotate(-90 60 60)">
+                        <t t-foreach="this.rows()" t-as="r" t-key="r.key">
+                            <circle t-if="r.count" cx="60" cy="60" t-att-r="this.RADIUS" class="tp-sg-donut-arc" t-att-data-status="r.key"
+                                    t-att-class="{'is-dim': this.state.hover and this.state.hover !== r.key}"
+                                    t-att-stroke-dasharray="r.dash" t-att-stroke-dashoffset="r.offset"
+                                    t-on-mouseenter="() => (this.state.hover = r.key)" t-on-mouseleave="() => (this.state.hover = '')"
+                                    t-on-click="() => this.props.onStatus(r.key)"/>
+                        </t>
+                    </g>
+                    <text x="60" y="62" class="tp-sg-donut-value"><t t-out="this.center().value"/></text>
+                    <text x="60" y="78" class="tp-sg-donut-label"><t t-out="this.center().label"/></text>
+                </svg>
+                <ul class="tp-sg-donut-legend">
+                    <li t-foreach="this.rows()" t-as="r" t-key="r.key">
+                        <button type="button" t-att-aria-pressed="this.props.status === r.key ? 'true' : 'false'" t-att-class="{'is-on': this.props.status === r.key}"
+                                t-on-mouseenter="() => (this.state.hover = r.key)" t-on-mouseleave="() => (this.state.hover = '')"
+                                t-on-click="() => this.props.onStatus(r.key)">
+                            <span class="tp-sg-swatch" t-att-data-status="r.key"/><span t-out="r.label"/><b class="tp-sg-num"><t t-out="r.count"/></b><small class="tp-sg-num"><t t-out="r.pct"/>%</small>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <table class="tp-sg-cats">
+                <thead class="visually-hidden"><tr><th>Loại hình</th><th>Số lịch</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="this.props.categories" t-as="c" t-key="c.key" t-att-class="{'is-zero': !c.count, 'is-on': this.props.category === c.key}">
+                        <td><button type="button" t-att-disabled="!c.count or c.key.startsWith('private_')" t-on-click="() => this.props.onCategory(c.key)"><span class="tp-sg-swatch" t-att-data-series="c.scope"/><t t-out="c.label"/></button></td>
+                        <td class="tp-sg-num"><t t-out="c.count"/></td>
+                    </tr>
+                </tbody>
+            </table>
+        </figure>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleBars">
+        <figure class="tp-sg-card tp-sg-chart" aria-label="Tần suất sử dụng phòng họp và tham gia theo phòng ban">
+            <figcaption class="tp-sg-card-head">
+                <h3 t-out="this.state.tab === 'rooms' ? 'Tần suất sử dụng phòng họp' : 'Lịch theo phòng ban'"/>
+                <div class="tp-sg-seg is-light" role="tablist">
+                    <button type="button" role="tab" t-att-class="{'is-on': this.state.tab === 'rooms'}" t-att-aria-selected="this.state.tab === 'rooms' ? 'true' : 'false'" t-on-click="() => (this.state.tab = 'rooms', this.state.all = false)">Phòng họp</button>
+                    <button type="button" role="tab" t-att-class="{'is-on': this.state.tab === 'departments'}" t-att-aria-selected="this.state.tab === 'departments' ? 'true' : 'false'" t-on-click="() => (this.state.tab = 'departments', this.state.all = false)">Phòng ban</button>
+                </div>
+            </figcaption>
+            <ul t-if="this.state.tab === 'departments'" class="tp-sg-legend">
+                <li><span class="tp-sg-swatch" data-series="internal"/>Cuộc họp trong công ty</li>
+                <li><span class="tp-sg-swatch" data-series="external"/>Lượt đi ngoài công ty</li>
+            </ul>
+            <p t-else="" class="tp-sg-hint">Tỷ lệ giờ đã đặt trong khung 07:00 – 19:00 của kỳ</p>
+            <ul t-if="this.rows().length" class="tp-sg-hbars">
+                <t t-if="this.state.tab === 'rooms'">
+                    <li t-foreach="this.rows()" t-as="r" t-key="r.id" t-att-title="r.name + ': ' + r.count + ' cuộc họp, ' + this.num(r.hours) + ' giờ, ' + this.num(r.usage) + '%'">
+                        <span class="tp-sg-hbar-name"><span t-out="r.name"/>
+                            <em class="tp-sg-live" t-att-class="{'is-busy': r.busy}"><t t-out="r.busy ? 'Đang họp đến ' + r.until : 'Đang trống'"/></em></span>
+                        <span class="tp-sg-track is-internal"><span t-if="r.width" class="tp-sg-fill" data-series="internal" t-att-style="'width:' + r.width + '%'"/></span>
+                        <b class="tp-sg-num"><t t-out="this.num(r.usage)"/>%</b>
+                        <small><t t-out="r.count"/> cuộc · <t t-out="this.num(r.hours)"/> giờ</small>
+                    </li>
+                </t>
+                <t t-else="">
+                    <li t-foreach="this.rows()" t-as="d" t-key="d.id" t-att-title="d.name + ': ' + d.internal + ' cuộc họp trong công ty, ' + d.external + ' lượt đi ngoài công ty'">
+                        <span class="tp-sg-hbar-name"><span t-out="d.name"/></span>
+                        <span class="tp-sg-track"><span t-if="d.internal" class="tp-sg-fill" data-series="internal" t-att-style="'width:' + d.w1 + '%'"/><span t-if="d.external" class="tp-sg-fill" data-series="external" t-att-style="'width:' + d.w2 + '%'"/></span>
+                        <b class="tp-sg-num" t-out="d.total"/>
+                        <small><t t-out="d.internal"/> họp · <t t-out="d.external"/> lượt đi</small>
+                    </li>
+                </t>
+            </ul>
+            <p t-else="" class="tp-sg-empty is-small" role="status" t-out="this.state.tab === 'rooms' ? 'Chưa có phòng họp nào được khai báo' : 'Chưa có phòng ban nào có lịch trong kỳ này'"/>
+            <button t-if="this.hidden() > 0" type="button" class="tp-rb-link" t-on-click="() => (this.state.all = !this.state.all)"><t t-out="this.state.all ? 'Thu gọn' : 'Xem thêm ' + this.hidden()"/></button>
+        </figure>
+    </t>
+</templates>

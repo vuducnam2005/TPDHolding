@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tp_personal_tools.ScheduleDetail">
+        <t t-set="d" t-value="this.source.state.data"/>
+        <div class="tp-rb-overlay" t-on-click.self="() => this.props.onClose()">
+            <section class="tp-rb-dialog is-detail tp-sg-detail" role="dialog" aria-modal="true" aria-labelledby="tp_sg_detail_title" t-on-keydown="(ev) => ev.key === 'Escape' and this.props.onClose()">
+                <header class="tp-rb-dialog-head">
+                    <h2 id="tp_sg_detail_title"><i t-if="d and d.is_private" class="oi" data-icon="lock" aria-hidden="true"/> <t t-out="d ? d.title : 'Chi tiết lịch'"/></h2>
+                    <button type="button" class="tp-rb-icon-btn" aria-label="Đóng" t-on-click="() => this.props.onClose()"><i class="oi" data-icon="close" aria-hidden="true"/></button>
+                </header>
+                <div class="tp-rb-dialog-body">
+                    <InlineErrors server="this.state.error or this.source.state.error" attempt="this.state.attempt || (this.source.state.error ? 1 : 0)" intro="'Chưa hoàn tất được thao tác'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
+                    <t t-if="!d and !this.source.state.error" t-call="tp_personal_tools.ScheduleSkeleton"/>
+                    <t t-if="d">
+                        <ScheduleBadges item="d" scope="true" category="true"/>
+                        <dl class="tp-rb-dl">
+                            <dt>Thời gian</dt><dd t-out="d.range_label"/>
+                            <dt t-out="d.scope === 'internal' ? 'Phòng họp' : 'Địa điểm'"/>
+                            <dd t-att-class="{'is-empty': !d.has_place}"><t t-if="d.scope === 'external' and d.has_place">📍 </t><t t-out="d.place || 'Không hiển thị'"/></dd>
+                            <t t-if="!d.is_private">
+                                <t t-if="d.partner_unit"><dt>Đối tác</dt><dd t-out="d.partner_unit"/></t>
+                                <dt>Chủ trì</dt><dd t-out="d.host.name"/>
+                                <t t-if="d.organizer and d.organizer !== d.host.name"><dt>Người tạo</dt><dd t-out="d.organizer"/></t>
+                                <t t-if="d.preparation"><dt>Chuẩn bị</dt><dd class="is-text" t-out="d.preparation"/></t>
+                                <t t-if="d.notes"><dt>Ghi chú</dt><dd class="is-text" t-out="d.notes"/></t>
+                            </t>
+                        </dl>
+                        <p t-if="d.is_private" class="tp-rb-note"><i class="oi" data-icon="visibility_off" aria-hidden="true"/> Lịch riêng tư: chỉ hiển thị khung giờ bận.</p>
+                        <div t-else="" class="tp-sg-members">
+                            <h3>Thành phần tham dự (<t t-out="d.member_count"/>)</h3>
+                            <ul><li t-foreach="this.members(d)" t-as="p" t-key="p.key"><img class="tp-sg-avatar" t-att-src="p.avatar_url" alt=""/><span><strong t-out="p.name"/><small t-out="[p.job, p.department].filter((x) => x).join(' · ')"/></span></li></ul>
+                            <button t-if="d.members.length > 8" type="button" class="tp-rb-link" t-on-click="() => (this.state.everyone = !this.state.everyone)"><t t-out="this.state.everyone ? 'Thu gọn' : 'Xem tất cả ' + d.members.length + ' người'"/></button>
+                        </div>
+                        <p t-if="d.recurrency" class="tp-rb-note"><i class="oi" data-icon="repeat" aria-hidden="true"/> Lịch lặp lại: thao tác tại đây chỉ áp dụng cho lần này.</p>
+                    </t>
+                </div>
+                <footer t-if="d and !d.is_private" class="tp-rb-dialog-foot">
+                    <button type="button" class="tp-rb-btn" t-on-click="() => this.openCalendar()">Mở Lịch làm việc</button>
+                    <t t-if="d.status !== 'cancelled'">
+                        <button t-if="d.can_complete" type="button" class="tp-rb-btn" t-att-disabled="this.state.busy" t-on-click="() => this.complete(d)">Kết thúc sớm</button>
+                        <button t-if="d.can_edit" type="button" class="tp-rb-btn is-danger" t-att-disabled="this.state.busy" t-on-click="() => this.cancel(d)">Hủy lịch</button>
+                        <button t-if="d.can_edit" type="button" class="tp-rb-btn is-primary" t-att-disabled="this.state.busy" t-on-click="() => this.props.api.openForm({ eventId: d.id })">Sửa</button>
+                    </t>
+                </footer>
+            </section>
+        </div>
+    </t>
+</templates>

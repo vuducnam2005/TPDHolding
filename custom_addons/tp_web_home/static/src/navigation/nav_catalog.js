@@ -60,6 +60,18 @@ function annLeaf(page, label, muc) {
     };
 }
 
+/** MEETING-SCHEDULE-GOV-001 — one page of "Đặt lịch họp và công tác" (same client action). */
+function schedLeaf(page, label, muc, requireMenu = "tp_personal_tools.menu_meeting_room_booking") {
+    return {
+        action: "tp_personal_tools.action_room_booking_board",
+        requireMenu,
+        context: { tp_sched_page: page },
+        key: `sched_${page}`,
+        label,
+        href: `/app/van-phong-so/lich-hop-cong-tac?muc=${muc}`,
+    };
+}
+
 export const NAV_GROUPS = [
     {
         key: "hr_admin",
@@ -235,13 +247,18 @@ export const NAV_GROUPS = [
             },
             {
                 key: "rooms",
-                label: "Đặt phòng họp",
+                label: "Đặt lịch họp và công tác",
                 icon: "event_available",
                 slug: "dat-phong-hop",
-                description: "Đặt phòng họp trên Lịch làm việc, hệ thống chặn trùng phòng.",
+                description: "Điều hành lịch họp nội bộ trong công ty và lịch họp khách hàng, đi công tác, hội thảo ngoài công ty.",
                 feature: "personal_tools.calendar",
-                leaves: [{ menu: "tp_personal_tools.menu_meeting_room_booking", label: "Đặt phòng họp" }],
-                aliases: "dat phong hop phong hop meeting room",
+                leaves: [
+                    schedLeaf("overview", "Tổng quan", "tong-quan"),
+                    schedLeaf("booking", "Đặt lịch họp", "phong-hop"),
+                    schedLeaf("mine", "Lịch họp của tôi", "cua-toi"),
+                    schedLeaf("settings", "Cài đặt", "cai-dat", "tp_personal_tools.menu_meeting_room_settings"),
+                ],
+                aliases: "dat phong hop phong hop meeting room dat lich hop va cong tac hop khach hang hoi thao ngoai cong ty trong cong ty tong quan lich hop cua toi",
             },
         ],
     },

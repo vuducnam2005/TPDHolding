@@ -1,0 +1,152 @@
+/** @odoo-module */
+import { Component, proxy, useProps } from "@odoo/owl";
+import { num } from "./schedule_shared";
+
+// Native SVG/CSS charts of the dashboard: no external library, one axis each, legend + tooltip,
+// every value also reachable by keyboard and screen reader through the mark's label.
+
+const SERIES = [
+    { key: "internal", label: "Trong công ty" },
+    { key: "external", label: "Ngoài công ty" },
+];
+const STATUSES = [
+    { key: "ongoing", label: "Đang họp / Đang công tác" },
+    { key: "upcoming", label: "Chưa họp / Sắp diễn ra" },
+    { key: "completed", label: "Đã hoàn thành" },
+];
+const RADIUS = 46;
+const LENGTH = 2 * Math.PI * RADIUS;
+
+/** Clean integer ticks: counts never show halves. */
+function ticks(max) {
+    const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => max / s <= 4) || 1000;
+    const top = Math.max(step, Math.ceil(max / step) * step);
+    return Array.from({ length: top / step + 1 }, (_, i) => i * step);
+}
+
+export class ScheduleColumns extends Component {
+    static template = "tp_personal_tools.ScheduleColumns";
+    props = useProps();
+
+    setup() {
+        this.SERIES = SERIES;
+        this.state = proxy({ hover: "" });
+    }
+
+    series() {
+        return SERIES.filter((s) => !this.props.scope || s.key === this.props.scope);
+    }
+
+    total(bucket) {
+        return this.series().reduce((sum, s) => sum + bucket[s.key], 0);
+    }
+
+    ticks() {
+        return ticks(Math.max(1, ...this.props.buckets.map((b) => this.total(b))));
+    }
+
+    pct(value) {
+        const all = this.ticks();
+        return (100 * value) / all[all.length - 1];
+    }
+
+    /** The plot stands on the 24px label strip. */
+    tickPos(value) {
+        return `calc(24px + (100% - 24px) * ${this.pct(value) / 100})`;
+    }
+
+    isEmpty() {
+        return !this.props.buckets.some((b) => this.total(b));
+    }
+
+    /** Month view: a label every few days, so narrow screens never overlap. */
+    showLabel(index) {
+        return this.props.buckets.length <= 14 || index === 0 || (index + 1) % 5 === 0;
+    }
+
+    side(index) {
+        const at = index / this.props.buckets.length;
+        return at < 0.34 ? "is-left" : at > 0.66 ? "is-right" : "";
+    }
+
+    label(b) {
+        return `${b.title}: ${this.series().map((s) => `${s.label} ${b[s.key]}`).join(", ")}`;
+    }
+}
+
+export class ScheduleDonut extends Component {
+    static template = "tp_personal_tools.ScheduleDonut";
+    props = useProps();
+
+    setup() {
+        this.RADIUS = RADIUS;
+        this.state = proxy({ hover: "" });
+    }
+
+    total() {
+        return STATUSES.reduce((sum, s) => sum + (this.props.counts[s.key] || 0), 0);
+    }
+
+    rows() {
+        const total = this.total();
+        const used = STATUSES.filter((s) => this.props.counts[s.key]).length;
+        const gap = used > 1 ? 3 : 0;
+        let offset = 0;
+        return STATUSES.map((s) => {
+            const count = this.props.counts[s.key] || 0;
+            const size = total ? (LENGTH * count) / total : 0;
+            const row = {
+                ...s,
+                count,
+                pct: total ? Math.round((100 * count) / total) : 0,
+                dash: `${Math.max(0, size - gap)} ${LENGTH}`,
+                offset: -offset,
+            };
+            offset += size;
+            return row;
+        });
+    }
+
+    center() {
+        const row = this.rows().find((r) => r.key === this.state.hover);
+        return row ? { value: row.count, label: `${row.pct}%` } : { value: this.total(), label: "lịch" };
+    }
+}
+
+export class ScheduleBars extends Component {
+    static template = "tp_personal_tools.ScheduleBars";
+    props = useProps();
+
+    setup() {
+        this.num = num;
+        this.SERIES = SERIES;
+        this.state = proxy({ tab: "rooms", all: false });
+    }
+
+    departments() {
+        const scope = this.props.scope;
+        const rows = this.props.departments
+            .map((d) => ({
+                ...d,
+                internal: scope === "external" ? 0 : d.internal,
+                external: scope === "internal" ? 0 : d.external,
+            }))
+            .map((d) => ({ ...d, total: d.internal + d.external }))
+            .filter((d) => d.total)
+            .sort((a, b) => b.total - a.total);
+        const max = Math.max(1, ...rows.map((d) => d.total));
+        return rows.map((d) => ({ ...d, w1: (100 * d.internal) / max, w2: (100 * d.external) / max }));
+    }
+
+    rows() {
+        const rows =
+            this.state.tab === "rooms"
+                ? this.props.rooms.map((r) => ({ ...r, width: Math.min(100, r.usage) }))
+                : this.departments();
+        return this.state.all ? rows : rows.slice(0, 6);
+    }
+
+    hidden() {
+        return (this.state.tab === "rooms" ? this.props.rooms : this.departments()).length - 6;
+    }
+}

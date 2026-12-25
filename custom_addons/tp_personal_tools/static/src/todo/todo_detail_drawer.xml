@@ -92,6 +92,21 @@
                     </div>
                 </div>
 
+                <!-- Source schedule: facts come from the meeting / trip; the member's own content stays below -->
+                <section t-if="this.state.scheduleEvent" class="tp-todo-schedule-box" t-att-data-scope="this.state.scheduleEvent.scope" aria-label="Lịch họp và công tác nguồn">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <strong><i class="oi me-1" t-att-data-icon="this.state.scheduleEvent.scope === 'external' ? 'directions_car' : 'groups'" aria-hidden="true"/><t t-out="this.state.scheduleEvent.chip or 'Lịch họp và công tác'"/></strong>
+                        <span class="badge rounded-pill text-bg-light border text-dark" t-out="this.state.scheduleEvent.status_label"/>
+                    </div>
+                    <div t-if="this.state.scheduleEvent.when_label"><i class="oi me-1" data-icon="schedule" aria-hidden="true"/><t t-out="this.state.scheduleEvent.when_label"/></div>
+                    <div t-if="this.state.scheduleEvent.place"><i class="oi me-1" data-icon="location_on" aria-hidden="true"/><t t-out="this.state.scheduleEvent.place"/></div>
+                    <div t-if="this.state.scheduleEvent.host"><i class="oi me-1" data-icon="person" aria-hidden="true"/>Chủ trì: <t t-out="this.state.scheduleEvent.host"/></div>
+                    <button t-if="this.state.scheduleEvent.event_id" type="button" class="tp-pt-btn tp-pt-btn-sm mt-1" t-on-click="() => this.openSourceSchedule()">
+                        <i class="oi" data-icon="event_available" aria-hidden="true"/><span>Xem lịch họp &amp; công tác</span>
+                    </button>
+                    <small class="text-muted d-block mt-1">Tiêu đề, hạn và người tham gia đi theo lịch. Ghi chú và danh sách việc cần làm là của riêng bạn.</small>
+                </section>
+
                 <!-- 1. Tiêu đề -->
                 <div class="tp-pt-field">
                     <label class="tp-pt-label" for="tp_todo_drawer_name">
@@ -104,7 +119,7 @@
                            placeholder="Ví dụ: Rà soát hồ sơ thiết kế cầu vượt"
                            t-model.proxy="this.state.name"
                            t-on-input="() => this.markDirty()"
-                           t-att-readonly="!this.state.canWrite"/>
+                           t-att-readonly="!this.state.canWrite or this.state.scheduleEvent"/>
                 </div>
 
                 <!-- 2. Hoàn thành / Ưu tiên / Giai đoạn cá nhân -->
@@ -160,10 +175,10 @@
                                     <TpDateTime24Field id="'tp_todo_drawer_deadline'"
                                                        value="this.state.deadlineIso"
                                                        invalid="false"
-                                                       disabled="!this.state.canWrite"
+                                                       disabled="!this.state.canWrite or !!this.state.scheduleEvent"
                                                        onChange="(val) => (this.state.deadlineIso = val, this.markDirty())"/>
                                 </div>
-                                <button t-if="this.state.deadlineIso and this.state.canWrite"
+                                <button t-if="this.state.deadlineIso and this.state.canWrite and !this.state.scheduleEvent"
                                         type="button"
                                         class="tp-pt-btn tp-pt-btn-sm"
                                         title="Bỏ đặt hạn"
@@ -173,7 +188,7 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="col-12 col-sm-5" t-if="!this.props.isNew and this.state.id">
+                        <div class="col-12 col-sm-5" t-if="!this.props.isNew and this.state.id and !this.state.scheduleEvent">
                             <button type="button"
                                     class="tp-pt-btn w-100"
                                     style="border-color: #99f6e4; color: var(--tp-pt-cal-accent); background: var(--tp-pt-cal-soft);"
@@ -199,7 +214,7 @@
                 </div>
 
                 <!-- 4. Người liên quan -->
-                <div class="tp-pt-field">
+                <div t-if="!this.state.scheduleEvent" class="tp-pt-field">
                     <label class="tp-pt-label">Người liên quan (chia sẻ công việc)</label>
                     <TpColleaguePicker selected="this.state.assignees"
                                        keyField="'user_id'"

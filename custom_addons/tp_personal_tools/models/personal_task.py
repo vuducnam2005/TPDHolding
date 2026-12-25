@@ -196,6 +196,27 @@ class PersonalProjectTask(models.Model):
         index=True,
         export_string_translation=False,
     )
+    tp_calendar_event_id = fields.Many2one(
+        "calendar.event",
+        string="Lịch họp / công tác nguồn",
+        ondelete="set null",
+        index="btree_not_null",
+        copy=False,
+        export_string_translation=False,
+    )
+    tp_schedule_member_uid = fields.Many2one(
+        "res.users",
+        string="Thành viên của lịch",
+        ondelete="cascade",
+        index="btree_not_null",
+        copy=False,
+        export_string_translation=False,
+    )
+    _tp_schedule_member_uniq = models.UniqueIndex(
+        "(tp_calendar_event_id, tp_schedule_member_uid) "
+        "WHERE tp_calendar_event_id IS NOT NULL AND tp_schedule_member_uid IS NOT NULL",
+        "Mỗi thành viên chỉ có một việc cá nhân cho một lịch họp / công tác.",
+    )
     tp_assigner_user_id = fields.Many2one(
         "res.users",
         string="Người giao việc",
@@ -325,7 +346,9 @@ class PersonalProjectTask(models.Model):
         )
         project_cond = Domain("project_id", "!=", False) & proj_member_cond
 
-        dom = Domain("is_template", "=", False) & (non_project_cond | project_cond)
+        # The organizer is the assigner of every member's schedule task: list only my own copy.
+        own_schedule = Domain("tp_schedule_member_uid", "in", [False, uid])
+        dom = Domain("is_template", "=", False) & (non_project_cond | project_cond) & own_schedule
         if include_archived:
             dom &= Domain("active", "=", False)
         else:
@@ -358,6 +381,8 @@ class PersonalProjectTask(models.Model):
     def _tp_requires_verification(self):
         """Return True if task completion requires two-step `reported_done` -> `verified`."""
         self.ensure_one()
+        if self.tp_schedule_member_uid:
+            return False  # taking part in a meeting is confirmed by the member alone, in one step
         if self.project_id:
             return True
         if self.tp_verifier_user_id and self.tp_verifier_user_id.id != self.create_uid.id:
@@ -571,6 +596,7 @@ class PersonalProjectTask(models.Model):
         colleague_map = {
             c["user_id"]: c for c in self.env["res.users"]._tp_format_colleagues(all_users)
         }
+        schedule_map = self._tp_schedule_blocks()
 
         rows = []
         for task in self:
@@ -634,6 +660,7 @@ class PersonalProjectTask(models.Model):
                     "source_kind": eff_source,
                     "source_label": SOURCE_KIND_LABELS.get(eff_source, "Tự tạo"),
                     "project": project_info,
+                    "schedule_event": schedule_map.get(task.id),
                     "deliverable": deliverable,
                     "assigner": assigner_info,
                     "verifier": verifier_info,
@@ -679,6 +706,18 @@ class PersonalProjectTask(models.Model):
             )
         return rows
 
+    def _tp_schedule_blocks(self):
+        """{task id: read-only facts of the linked schedule}, always live and privacy-safe."""
+        linked = self.filtered("tp_schedule_member_uid")
+        if not linked:
+            return {}
+        event_by_task = {t.id: t.sudo().tp_calendar_event_id.id for t in linked}
+        Event = self.env["calendar.event"]
+        events = Event.sudo().with_context(active_test=False).browse({e for e in event_by_task.values() if e})
+        blocks = {ev.id: ev._tp_sched_task_block(self.env) for ev in events._tp_sched_prefetch()}
+        return {tid: blocks.get(eid) or {"event_id": 0, "status": "cancelled", "status_label": "Lịch đã bị xóa"}
+                for tid, eid in event_by_task.items()}
+
     @api.model
     def _tp_parse_local_datetime_input(self, value, end_of_day=False):
         """Parse `YYYY-MM-DDTHH:MM` or `YYYY-MM-DD` in user timezone into naive UTC datetime."""
@@ -707,6 +746,7 @@ class PersonalProjectTask(models.Model):
         self.env["res.users"]._tp_require_internal_caller()
         params = dict(params or {})
         stages = self._tp_ensure_my_personal_stages()
+        self.env["calendar.event"]._tp_sched_top_up_my_tasks()
 
         tz = _user_tz(self.env)
         now_local = datetime.now(tz)
@@ -1302,6 +1342,10 @@ class PersonalProjectTask(models.Model):
                     "Công việc này vừa được cập nhật ở nơi khác. Vui lòng tải lại dữ liệu mới nhất trước khi lưu."
                 )
             )
+        if task.tp_schedule_member_uid:
+            # Title, deadline and person follow the schedule; everything else belongs to the member.
+            for key in ("name", "deadline_iso", "user_ids"):
+                vals.pop(key, None)
         prev_users = task.user_ids
         added_users = self.env["res.users"]
         write_vals = {}
@@ -1678,6 +1722,10 @@ class PersonalProjectTask(models.Model):
         if not task:
             raise MissingError(self.env._("Công việc không tồn tại."))
         task._tp_assert_personal_task_access(mode="unlink")
+        if task.tp_schedule_member_uid and task.sudo().tp_calendar_event_id:
+            # Archived, not deleted: the next change of the schedule must not bring it back.
+            task.write({"active": False})
+            return {"deleted": True}
         task.unlink()
         return {"deleted": True}
 

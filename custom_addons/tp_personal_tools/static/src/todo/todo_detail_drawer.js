@@ -89,6 +89,7 @@ export class TpTodoDetailDrawer extends Component {
             assigner: null,
             verifier: null,
             sourceMessageInfo: null,
+            scheduleEvent: null,
             execReportState: "in_progress",
             execReportLabel: "Đang thực hiện",
             reportedResult: "",
@@ -185,6 +186,7 @@ export class TpTodoDetailDrawer extends Component {
         this.state.assigner = detail.assigner || null;
         this.state.verifier = detail.verifier || null;
         this.state.sourceMessageInfo = detail.source_message_info || null;
+        this.state.scheduleEvent = detail.schedule_event || null;
         this.state.execReportState = detail.exec_report_state || "in_progress";
         this.state.execReportLabel = detail.exec_report_label || "Đang thực hiện";
         this.state.reportedResult = detail.reported_result || "";
@@ -514,6 +516,12 @@ export class TpTodoDetailDrawer extends Component {
 
     get isDiscussReleased() {
         return isFeatureReleased("personal_tools.discuss");
+    }
+
+    openSourceSchedule() {
+        return this.actionService.doAction("tp_personal_tools.action_room_booking_board", {
+            additionalContext: { tp_event_id: this.state.scheduleEvent.event_id },
+        });
     }
 
     async openLinkedEvent(ev, calEv) {

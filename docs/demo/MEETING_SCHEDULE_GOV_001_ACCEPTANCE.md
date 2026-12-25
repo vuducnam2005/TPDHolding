@@ -1,0 +1,67 @@
+# Nghiệm thu MEETING-SCHEDULE-GOV-001 — Đặt lịch họp và công tác (CHG-20261225-010)
+
+Module: `tp_personal_tools 20.0.3.0.0`, `tp_web_home 20.0.5.4.0`, `tp_branding 20.0.2.15.0`, `tp_enterprise_ops 20.0.2.4.0`.
+
+## 1. Vào từ đâu
+
+Văn phòng số › bấm **Đặt lịch họp và công tác** để sổ ra 3 mục con; Admin tối cao và Admin hệ thống có thêm mục Cài đặt. Bấm vào nhóm chỉ mở/đóng, không chuyển trang.
+
+| Mục con | URL | Tab nhỏ trong trang |
+|---|---|---|
+| Tổng quan | `/app/van-phong-so/lich-hop-cong-tac?muc=tong-quan` | Biểu đồ điều hành · Lịch công tác tuần (`?muc=lich-co-quan`) |
+| Đặt lịch họp | `…?muc=phong-hop` | Phòng họp trong công ty · Công tác, họp bên ngoài (`?muc=ngoai-cong-ty`) |
+| Lịch họp của tôi | `…?muc=cua-toi` | Không có |
+| Cài đặt (Admin tối cao, Admin hệ thống) | `…?muc=cai-dat` | Phòng họp · Trường thông tin (`?muc=truong-thong-tin`) |
+
+- `/app/van-phong-so/lich-hop-cong-tac/<id>` mở thẳng một lịch.
+- URL cũ `/app/van-phong-so/dat-phong-hop` và `/app/dat-phong-hop` tự chuyển sang URL mới.
+- F5 và nút Quay lại giữ đúng mục và đúng tab nhỏ.
+
+## 2. Quy tắc
+
+- **Một nguồn dữ liệu** `calendar.event`, không có bảng đặt lịch riêng. Khóa phòng `SELECT … FOR UPDATE` và quy tắc trùng của OFFICE-ROOM-002 giữ nguyên.
+- **Trong công ty** bắt buộc chọn phòng. **Ngoài công ty** không giữ phòng; bỏ trống địa điểm thì hiện “Ngoài công ty (Chưa ghi địa điểm cụ thể)”.
+- **Trạng thái** tính theo giờ thực: Sắp diễn ra, Đang họp/Đang công tác, Đã hoàn thành (hết giờ hoặc bấm hoàn thành), Đã hủy.
+- **Mỗi người tham gia** (có tài khoản) nhận 1 thông báo trong hệ thống và 1 việc cá nhân; lịch hiện trong Lịch làm việc. Đổi giờ hoặc địa điểm thì báo lại; đổi tên chỉ cập nhật việc; hủy thì báo và lưu trữ việc.
+- **Chuỗi lặp:** báo 1 lần; chỉ tạo việc cho các buổi trong 14 ngày tới, phần sau được bù khi mở Việc cá nhân.
+- **Không gửi email** ra ngoài khi tạo, sửa, hủy, nhắc lịch.
+- **Lịch riêng tư** của người khác chỉ hiện “Khung giờ bận”. Lịch công tác tuần, bản in, Excel và màn hình sảnh che cả với chính người tham gia.
+- **Người chủ trì** để trống thì người tổ chức được coi là chủ trì.
+
+## 3. Cài đặt phòng họp
+
+| Vai trò | Mục Cài đặt | Danh mục phòng họp trong trang Đặt lịch họp |
+|---|---|---|
+| Admin tối cao, Admin hệ thống | Có | Nút dẫn sang Cài đặt |
+| Admin nghiệp vụ | Không; gõ thẳng URL sẽ về Tổng quan, máy chủ từ chối | Giữ như trước: thêm, sửa phòng, không có trường tự thêm |
+| Nhân viên | Không | Không |
+
+- **Phòng họp:** tên, mã, sức chứa, vị trí, thiết bị, thứ tự, đang dùng/ngừng dùng và các trường tự thêm. Ngừng dùng phòng còn lịch sắp tới thì hỏi lại; lịch đã có được giữ.
+- **Trường thông tin:** chữ ngắn, đoạn văn, số, có/không, danh sách chọn, ngày; tối đa 30 trường mỗi công ty. Loại không đổi được sau khi tạo. Ẩn trường thì dữ liệu vẫn giữ; xóa trường thì hỏi lại và nêu số phòng mất dữ liệu.
+- Trường bật “Hiện cho người đặt phòng” xuất hiện trong biểu mẫu đặt lịch và khi rê chuột vào tên phòng ở sơ đồ.
+
+## 4. Kiểm tra đã chạy (25/12/2026, CSDL thử riêng trên máy phát triển)
+
+| Nhóm | Kết quả |
+|---|---|
+| `TestScheduleGov` | 15/15 |
+| `TestRoomSettings` (quyền 4 vai trò, 6 loại trường, thứ tự, ẩn, xóa) | 6/6 |
+| `TestRoomBooking`, `TestMeetingParticipantsAndEmail` | 20/20 |
+| `TestPersonalToolsSuite`, `TestSecQa001PersonalToolsSecurity` | đạt |
+| `tp_web_home`, `tp_enterprise_ops` | 30/30, 36/36 |
+| `tp_branding` (`TP_ENV_MODE=production`) | 48/48 |
+| `tp_data_admin`, `tp_admin_delegation` | 0 lỗi, 60/60 |
+| Tranh chấp phòng 2 kết nối (`scripts/tests/room_booking_concurrency.py`) | tất cả ca đạt, 0 lịch chồng nhau |
+| Playwright luồng 3 người (PC + điện thoại) | 36/36 |
+| Playwright URL, in, Excel, màn hình sảnh, 6 cỡ màn hình 360–1920 | 30/30 |
+| Playwright 3 mục con, F5/Quay lại, Lịch họp của tôi, giảm chuyển động | 27/27 |
+| Playwright Cài đặt: 3 vai trò, thêm/sửa/xóa, 5 cỡ màn hình | 33/33 |
+| Nâng cấp hai lần liên tiếp | `rc=0`, 0 ERROR |
+
+Ảnh và kịch bản nằm ở `.local/meeting-gov-001/` (không đưa vào Git).
+
+## 5. Giới hạn
+
+- Trường tự thêm chỉ áp dụng cho phòng họp, chưa áp dụng cho lịch họp.
+- Lịch đặt phòng có trước khi nâng cấp được gán “Trong công ty” nhưng không tạo việc cá nhân hồi tố.
+- Trên thanh bên, “Tổng quan” cũng là tên một mục của “Đề xuất và Phê duyệt”; hai mục nằm trong hai nhóm khác nhau.

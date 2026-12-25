@@ -1,5 +1,15 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-010 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: Đặt lịch họp và công tác (`tp_personal_tools 20.0.3.0.0`, `tp_web_home 20.0.5.4.0`, `tp_branding 20.0.2.15.0`, `tp_enterprise_ops 20.0.2.4.0`)
+
+- **Dữ liệu:** `calendar.event` thêm phạm vi (trong/ngoài công ty), loại lịch, địa điểm ngoài, đơn vị đối tác, chủ trì, ghi chú chuẩn bị, giờ hoàn thành; `project.task` thêm liên kết lịch và người tham gia. Migration `20.0.3.0.0` gán phạm vi “Trong công ty” cho lịch đặt phòng đã có, không tạo việc cho các lịch cũ.
+- **Nghiệp vụ:** một hàm lưu `tp_schedule_save` cho cả hai luồng (chống gửi lặp bằng `operation_token`, chống sửa chồng bằng `write_date`); thông báo, việc cá nhân và bus chạy khi lịch được tạo/sửa/xóa từ mọi màn, kể cả kéo thả trên Lịch làm việc và chuỗi lặp. Cờ nội bộ dùng `object()` sentinel.
+- **Giao diện:** 3 mục con trong thanh bên “Văn phòng số” (`nav_catalog.js`, cùng một client action, `context.tp_sched_page`), biểu mẫu hai chế độ, trang “Lịch họp của tôi” có đếm ngược và dòng thời gian, biểu đồ, in A4 ngang, xuất Excel `/tp_personal_tools/schedule/export`, chế độ màn hình sảnh; thẻ và ngăn chi tiết việc cá nhân có khối lịch.
+- **Cài đặt phòng họp:** `models/room_settings.py`, hai cột mới `tp_phong_hop.room_properties` và `res_company.tp_room_properties_definition`; menu `menu_meeting_room_settings` gắn nhóm `tp_admin_delegation.group_original_admin`, mọi hàm kiểm lại quyền trên máy chủ.
+- **Đổi tên và URL:** menu, ô Trang chủ, breadcrumb, danh mục phát hành, trợ lý AI; URL mới `/app/van-phong-so/lich-hop-cong-tac`, URL cũ là alias.
+- **Trợ lý AI:** không liệt kê việc lịch họp của người khác.
+- **Kiểm chứng:** `docs/demo/MEETING_SCHEDULE_GOV_001_ACCEPTANCE.md`.
+
 ## CHG-20261225-009 — 2026-12-25 — Biên nhận phát hành DEV `ccfab73f` & Production `rel-20261225-003` (`ccfab73f`) lên `https://tpdholding.vn` cho `HR-AUDIT-UI-002` (`CHG-20261225-005`, `007`, `008`)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade thêm ứng dụng).

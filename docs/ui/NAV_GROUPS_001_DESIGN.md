@@ -110,7 +110,7 @@ Mỗi addon đăng ký một bộ chuyển (adapter) vào `registry.category("tp
 | Ô **Thông báo** (`tp_digital_office.menu_digital_office_root`) | Văn phòng số › Thông báo nội bộ | giữ (`/app/van-phong-so/thong-bao`) |
 | Ô **Yêu cầu phê duyệt** (`tp_request.menu_root`) | Văn phòng số › Đề xuất và Phê duyệt | giữ (URL action hiện hành) |
 | Ô **Lịch** (`calendar.mail_menu_calendar`) | Văn phòng số › Lịch làm việc | giữ (`/app/ca-nhan/lich-lam-viec`) |
-| (mới) | Văn phòng số › Đặt phòng họp | `/app/van-phong-so/dat-phong-hop` |
+| (mới) | Văn phòng số › Đặt lịch họp và công tác (tên cũ Đặt phòng họp, đổi ở MEETING-SCHEDULE-GOV-001) | `/app/van-phong-so/lich-hop-cong-tac`, alias `/app/van-phong-so/dat-phong-hop` |
 | Báo cáo (`tp_reporting.menu_root`) | Lập KH và Báo cáo › Lập kế hoạch mục tiêu / Báo cáo (alias `/muc-tieu-quy`, `/ke-hoach-thang`, `/ke-hoach-tuan`, `/theo-doi-duyet`) | giữ + alias sạch |
 | (đã gỡ ở DEC-088) | Hội đồng quản trị | trả 404 sạch + nút Về Trang chủ |
 | Ô **Việc cá nhân** | không đổi | giữ |

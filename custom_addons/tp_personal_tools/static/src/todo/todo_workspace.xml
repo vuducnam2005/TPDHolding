@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
+    <!-- Facts of the meeting / trip behind a task (always live, read from the schedule itself). -->
+    <t t-name="tp_personal_tools.TaskScheduleLine">
+        <span class="tp-todo-schedule-line" t-att-data-scope="task.schedule_event.scope" t-att-title="task.schedule_event.status_label">
+            <i class="oi" t-att-data-icon="task.schedule_event.scope === 'external' ? 'directions_car' : 'groups'" aria-hidden="true"/>
+            <t t-out="[task.schedule_event.when_label, task.schedule_event.place].filter((x) => x).join(' · ') || task.schedule_event.status_label"/>
+        </span>
+    </t>
+
     <t t-name="tp_personal_tools.TodoWorkspace">
         <div class="o_tp_personal_todo tp-pt-scope">
             <!-- Top Toolbar -->
@@ -512,6 +520,7 @@
                                         <span class="tp-todo-source-badge" t-att-data-src="task.source_kind">
                                             <t t-out="task.project ? ('Dự án · ' + task.project.name) : task.source_label"/>
                                         </span>
+                                        <t t-if="task.schedule_event" t-call="tp_personal_tools.TaskScheduleLine"/>
                                         <span t-if="this.isWaitingVerification(task)" class="tp-todo-exec-badge is-reported">
                                             Chờ xác nhận
                                         </span>
@@ -636,6 +645,7 @@
                                                 <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
                                                     <span class="tp-todo-source-badge" t-att-data-src="task.source_kind"
                                                           t-out="task.project ? ('Dự án · ' + task.project.name) : task.source_label"/>
+                                                    <t t-if="task.schedule_event" t-call="tp_personal_tools.TaskScheduleLine"/>
                                                     <span t-if="this.isWaitingVerification(task)" class="tp-todo-exec-badge is-reported">
                                                         Chờ xác nhận
                                                     </span>

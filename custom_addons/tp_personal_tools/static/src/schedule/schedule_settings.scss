@@ -1,0 +1,73 @@
+// Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
+// MEETING-SCHEDULE-GOV-001 — "Cài đặt": room cards, information fields and their dialogs.
+
+.tp-rb.tp-sg {
+    .tp-sg-set-add { margin-left: auto; }
+    .tp-sg-set-rooms {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(unquote("min(330px, 100%)"), 1fr));
+        gap: 14px;
+    }
+    .tp-sg-set-room,
+    .tp-sg-set-field {
+        min-width: 0;
+        border: 1px solid var(--sg-line);
+        border-radius: 14px;
+        background: #fff;
+        animation: tp-sg-rise 320ms ease-out backwards;
+        animation-delay: calc(var(--i, 0) * 45ms);
+        transition: border-color 160ms ease, box-shadow 160ms ease;
+        &:hover { border-color: #bfdbfe; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); }
+        &.is-off { background: #f8fafc; .tp-sg-set-ico { background: var(--sg-done-soft); color: var(--sg-done-ink); } }
+    }
+    .tp-sg-set-room {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+        header { display: flex; align-items: center; gap: 12px; > div { flex: 1 1 auto; min-width: 0; } strong, small { display: block; overflow-wrap: anywhere; } strong { font-size: 15.5px; color: var(--sg-navy); } small { color: #64748b; } }
+        footer { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--sg-line); }
+    }
+    .tp-sg-set-ico { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 12px; background: var(--sg-in-soft); color: var(--sg-in-ink); .oi { font-size: 22px; } }
+    .tp-sg-set-state { flex: 0 0 auto; padding: 2px 10px; border-radius: 999px; background: var(--sg-done-soft); color: var(--sg-done-ink); font-size: 12px; font-weight: 600; &.is-on { background: var(--sg-live-soft); color: var(--sg-live-ink); } }
+    .tp-sg-set-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: #334155; li { min-width: 0; overflow-wrap: anywhere; } .oi { margin-right: 5px; font-size: 16px; color: #64748b; } }
+    .tp-sg-set-details {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 5px 12px;
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #f8fafc;
+        font-size: 13px;
+        dt { color: #64748b; font-weight: 500; overflow-wrap: anywhere; }
+        dd { margin: 0; color: var(--sg-navy); font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+    }
+    .is-off .tp-sg-set-details { background: #fff; }
+    .tp-sg-set-next { color: #64748b; font-size: 12.5px; }
+    .tp-sg-set-room .tp-sg-set-next { flex: 1 1 auto; min-width: 0; }
+    .tp-sg-settings .tp-rb-icon-btn:disabled { opacity: 0.35; }
+
+    .tp-sg-set-fields { display: flex; flex-direction: column; gap: 8px; }
+    .tp-sg-set-field { display: grid; grid-template-columns: minmax(0, 1fr) 200px 120px auto; align-items: center; gap: 8px 16px; padding: 12px 16px; }
+    .tp-sg-set-field-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; strong { color: var(--sg-navy); overflow-wrap: anywhere; } small { flex: 1 0 100%; color: #64748b; overflow-wrap: anywhere; } }
+    .tp-sg-set-kind { padding: 1px 9px; border-radius: 999px; background: var(--sg-in-soft); color: var(--sg-in-ink); font-size: 12px; font-weight: 600; }
+    .tp-sg-set-see { color: #475569; font-size: 13px; .oi { margin-right: 5px; font-size: 16px; } }
+    .tp-sg-set-field .tp-sg-actions { flex-wrap: nowrap; gap: 6px; }
+
+    .tp-sg-set-option { display: flex; gap: 8px; .tp-rb-input { flex: 1 1 auto; min-width: 0; } .tp-rb-icon-btn { flex: 0 0 auto; } }
+    .tp-sg-set-form textarea.tp-rb-input { height: auto; min-height: 76px; }
+    .tp-sg-set-form .tp-rb-check { align-items: flex-start; input { flex: 0 0 auto; margin-top: 3px; } }
+
+    // What a person who books reads about the chosen room.
+    .tp-sg-roominfo { display: flex; flex-wrap: wrap; gap: 3px 16px; font-size: 12.5px; color: #475569; li { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; } b { color: var(--sg-navy); font-weight: 600; } }
+
+    @media (max-width: 1199.98px) { .tp-sg-set-field { grid-template-columns: minmax(0, 1fr) auto; } }
+    @media (max-width: 767.98px) {
+        .tp-sg-set-add { width: 100%; min-height: 44px; margin-left: 0; }
+        .tp-sg-set-field { grid-template-columns: minmax(0, 1fr); .tp-sg-actions .tp-rb-btn { flex: 1 1 auto; } }
+        .tp-sg-settings { .tp-sg-actions, .tp-sg-set-room footer { .tp-rb-btn { min-height: 40px; } .tp-rb-icon-btn { width: 40px; height: 40px; } } }
+        .tp-sg-set-room footer { flex-wrap: wrap; .tp-sg-set-next { flex: 1 0 100%; } .tp-rb-btn { flex: 1 1 auto; } }
+        .tp-sg-set-option .tp-rb-icon-btn { width: 44px; height: 44px; }
+    }
+}

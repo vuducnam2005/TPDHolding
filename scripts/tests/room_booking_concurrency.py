@@ -112,8 +112,11 @@ def overlapping_confirmed(room_id):
 def cleanup(room_ids):
     with REGISTRY.cursor() as cr:
         senv = api.Environment(cr, SUPERUSER_ID, {"active_test": False})
-        events = senv["calendar.event"].search([("tp_room_id", "in", room_ids)])
+        events = senv["calendar.event"].search(
+            ["|", ("tp_room_id", "in", room_ids), ("name", "=like", "QA concurrency%" + STAMP)])
         n = len(events)
+        if "tp_calendar_event_id" in senv["project.task"]._fields:
+            senv["project.task"].search([("tp_calendar_event_id", "in", events.ids)]).unlink()
         events.unlink()
         senv["tp.meeting.room"].browse(room_ids).unlink()
         cr.commit()
@@ -221,6 +224,22 @@ def extended_cases(room1, room2):
     # A booking can conflict before cancellation commits, or succeed after retry; cancellation must succeed.
     cases.append({"case": "cancel/book", "results": results,
                   "pass": results[0]["ok"] and not any("error" in r for r in results.values())})
+
+    # MEETING-SCHEDULE-GOV-001: the new form shares the room lock; trips outside never queue on it.
+    Event = lambda w: w["calendar.event"]
+    inside = {"schedule": {"scope": "internal", "category": "internal_briefing"}}
+    results = race_calls([
+        lambda w: Event(w).tp_schedule_save(booking(room1, "06:00", **inside)),
+        lambda w: Room(w).tp_room_book(booking(room1, "06:30")),
+    ])
+    cases.append({"case": "schedule form/room board", "results": results,
+                  "pass": sum(r["ok"] for r in results.values()) == 1 and not any("error" in r for r in results.values())})
+    trip = {"schedule": {"scope": "external", "category": "external_mission"}}
+    results = race_calls([
+        lambda w: Event(w).tp_schedule_save(booking(0, "06:00", title="QA concurrency trip A " + STAMP, **trip)),
+        lambda w: Event(w).tp_schedule_save(booking(0, "06:00", title="QA concurrency trip B " + STAMP, **trip)),
+    ])
+    cases.append({"case": "two trips same hour", "results": results, "pass": all(r["ok"] for r in results.values())})
     return cases
 
 

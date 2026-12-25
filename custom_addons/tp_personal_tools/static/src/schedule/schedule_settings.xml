@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- MEETING-SCHEDULE-GOV-001 — Cài đặt: Phòng họp · Trường thông tin -->
+    <t t-name="tp_personal_tools.ScheduleMoveButtons">
+        <button type="button" class="tp-rb-icon-btn" title="Đưa lên" t-att-aria-label="'Đưa lên: ' + this.props.name" t-att-disabled="!this.props.up" t-on-click="() => this.props.move(-1)"><i class="oi" data-icon="arrow_upward" aria-hidden="true"/></button>
+        <button type="button" class="tp-rb-icon-btn" title="Đưa xuống" t-att-aria-label="'Đưa xuống: ' + this.props.name" t-att-disabled="!this.props.down" t-on-click="() => this.props.move(1)"><i class="oi" data-icon="arrow_downward" aria-hidden="true"/></button>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleRoomSettings">
+        <t t-set="d" t-value="this.source.state.data"/>
+        <t t-set="e" t-value="this.state.edit"/>
+        <div class="tp-sg-view tp-sg-settings">
+            <InlineErrors server="this.source.state.error" attempt="this.source.state.error ? 1 : 0" intro="'Chưa tải được danh sách phòng'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
+            <InlineErrors server="this.state.listError" attempt="this.state.listError ? 1 : 0"/>
+            <t t-if="!d and this.source.state.loading" t-call="tp_personal_tools.ScheduleSkeleton"/>
+            <t t-elif="d">
+                <div class="tp-sg-toolbar"><div class="tp-sg-toolbar-row">
+                    <ScheduleFilters fields="['room_state', 'location']" params="this.props.params" options="this.options()" placeholder="'Tên, mã phòng, thông tin…'" onChange="(change) => this.filter(change)"/>
+                    <button type="button" class="tp-rb-btn is-primary tp-sg-set-add" t-on-click="() => this.edit()"><i class="oi" data-icon="add" aria-hidden="true"/><span>Thêm phòng họp</span></button>
+                </div></div>
+                <t t-set="rooms" t-value="this.rooms()"/>
+                <p t-if="!rooms.length" class="tp-sg-empty"><i class="oi" data-icon="groups" aria-hidden="true"/><t t-out="d.rooms.length ? 'Không có phòng phù hợp bộ lọc' : 'Chưa có phòng họp nào'"/></p>
+                <ul class="tp-sg-set-rooms">
+                    <li t-foreach="rooms" t-as="r" t-key="r.id" class="tp-sg-set-room" t-att-class="{'is-off': !r.active}" t-att-data-code="r.code" t-att-style="'--i:' + (r_index lt 8 ? r_index : 8)">
+                        <header>
+                            <span class="tp-sg-set-ico" aria-hidden="true"><i class="oi" data-icon="groups"/></span>
+                            <div><strong t-out="r.name"/><small t-out="r.code"/></div>
+                            <span class="tp-sg-set-state" t-att-class="{'is-on': r.active}" t-out="r.active ? 'Đang dùng' : 'Ngừng dùng'"/>
+                        </header>
+                        <ul class="tp-sg-set-facts">
+                            <li><i class="oi" data-icon="group" aria-hidden="true"/><t t-out="r.capacity"/> người</li>
+                            <li t-if="r.location"><i class="oi" data-icon="location_on" aria-hidden="true"/><t t-out="r.location"/></li>
+                            <li t-if="r.equipment_note"><i class="oi" data-icon="tv" aria-hidden="true"/><t t-out="r.equipment_note"/></li>
+                        </ul>
+                        <dl t-if="r.details.length" class="tp-sg-set-details">
+                            <t t-foreach="r.details" t-as="it" t-key="it.key"><dt t-out="it.label"/><dd t-out="it.value"/></t>
+                        </dl>
+                        <footer>
+                            <span class="tp-sg-set-next" t-out="r.upcoming ? r.upcoming + ' lịch sắp tới' : 'Chưa có lịch sắp tới'"/>
+                            <MoveButtons t-if="r.active" name="r.name" up="this.canMove(r, -1)" down="this.canMove(r, 1)" move="(step) => this.move(r, step)"/>
+                            <button type="button" class="tp-rb-btn is-sm" t-att-aria-label="'Sửa ' + r.name" t-on-click="() => this.edit(r)"><i class="oi" data-icon="edit" aria-hidden="true"/>Sửa</button>
+                        </footer>
+                    </li>
+                </ul>
+            </t>
+
+            <div t-if="e" class="tp-rb-overlay is-form" t-on-click.self="() => this.close()">
+                <section class="tp-rb-dialog is-form tp-sg-set-form" role="dialog" aria-modal="true" aria-labelledby="tp_sg_set_title" t-on-keydown="(ev) => this.onKeydown(ev)">
+                    <header class="tp-rb-dialog-head">
+                        <h2 id="tp_sg_set_title" t-out="e.id ? 'Sửa phòng họp' : 'Thêm phòng họp'"/>
+                        <button type="button" class="tp-rb-icon-btn" aria-label="Đóng" t-on-click="() => this.close()"><i class="oi" data-icon="close" aria-hidden="true"/></button>
+                    </header>
+                    <div class="tp-rb-dialog-body">
+                        <InlineErrors errors="this.state.errors" server="this.state.serverError" attempt="this.state.attempt"/>
+                        <fieldset class="tp-rb-fieldset">
+                            <legend>Thông tin chính</legend>
+                            <label class="tp-rb-field"><span>Tên phòng <em aria-hidden="true">*</em></span>
+                                <input id="tp_sg_set_first" class="tp-rb-input" maxlength="120" t-att-value="e.name" t-on-input="(ev) => e.name = ev.target.value"/></label>
+                            <div class="tp-rb-grid2">
+                                <label class="tp-rb-field"><span>Mã phòng <em aria-hidden="true">*</em></span>
+                                    <input id="tp_sg_set_code" class="tp-rb-input" maxlength="40" placeholder="PH-T3-01" t-att-value="e.code" t-on-input="(ev) => e.code = ev.target.value"/></label>
+                                <label class="tp-rb-field"><span>Sức chứa (người) <em aria-hidden="true">*</em></span>
+                                    <input id="tp_sg_set_capacity" class="tp-rb-input" type="number" min="1" step="1" t-att-value="e.capacity" t-on-input="(ev) => e.capacity = ev.target.value"/></label>
+                            </div>
+                            <label class="tp-rb-field"><span>Vị trí / Tầng</span>
+                                <input class="tp-rb-input" maxlength="120" t-att-value="e.location" t-on-input="(ev) => e.location = ev.target.value"/></label>
+                            <label class="tp-rb-field"><span>Thiết bị hỗ trợ</span>
+                                <input class="tp-rb-input" maxlength="250" placeholder="Máy chiếu, màn hình, hội nghị trực tuyến…" t-att-value="e.equipment_note" t-on-input="(ev) => e.equipment_note = ev.target.value"/></label>
+                            <label class="tp-rb-check"><input type="checkbox" t-att-checked="e.active" t-on-change="(ev) => e.active = ev.target.checked"/> Đang dùng (bỏ chọn để ngừng nhận đặt phòng, lịch đã có vẫn giữ)</label>
+                        </fieldset>
+                        <fieldset class="tp-rb-fieldset">
+                            <legend>Thông tin thêm</legend>
+                            <p t-if="!this.fields().length" class="tp-sg-hint">Chưa có trường nào. Mở tab “Trường thông tin” để thêm, ví dụ Diện tích, Người phụ trách, Kiểu bàn.</p>
+                            <t t-foreach="this.fields()" t-as="f" t-key="f.key">
+                                <label t-if="f.type === 'boolean'" class="tp-rb-check" t-att-data-field="f.label"><input type="checkbox" t-att-checked="e.values[f.key]" t-on-change="(ev) => e.values[f.key] = ev.target.checked"/> <t t-out="f.label"/></label>
+                                <label t-else="" class="tp-rb-field" t-att-data-field="f.label"><span t-out="f.label"/>
+                                    <textarea t-if="f.type === 'text'" class="tp-rb-input" rows="3" maxlength="2000" t-att-value="e.values[f.key]" t-on-input="(ev) => e.values[f.key] = ev.target.value"/>
+                                    <select t-elif="f.type === 'selection'" class="tp-rb-input" t-on-change="(ev) => e.values[f.key] = ev.target.value">
+                                        <option value="" t-att-selected="!e.values[f.key]">— Chưa chọn —</option>
+                                        <option t-foreach="f.options" t-as="o" t-key="o.key" t-att-value="o.key" t-att-selected="o.key === e.values[f.key]"><t t-out="o.label"/></option>
+                                    </select>
+                                    <input t-else="" class="tp-rb-input" t-att-type="f.type === 'date' ? 'date' : 'text'" maxlength="200" t-att-inputmode="f.type === 'float' ? 'decimal' : 'text'" t-att-value="e.values[f.key]" t-on-input="(ev) => e.values[f.key] = ev.target.value"/>
+                                </label>
+                            </t>
+                        </fieldset>
+                    </div>
+                    <footer class="tp-rb-dialog-foot">
+                        <button type="button" class="tp-rb-btn" t-on-click="() => this.close()">Đóng</button>
+                        <button type="button" class="tp-rb-btn is-primary" t-att-disabled="this.state.busy" t-on-click="() => this.save()">Lưu phòng họp</button>
+                    </footer>
+                </section>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleFieldSettings">
+        <t t-set="d" t-value="this.source.state.data"/>
+        <t t-set="e" t-value="this.state.edit"/>
+        <div class="tp-sg-view tp-sg-settings">
+            <InlineErrors server="this.source.state.error" attempt="this.source.state.error ? 1 : 0" intro="'Chưa tải được các trường thông tin'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
+            <InlineErrors server="this.state.listError" attempt="this.state.listError ? 1 : 0"/>
+            <t t-if="!d and this.source.state.loading" t-call="tp_personal_tools.ScheduleSkeleton"/>
+            <t t-elif="d">
+                <div class="tp-sg-toolbar"><div class="tp-sg-toolbar-row">
+                    <ScheduleFilters fields="[]" params="this.props.params" placeholder="'Tên trường, loại, lựa chọn…'" onChange="(change) => this.filter(change)"/>
+                    <button type="button" class="tp-rb-btn is-primary tp-sg-set-add" t-on-click="() => this.edit()"><i class="oi" data-icon="add" aria-hidden="true"/><span>Thêm trường thông tin</span></button>
+                </div></div>
+                <t t-set="fields" t-value="this.fields()"/>
+                <p t-if="!fields.length" class="tp-sg-empty"><i class="oi" data-icon="tune" aria-hidden="true"/><t t-out="d.fields.length ? 'Không có trường phù hợp' : 'Chưa có trường thông tin nào. Thêm trường để mỗi phòng khai được, ví dụ Diện tích, Người phụ trách, Kiểu bàn.'"/></p>
+                <ul class="tp-sg-set-fields">
+                    <li t-foreach="fields" t-as="f" t-key="f.key" class="tp-sg-set-field" t-att-class="{'is-off': !f.active}" t-att-data-label="f.label" t-att-style="'--i:' + (f_index lt 8 ? f_index : 8)">
+                        <div class="tp-sg-set-field-main">
+                            <strong t-out="f.label"/>
+                            <span class="tp-sg-set-kind" t-out="f.type_label"/>
+                            <small t-if="f.options.length" t-out="f.options.map((o) => o.label).join(' · ')"/>
+                        </div>
+                        <span class="tp-sg-set-see"><i class="oi" t-att-data-icon="f.active and f.shown ? 'visibility' : 'visibility_off'" aria-hidden="true"/><t t-out="!f.active ? 'Đang ẩn' : f.shown ? 'Người đặt phòng thấy' : 'Chỉ hiện trong Cài đặt'"/></span>
+                        <span class="tp-sg-set-next"><t t-out="f.used"/> phòng đã nhập</span>
+                        <div class="tp-sg-actions">
+                            <MoveButtons name="f.label" up="this.canMove(f, -1)" down="this.canMove(f, 1)" move="(step) => this.move(f, step)"/>
+                            <button type="button" class="tp-rb-btn is-sm" t-att-aria-label="'Sửa ' + f.label" t-on-click="() => this.edit(f)"><i class="oi" data-icon="edit" aria-hidden="true"/>Sửa</button>
+                            <button type="button" class="tp-rb-btn is-sm is-danger" t-att-aria-label="'Xóa ' + f.label" t-att-disabled="this.state.busy" t-on-click="() => this.remove(f)"><i class="oi" data-icon="delete" aria-hidden="true"/>Xóa</button>
+                        </div>
+                    </li>
+                </ul>
+            </t>
+
+            <div t-if="e" class="tp-rb-overlay is-form" t-on-click.self="() => this.close()">
+                <section class="tp-rb-dialog is-form tp-sg-set-form" role="dialog" aria-modal="true" aria-labelledby="tp_sg_set_title" t-on-keydown="(ev) => this.onKeydown(ev)">
+                    <header class="tp-rb-dialog-head">
+                        <h2 id="tp_sg_set_title" t-out="e.key ? 'Sửa trường thông tin' : 'Thêm trường thông tin'"/>
+                        <button type="button" class="tp-rb-icon-btn" aria-label="Đóng" t-on-click="() => this.close()"><i class="oi" data-icon="close" aria-hidden="true"/></button>
+                    </header>
+                    <div class="tp-rb-dialog-body">
+                        <InlineErrors errors="this.state.errors" server="this.state.serverError" attempt="this.state.attempt"/>
+                        <label class="tp-rb-field"><span>Tên trường <em aria-hidden="true">*</em></span>
+                            <input id="tp_sg_set_first" class="tp-rb-input" maxlength="60" placeholder="Ví dụ: Diện tích (m²)" t-att-value="e.label" t-on-input="(ev) => e.label = ev.target.value"/></label>
+                        <label class="tp-rb-field"><span>Loại thông tin</span>
+                            <select id="tp_sg_set_type" class="tp-rb-input" t-att-disabled="!!e.key" t-on-change="(ev) => e.type = ev.target.value">
+                                <option t-foreach="d.types" t-as="k" t-key="k.key" t-att-value="k.key" t-att-selected="k.key === e.type"><t t-out="k.label"/></option>
+                            </select>
+                            <small t-if="e.key" class="tp-sg-hint">Loại không đổi được sau khi tạo.</small></label>
+                        <fieldset t-if="e.type === 'selection'" id="tp_sg_set_options" class="tp-rb-fieldset" tabindex="-1">
+                            <legend>Các lựa chọn</legend>
+                            <div t-foreach="e.options" t-as="o" t-key="o.id" class="tp-sg-set-option">
+                                <input class="tp-rb-input" maxlength="60" t-att-aria-label="'Lựa chọn ' + (o_index + 1)" t-att-placeholder="'Lựa chọn ' + (o_index + 1)" t-att-value="o.label" t-on-input="(ev) => o.label = ev.target.value"/>
+                                <button type="button" class="tp-rb-icon-btn" title="Bỏ lựa chọn" t-att-aria-label="'Bỏ lựa chọn ' + (o_index + 1)" t-on-click="() => this.removeOption(o)"><i class="oi" data-icon="close" aria-hidden="true"/></button>
+                            </div>
+                            <button type="button" class="tp-rb-btn is-sm" t-on-click="() => this.addOption()"><i class="oi" data-icon="add" aria-hidden="true"/>Thêm lựa chọn</button>
+                        </fieldset>
+                        <label class="tp-rb-check"><input type="checkbox" t-att-checked="e.shown" t-on-change="(ev) => e.shown = ev.target.checked"/> Hiện cho người đặt phòng</label>
+                        <label class="tp-rb-check"><input type="checkbox" t-att-checked="e.active" t-on-change="(ev) => e.active = ev.target.checked"/> Đang dùng (bỏ chọn để ẩn, thông tin đã nhập vẫn giữ)</label>
+                    </div>
+                    <footer class="tp-rb-dialog-foot">
+                        <button type="button" class="tp-rb-btn" t-on-click="() => this.close()">Đóng</button>
+                        <button type="button" class="tp-rb-btn is-primary" t-att-disabled="this.state.busy" t-on-click="() => this.save()">Lưu trường thông tin</button>
+                    </footer>
+                </section>
+            </div>
+        </div>
+    </t>
+</templates>

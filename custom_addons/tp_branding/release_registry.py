@@ -192,7 +192,11 @@ RELEASE_FEATURES = (
         production=True,
         release_version='20.0.2.1.0',
         basis='PERSONAL-TOOLS-001: Lịch làm việc cá nhân/nhóm/phòng họp (`calendar.event`, `tp.meeting.room`) & liên kết Việc cá nhân',
-        menu_xmlids=('calendar.mail_menu_calendar', 'tp_personal_tools.menu_meeting_room_booking'),
+        menu_xmlids=(
+            'calendar.mail_menu_calendar',
+            'tp_personal_tools.menu_meeting_room_booking',
+            'tp_personal_tools.menu_meeting_room_settings',
+        ),
         action_xmlids=(
             'calendar.action_calendar_event',
             'tp_personal_tools.action_meeting_room_booking',
@@ -200,7 +204,11 @@ RELEASE_FEATURES = (
         ),
         action_tags=('tp_personal_tools.room_booking',),
         url_exact=('/app/calendar', '/app/lich-lam-viec'),
-        url_prefixes=('/app/ca-nhan/lich-lam-viec', '/app/van-phong-so/dat-phong-hop'),
+        url_prefixes=(
+            '/app/ca-nhan/lich-lam-viec',
+            '/app/van-phong-so/lich-hop-cong-tac',
+            '/app/van-phong-so/dat-phong-hop',
+        ),
     ),
     _feature(
         'home.navigation_groups',

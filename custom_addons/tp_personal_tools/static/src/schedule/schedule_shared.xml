@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tp_personal_tools.ScheduleLookup">
+        <div class="tp-sg-lookup">
+            <input type="text" class="tp-rb-input" autocomplete="off" role="combobox" aria-autocomplete="list"
+                   t-att-id="this.props.id" t-att-placeholder="this.props.placeholder" t-att-maxlength="this.props.maxlength || 250"
+                   t-att-aria-expanded="this.state.open ? 'true' : 'false'" t-att-value="this.text()" t-att-disabled="this.props.disabled"
+                   t-on-focus="() => this.onFocus()" t-on-input="(ev) => this.onInput(ev)" t-on-keydown="(ev) => this.onKeydown(ev)"
+                   t-on-blur="() => this.close()"/>
+            <ul t-if="this.state.open" class="tp-sg-lookup-list" role="listbox">
+                <li t-foreach="this.state.items" t-as="it" t-key="it.key" role="option" t-att-class="{'is-active': it_index === this.state.active}"
+                    t-att-aria-selected="it_index === this.state.active ? 'true' : 'false'"
+                    t-on-mousedown.prevent="() => this.pick(it)">
+                    <img t-if="it.avatar" t-att-src="it.avatar" alt="" class="tp-sg-avatar"/>
+                    <span><strong t-out="it.title"/><small t-if="it.sub" t-out="it.sub"/></span>
+                </li>
+                <li t-if="!this.state.items.length" class="is-empty">Không tìm thấy kết quả phù hợp</li>
+            </ul>
+        </div>
+    </t>
+
+    <t t-name="tp_personal_tools.SchedulePeriod">
+        <div class="tp-sg-period">
+            <div class="tp-sg-seg" role="group" aria-label="Kỳ xem">
+                <button t-foreach="this.KINDS" t-as="k" t-key="k[0]" type="button" t-att-class="{'is-on': this.props.params.period === k[0]}"
+                        t-att-aria-pressed="this.props.params.period === k[0] ? 'true' : 'false'"
+                        t-on-click="() => this.props.onChange({ period: k[0] })"><t t-out="k[1]"/></button>
+            </div>
+            <div class="tp-sg-nav" role="group" aria-label="Chuyển kỳ">
+                <button type="button" class="tp-rb-icon-btn" title="Kỳ trước" aria-label="Kỳ trước" t-att-disabled="!this.props.info"
+                        t-on-click="() => this.go(this.props.info.prev)"><i class="oi" data-icon="chevron_left" aria-hidden="true"/></button>
+                <button type="button" class="tp-rb-btn is-today" t-att-class="{'is-on': this.props.info and this.props.info.is_current}"
+                        t-on-click="() => this.go('')"><t t-out="this.currentLabel()"/></button>
+                <button type="button" class="tp-rb-icon-btn" title="Kỳ sau" aria-label="Kỳ sau" t-att-disabled="!this.props.info"
+                        t-on-click="() => this.go(this.props.info.next)"><i class="oi" data-icon="chevron_right" aria-hidden="true"/></button>
+                <label class="tp-sg-datepick"><span class="visually-hidden">Chọn ngày</span>
+                    <input type="date" class="tp-rb-input" t-att-value="this.props.info ? this.props.info.date : ''" t-on-change="(ev) => ev.target.value and this.go(ev.target.value)"/>
+                </label>
+            </div>
+            <strong class="tp-sg-period-label" aria-live="polite" t-out="this.props.info ? this.props.info.label : ''"/>
+        </div>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleFilters">
+        <MobileFilterToggle values="this.values()"/>
+        <div class="tp-sg-filters" role="search" aria-label="Bộ lọc lịch">
+            <label t-foreach="this.selects()" t-as="f" t-key="f.key" class="tp-sg-filter">
+                <span t-out="f.label"/>
+                <select class="tp-rb-input" t-att-class="{'is-set': f.value}" t-on-change="(ev) => this.onSelect(f.key, ev)">
+                    <option value="" t-att-selected="!f.value"><t t-out="f.all"/></option>
+                    <option t-foreach="f.options" t-as="o" t-key="o.value" t-att-value="o.value" t-att-selected="o.value === f.value"><t t-out="o.label"/></option>
+                </select>
+            </label>
+            <label t-if="this.props.mine" class="tp-sg-filter">
+                <span>Lịch của</span>
+                <select class="tp-rb-input" t-on-change="(ev) => this.props.onChange({ mine: ev.target.value === '1' })">
+                    <option value="" t-att-selected="!this.props.params.mine">Toàn cơ quan</option>
+                    <option value="1" t-att-selected="!!this.props.params.mine">Của tôi</option>
+                </select>
+            </label>
+            <label class="tp-sg-filter is-search">
+                <span>Tìm nhanh</span>
+                <input type="search" class="tp-rb-input" t-att-placeholder="this.props.placeholder || 'Nội dung, người chủ trì, địa điểm…'" t-att-value="this.props.params.q || ''" t-on-input="(ev) => this.onQuery(ev)"/>
+            </label>
+            <button t-if="this.active().length" type="button" class="tp-rb-link" t-on-click="() => this.clear()">Xóa lọc (<t t-out="this.active().length"/>)</button>
+        </div>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleBadges">
+        <span class="tp-sg-badges">
+            <span class="tp-sg-status" t-att-data-status="this.props.item.status">
+                <i class="oi" t-att-data-icon="this.icon()" aria-hidden="true"/><t t-out="this.props.item.status_label"/>
+            </span>
+            <span t-if="this.props.scope" class="tp-sg-scope" t-att-data-scope="this.props.item.scope">
+                <i class="oi" t-att-data-icon="this.props.item.scope === 'external' ? 'directions_car' : 'business'" aria-hidden="true"/><t t-out="this.props.item.scope_label"/>
+            </span>
+            <span t-if="this.props.category and this.props.item.category_label" class="tp-sg-cat"><t t-out="this.props.item.category_label"/></span>
+        </span>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleCount">
+        <span class="tp-sg-num"><span aria-hidden="true" t-out="this.num(this.state.shown)"/><span class="visually-hidden" t-out="this.num(this.props.value)"/></span>
+    </t>
+
+    <t t-name="tp_personal_tools.SchedulePeople">
+        <span class="tp-sg-people" t-att-title="this.title()">
+            <span class="tp-sg-avatars" aria-hidden="true">
+                <img t-foreach="this.props.item.members.slice(0, this.props.max || 4)" t-as="p" t-key="p.key" class="tp-sg-avatar" t-att-src="p.avatar_url" alt="" loading="lazy"/>
+            </span>
+            <span><t t-out="this.props.item.member_count"/> người</span>
+        </span>
+    </t>
+
+    <t t-name="tp_personal_tools.ScheduleRow">
+        <t t-set="it" t-value="this.props.item"/>
+        <li class="tp-sg-row" t-att-data-scope="it.scope" t-att-class="{'is-live': it.status === 'ongoing', 'is-cancelled': it.status === 'cancelled'}">
+            <div class="tp-sg-row-when">
+                <strong t-out="it.time_label"/>
+                <span t-out="it.date_label"/>
+            </div>
+            <div class="tp-sg-row-main">
+                <ScheduleBadges item="it" scope="this.props.scope" category="it.scope === 'external' or this.props.scope"/>
+                <button type="button" class="tp-sg-row-title" t-on-click="() => this.props.api.openDetail(it.id)">
+                    <i t-if="it.is_private" class="oi" data-icon="lock" aria-hidden="true"/><t t-out="it.title"/>
+                </button>
+                <div class="tp-sg-row-meta">
+                    <span t-if="it.place" t-att-class="{'is-empty': !it.has_place}">
+                        <i class="oi" t-att-data-icon="it.scope === 'internal' ? 'groups' : 'location_on'" aria-hidden="true"/><t t-out="it.place"/>
+                    </span>
+                    <span t-if="it.partner_unit"><i class="oi" data-icon="handshake" aria-hidden="true"/><t t-out="it.partner_unit"/></span>
+                    <span t-if="it.host"><i class="oi" data-icon="person" aria-hidden="true"/>Chủ trì: <b t-out="it.host.name"/></span>
+                    <SchedulePeople t-if="it.member_count" item="it"/>
+                    <span t-if="it.recurrency"><i class="oi" data-icon="repeat" aria-hidden="true"/>Lặp lại</span>
+                </div>
+            </div>
+            <div class="tp-sg-row-actions">
+                <button type="button" class="tp-rb-btn is-sm" t-on-click="() => this.props.api.openDetail(it.id)">Chi tiết</button>
+                <button t-if="it.can_edit and it.status !== 'cancelled'" type="button" class="tp-rb-btn is-sm" t-on-click="() => this.props.api.openForm({ eventId: it.id })">Sửa</button>
+            </div>
+        </li>
+    </t>
+
+    <t t-name="tp_personal_tools.SchedulePager">
+        <nav t-if="this.props.total" class="tp-sg-pager" aria-label="Phân trang">
+            <label>Hiển thị
+                <select class="tp-rb-input" t-on-change="(ev) => this.props.onChange({ page: 1, page_size: +ev.target.value })">
+                    <option t-foreach="this.PAGE_SIZES" t-as="s" t-key="s" t-att-value="s" t-att-selected="s === this.props.size"><t t-out="s"/></option>
+                </select> dòng</label>
+            <span class="tp-sg-num" t-out="this.range()"/>
+            <button type="button" class="tp-rb-icon-btn" aria-label="Trang trước" t-att-disabled="this.props.page &lt;= 1" t-on-click="() => this.props.onChange({ page: this.props.page - 1 })"><i class="oi" data-icon="chevron_left" aria-hidden="true"/></button>
+            <button type="button" class="tp-rb-icon-btn" aria-label="Trang sau" t-att-disabled="this.props.page >= this.pages()" t-on-click="() => this.props.onChange({ page: this.props.page + 1 })"><i class="oi" data-icon="chevron_right" aria-hidden="true"/></button>
+        </nav>
+    </t>
+</templates>

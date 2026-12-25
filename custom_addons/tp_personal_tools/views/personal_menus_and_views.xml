@@ -34,7 +34,7 @@
          OFFICE-ROOM-002 moves the canonical path "dat-phong-hop" to the room board below
          (the path is released here first so the client action can take it in the same load). -->
     <record id="action_meeting_room_booking" model="ir.actions.act_window">
-        <field name="name">Đặt phòng họp (lịch tuần)</field>
+        <field name="name">Đặt lịch họp và công tác (lịch tuần)</field>
         <field name="res_model">calendar.event</field>
         <field name="view_mode">calendar,list,form</field>
         <field name="path" eval="False"/>
@@ -49,21 +49,30 @@
          the database before the client action below claims it (upgrade of existing databases). -->
     <function model="ir.actions.act_window" name="flush_model" eval="[[]]"/>
 
-    <!-- OFFICE-ROOM-002: Đặt phòng họp = day board (rooms × time) on calendar.event + tp.meeting.room.
+    <!-- MEETING-SCHEDULE-GOV-001: Đặt lịch họp và công tác = Tổng quan, Đặt lịch họp, Lịch họp của tôi, Cài đặt on calendar.event; OFFICE-ROOM-002 = day board (rooms × time) on calendar.event + tp.meeting.room.
          No separate booking table; every write path is locked/checked in calendar.event. -->
     <record id="action_room_booking_board" model="ir.actions.client">
-        <field name="name">Đặt phòng họp</field>
+        <field name="name">Đặt lịch họp và công tác</field>
         <field name="tag">tp_personal_tools.room_booking</field>
         <field name="path">dat-phong-hop</field>
-        <field name="context">{'tp_room_view': 'board'}</field>
     </record>
 
     <record id="menu_meeting_room_booking" model="ir.ui.menu">
-        <field name="name">Đặt phòng họp</field>
+        <field name="name">Đặt lịch họp và công tác</field>
         <field name="parent_id" ref="calendar.mail_menu_calendar"/>
         <field name="action" ref="tp_personal_tools.action_room_booking_board"/>
         <field name="sequence">5</field>
         <field name="group_ids" eval="[(6, 0, [ref('base.group_user')])]"/>
+    </record>
+
+    <!-- Gate of the "Cài đặt" entry: the marker group of Admin tối cao and Admin hệ thống. The
+         methods of the page check the live capability again. -->
+    <record id="menu_meeting_room_settings" model="ir.ui.menu">
+        <field name="name">Cài đặt phòng họp</field>
+        <field name="parent_id" ref="calendar.mail_menu_calendar"/>
+        <field name="action" ref="tp_personal_tools.action_room_booking_board"/>
+        <field name="sequence">90</field>
+        <field name="group_ids" eval="[(6, 0, [ref('tp_admin_delegation.group_original_admin')])]"/>
     </record>
 
     <record id="view_calendar_event_personal_inherit" model="ir.ui.view">

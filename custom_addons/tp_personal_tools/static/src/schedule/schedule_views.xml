@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tp_personal_tools.ScheduleSkeleton">
+        <div class="tp-sg-skeleton" role="progressbar" aria-label="Đang tải lịch"><span/><span/><span/></div>
+    </t>
+
+    <!-- ==================== Tổng quan · Biểu đồ điều hành ==================== -->
+    <t t-name="tp_personal_tools.ScheduleDashboard">
+        <t t-set="d" t-value="this.data()"/>
+        <div class="tp-sg-view" t-att-class="{'is-refreshing': this.source.state.loading}">
+            <div class="tp-sg-toolbar">
+                <div class="tp-sg-toolbar-row">
+                    <SchedulePeriod params="this.params" info="d and d.period" onChange="(v) => this.change(v)"/>
+                    <button type="button" class="tp-rb-btn tp-sg-lobby-btn" t-on-click="() => this.props.api.toggleLobby()">
+                        <i class="oi" t-att-data-icon="this.props.lobby ? 'fullscreen_exit' : 'fullscreen'" aria-hidden="true"/>
+                        <span t-out="this.props.lobby ? 'Thoát toàn màn hình' : 'Màn hình sảnh'"/>
+                    </button>
+                </div>
+                <div class="tp-sg-toolbar-row tp-sg-nolobby">
+                    <ScheduleFilters fields="this.FILTERS" mine="true" params="this.params" options="d and d.options" onChange="(v) => this.change(v)"/>
+                </div>
+            </div>
+            <InlineErrors server="this.source.state.error" attempt="this.source.state.error ? 1 : 0" intro="'Chưa tải được dữ liệu điều hành'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
+            <t t-if="!d" t-call="tp_personal_tools.ScheduleSkeleton"/>
+            <t t-else="">
+                <div class="tp-sg-kpis">
+                    <button t-foreach="this.kpis()" t-as="k" t-key="k.key" type="button" class="tp-sg-kpi" t-att-data-tone="k.tone" t-att-data-kpi="k.key" t-att-style="'--i:' + k_index"
+                            t-att-class="{'is-on': k.on}" t-att-aria-pressed="k.on ? 'true' : 'false'" t-on-click="() => k.click()">
+                        <span class="tp-sg-kpi-label"><i class="oi" t-att-data-icon="k.icon" aria-hidden="true"/><t t-out="k.label"/><span t-if="k.live" class="tp-sg-pulse" aria-hidden="true"/></span>
+                        <strong><ScheduleCount value="k.value"/></strong>
+                        <small t-out="k.note"/>
+                    </button>
+                </div>
+                <div class="tp-sg-charts">
+                    <ScheduleColumns title="this.chartTitle()" buckets="d.chart" scope="this.params.scope" onPick="(b) => this.openBucket(b)"/>
+                    <ScheduleDonut counts="this.statusCounts()" categories="this.categories()" status="this.params.status" category="this.params.category"
+                                   onStatus="(s) => this.toggleStatus(s)" onCategory="(c) => this.toggleCategory(c)"/>
+                    <ScheduleBars rooms="d.rooms" departments="d.departments" scope="this.params.scope"/>
+                </div>
+                <p t-if="d.truncated" class="tp-rb-note">Kỳ này có quá nhiều lịch để hiển thị cùng lúc. Vui lòng chọn kỳ ngắn hơn hoặc lọc thêm.</p>
+                <div class="tp-sg-tracks" t-att-class="{'is-single': this.params.scope}">
+                    <section t-if="this.params.scope !== 'external'" class="tp-sg-card" aria-labelledby="tp_sg_track_in">
+                        <header class="tp-sg-card-head">
+                            <h3 id="tp_sg_track_in"><i class="oi" data-icon="business" aria-hidden="true"/>Lịch họp trong công ty</h3>
+                            <button type="button" class="tp-rb-btn is-sm tp-sg-nolobby" t-on-click="() => this.props.api.openForm({ scope: 'internal' })"><i class="oi" data-icon="add" aria-hidden="true"/>Đặt phòng họp</button>
+                        </header>
+                        <ul t-if="d.rooms.length" class="tp-sg-rooms" aria-label="Trạng thái phòng họp hiện tại">
+                            <li t-foreach="d.rooms" t-as="r" t-key="r.id">
+                                <button type="button" t-att-class="{'is-busy': r.busy}"
+                                        t-on-click="() => r.busy ? this.props.api.openDetail(r.event_id) : this.bookRoom(r)">
+                                    <strong t-out="r.name"/>
+                                    <span t-if="r.busy">Đang họp đến <t t-out="r.until"/></span>
+                                    <span t-else="">Trống<t t-if="r.next"> đến <t t-out="r.next"/></t> · <b>Đặt ngay</b></span>
+                                </button>
+                            </li>
+                        </ul>
+                        <t t-set="rows" t-value="this.list('internal')"/>
+                        <ul t-if="rows.length" class="tp-sg-rows">
+                            <ScheduleRow t-foreach="rows.slice(0, this.state.shown.internal)" t-as="it" t-key="it.id" item="it" api="this.props.api"/>
+                        </ul>
+                        <p t-else="" class="tp-sg-empty" role="status"><i class="oi" data-icon="event_available" aria-hidden="true"/>Không có lịch họp trong công ty phù hợp</p>
+                        <button t-if="rows.length > this.state.shown.internal" type="button" class="tp-rb-link" t-on-click="() => this.more('internal')">Xem thêm <t t-out="rows.length - this.state.shown.internal"/> lịch</button>
+                    </section>
+                    <section t-if="this.params.scope !== 'internal'" class="tp-sg-card" aria-labelledby="tp_sg_track_out">
+                        <header class="tp-sg-card-head">
+                            <h3 id="tp_sg_track_out"><i class="oi" data-icon="directions_car" aria-hidden="true"/>Họp khách hàng, công tác, hội thảo ngoài công ty</h3>
+                            <button type="button" class="tp-rb-btn is-sm tp-sg-nolobby" t-on-click="() => this.props.api.openForm({ scope: 'external' })"><i class="oi" data-icon="add" aria-hidden="true"/>Đặt lịch công tác / Họp ngoài</button>
+                        </header>
+                        <t t-set="outs" t-value="this.list('external')"/>
+                        <ul t-if="outs.length" class="tp-sg-rows">
+                            <ScheduleRow t-foreach="outs.slice(0, this.state.shown.external)" t-as="it" t-key="it.id" item="it" api="this.props.api"/>
+                        </ul>
+                        <p t-else="" class="tp-sg-empty" role="status"><i class="oi" data-icon="event_available" aria-hidden="true"/>Không có lịch ngoài công ty phù hợp</p>
+                        <button t-if="outs.length > this.state.shown.external" type="button" class="tp-rb-link" t-on-click="() => this.more('external')">Xem thêm <t t-out="outs.length - this.state.shown.external"/> lịch</button>
+                    </section>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- ==================== Tổng quan · Lịch công tác tuần ==================== -->
+    <t t-name="tp_personal_tools.ScheduleOfficial">
+        <t t-set="d" t-value="this.source.state.data"/>
+        <div class="tp-sg-view tp-sg-official" t-att-class="{'is-refreshing': this.source.state.loading}">
+            <div class="tp-sg-toolbar">
+                <div class="tp-sg-toolbar-row">
+                    <SchedulePeriod params="this.params" info="d and d.period" onChange="(v) => this.change(v)"/>
+                    <div class="tp-sg-actions">
+                        <button type="button" class="tp-rb-btn" t-att-disabled="!d" t-on-click="() => this.print()"><i class="oi" data-icon="print" aria-hidden="true"/><span>In lịch công tác</span></button>
+                        <button type="button" class="tp-rb-btn" t-att-disabled="!d or this.state.exporting" t-on-click="() => this.exportXlsx()">
+                            <i class="oi" t-att-data-icon="this.state.exporting ? 'refresh' : 'download'" t-att-class="{'is-spin': this.state.exporting}" aria-hidden="true"/><span t-out="this.state.exporting ? 'Đang xuất…' : 'Xuất Excel (.xlsx)'"/>
+                        </button>
+                    </div>
+                </div>
+                <div class="tp-sg-toolbar-row">
+                    <ScheduleFilters fields="this.FILTERS" mine="true" params="this.params" options="d and d.options" hosts="d and d.hosts" onChange="(v) => this.change(v)"/>
+                </div>
+            </div>
+            <InlineErrors server="this.source.state.error or this.state.exportError" attempt="this.source.state.error ? 1 : this.state.attempt" intro="'Chưa hoàn tất được thao tác'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
+            <t t-if="!d" t-call="tp_personal_tools.ScheduleSkeleton"/>
+            <section t-else="" class="tp-sg-card tp-sg-sheet">
+                <header class="tp-sg-sheet-head">
+                    <h2>TPD Holding — <t t-out="d.heading"/></h2>
+                    <p><t t-out="d.period.label"/> · <t t-out="d.total"/> lịch</p>
+                </header>
+                <div class="tp-sg-table-wrap">
+                    <table class="tp-sg-table is-official">
+                        <thead><tr>
+                            <th scope="col">Thứ / Ngày</th><th scope="col">Buổi</th><th scope="col">Thời gian</th><th scope="col">Phạm vi</th>
+                            <th scope="col">Nội dung họp &amp; Công tác</th><th scope="col">Chủ trì / Trưởng đoàn</th><th scope="col">Thành phần tham dự</th>
+                            <th scope="col">Địa điểm / Phòng họp</th><th scope="col">Chuẩn bị / Ghi chú</th><th scope="col">Trạng thái</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="this.rows()" t-as="r" t-key="r.key" t-att-class="{'is-day': r.daySpan, 'is-today': r.day.is_today, 'is-none': !r.item}">
+                                <th t-if="r.daySpan" scope="rowgroup" class="is-daycell" t-att-rowspan="r.daySpan"><t t-out="r.day.weekday"/><small t-out="r.day.label"/></th>
+                                <th t-if="r.sessionSpan" scope="rowgroup" class="is-session" t-att-rowspan="r.sessionSpan" t-out="r.session.label"/>
+                                <t t-if="r.item">
+                                    <td class="is-time" data-label="Thời gian"><t t-out="r.item.row_time"/></td>
+                                    <td data-label="Phạm vi"><span class="tp-sg-scope" t-att-data-scope="r.item.scope"><t t-out="r.item.scope_label"/></span></td>
+                                    <td class="is-title" data-label="Nội dung">
+                                        <button type="button" class="tp-sg-row-title" t-on-click="() => this.props.api.openDetail(r.item.id)"><i t-if="r.item.is_private" class="oi" data-icon="lock" aria-hidden="true"/><t t-out="r.item.title"/></button>
+                                        <small t-if="r.item.category_label" t-out="r.item.category_label"/>
+                                    </td>
+                                    <td data-label="Chủ trì"><t t-out="r.item.host ? r.item.host.name : '—'"/></td>
+                                    <td data-label="Thành phần"><t t-out="r.item.attendance.join(', ') || '—'"/></td>
+                                    <td data-label="Địa điểm" t-att-class="{'is-empty': !r.item.has_place}"><t t-out="r.item.place || '—'"/><small t-if="r.item.partner_unit" t-out="r.item.partner_unit"/></td>
+                                    <td class="is-notes" data-label="Chuẩn bị / Ghi chú"><t t-if="r.item.preparation"><t t-out="r.item.preparation"/></t><small t-if="r.item.notes" t-out="r.item.notes"/><t t-if="!r.item.preparation and !r.item.notes">—</t></td>
+                                    <td data-label="Trạng thái"><ScheduleBadges item="r.item"/></td>
+                                </t>
+                                <td t-else="" colspan="8" class="is-nothing">Không có lịch</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </t>
+
+    <!-- ==================== Đặt lịch họp · Công tác, họp bên ngoài ==================== -->
+    <t t-name="tp_personal_tools.ScheduleExternal">
+        <t t-set="d" t-value="this.source.state.data"/>
+        <div class="tp-sg-view" t-att-class="{'is-refreshing': this.source.state.loading}">
+            <div class="tp-sg-toolbar">
+                <div class="tp-sg-toolbar-row">
+                    <div class="tp-sg-seg" role="group" aria-label="Trạng thái">
+                        <button t-foreach="this.STATUSES" t-as="s" t-key="s[0]" type="button" t-att-class="{'is-on': this.params.status === s[0]}"
+                                t-att-aria-pressed="this.params.status === s[0] ? 'true' : 'false'" t-on-click="() => this.filter({ status: s[0] })"><t t-out="s[1]"/> <span class="tp-rb-count" t-out="this.count(s[0])"/></button>
+                    </div>
+                </div>
+                <div class="tp-sg-toolbar-row">
+                    <div class="tp-sg-daterange">
+                        <label class="tp-sg-filter"><span>Từ ngày</span><input type="date" class="tp-rb-input" t-att-value="this.params.date_from or (d and d.date_from)" t-on-change="(ev) => this.onDate('date_from', ev)"/></label>
+                        <label class="tp-sg-filter"><span>Đến ngày</span><input type="date" class="tp-rb-input" t-att-value="this.params.date_to or (d and d.date_to)" t-on-change="(ev) => this.onDate('date_to', ev)"/></label>
+                    </div>
+                    <ScheduleFilters fields="this.FILTERS" mine="true" params="this.params" options="d and d.options" hosts="d and d.hosts" onChange="(v) => this.filter(v)"/>
+                </div>
+            </div>
+            <InlineErrors server="this.source.state.error" attempt="this.source.state.error ? 1 : 0" intro="'Chưa tải được danh sách'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
+            <t t-if="!d" t-call="tp_personal_tools.ScheduleSkeleton"/>
+            <section t-else="" class="tp-sg-card">
+                <div t-if="d.items.length" class="tp-sg-table-wrap">
+                    <table class="tp-sg-table is-external">
+                        <thead><tr>
+                            <th scope="col">Thời gian</th><th scope="col">Nội dung</th><th scope="col">Loại hình</th><th scope="col">Địa điểm / Đơn vị</th>
+                            <th scope="col">Chủ trì / Trưởng đoàn</th><th scope="col">Thành viên</th><th scope="col">Trạng thái</th><th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="d.items" t-as="it" t-key="it.id" t-att-class="{'is-live': it.status === 'ongoing'}">
+                                <td class="is-time" data-label="Thời gian"><t t-out="it.date_label"/><small t-out="it.time_label"/></td>
+                                <td class="is-title" data-label="Nội dung"><button type="button" class="tp-sg-row-title" t-on-click="() => this.props.api.openDetail(it.id)"><i t-if="it.is_private" class="oi" data-icon="lock" aria-hidden="true"/><t t-out="it.title"/></button></td>
+                                <td data-label="Loại hình"><t t-out="it.category_label || '—'"/></td>
+                                <td data-label="Địa điểm" t-att-class="{'is-empty': !it.has_place}"><span t-if="it.place" class="tp-sg-place"><i class="oi" data-icon="location_on" aria-hidden="true"/><t t-out="it.place"/></span><t t-else="">—</t><small t-if="it.partner_unit" t-out="it.partner_unit"/></td>
+                                <td data-label="Chủ trì"><t t-out="it.host ? it.host.name : '—'"/></td>
+                                <td data-label="Thành viên"><SchedulePeople t-if="it.member_count" item="it"/><t t-else="">—</t></td>
+                                <td data-label="Trạng thái"><ScheduleBadges item="it"/></td>
+                                <td class="is-actions"><button t-if="it.can_edit" type="button" class="tp-rb-btn is-sm" t-on-click="() => this.props.api.openForm({ eventId: it.id })">Sửa</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p t-else="" class="tp-sg-empty" role="status"><i class="oi" data-icon="directions_car" aria-hidden="true"/>Không có lịch ngoài công ty phù hợp bộ lọc</p>
+                <SchedulePager total="d.total" page="d.page" size="d.page_size" onChange="(v) => this.change(v)"/>
+            </section>
+        </div>
+    </t>
+</templates>

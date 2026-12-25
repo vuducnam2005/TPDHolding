@@ -116,6 +116,7 @@ export class TpPersonalTodoWorkspace extends Component {
         this.ui = useService("ui");
         this.dialog = useService("dialog");
         this.notification = useService("notification");
+        this.busService = useService("bus_service");
         this.BUCKETS = BUCKETS;
         this.SOURCE_PILLS = SOURCE_PILLS;
         this.PAGE_SIZES = PAGE_SIZES;
@@ -276,14 +277,29 @@ export class TpPersonalTodoWorkspace extends Component {
             await Promise.all([this.loadWorkspace(), this.loadColleagueOptions()]);
         });
 
+        // A meeting or trip changed: its member tasks may have changed with it. Wait for a quiet,
+        // visible moment, and never interrupt a drag; open drawers keep what is being typed.
+        this.scheduleTimer = null;
+        this.onScheduleBus = () => {
+            clearTimeout(this.scheduleTimer);
+            this.scheduleTimer = setTimeout(() => {
+                if (document.visibilityState === "visible" && Date.now() > this.justDraggedUntil) {
+                    this.loadWorkspace({ silent: true });
+                }
+            }, 800 + Math.random() * 1200);
+        };
+
         onMounted(() => {
             document.body.classList.add("o_tp_personal_todo_active");
+            this.busService.subscribe("tp_personal_tools/schedule_updated", this.onScheduleBus);
             window.addEventListener("popstate", this.onPopState);
         });
 
         onWillUnmount(() => {
             document.body.classList.remove("o_tp_personal_todo_active");
             window.removeEventListener("popstate", this.onPopState);
+            this.busService.unsubscribe("tp_personal_tools/schedule_updated", this.onScheduleBus);
+            clearTimeout(this.scheduleTimer);
             if (this.searchTimer) {
                 clearTimeout(this.searchTimer);
             }
@@ -319,9 +335,9 @@ export class TpPersonalTodoWorkspace extends Component {
         }
     }
 
-    async loadWorkspace() {
+    async loadWorkspace({ silent = false } = {}) {
         const seq = ++this.loadSeq;
-        this.state.loading = true;
+        this.state.loading = !silent;
         this.state.loadError = null;
         const f = this.state.appliedFilters;
         try {

@@ -268,7 +268,7 @@
                 <!-- Main Calendar / Agenda Stage -->
                 <main class="tp-cal-main flex-grow-1 d-flex flex-column overflow-hidden min-w-0">
                     <div t-if="this.tpRoomBooking" class="tp-cal-booking-hint px-3 pt-2" role="note">
-                        <strong>Đặt phòng họp:</strong>
+                        <strong>Đặt lịch họp và công tác:</strong>
                         bấm "Tạo lịch" hoặc kéo chọn khung giờ, rồi chọn phòng trong hộp thoại. Hệ thống kiểm tra trùng phòng trước khi lưu.
                     </div>
                     <div t-if="this.tpState.bannerError" class="px-3 pt-2 d-flex align-items-start gap-2">
