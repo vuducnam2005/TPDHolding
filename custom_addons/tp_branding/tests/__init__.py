@@ -6,5 +6,6 @@ from . import (
     test_nav_groups,
     test_release_pruning,
     test_release_registry_unit,
+    test_sec_ext_harden_001,
     test_sec_qa_001,
 )

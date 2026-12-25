@@ -128,7 +128,12 @@ class TestNativeLogin(HttpCase):
         document = self._document(self.url_open('/web/login'))
         self.assertFalse(document.xpath("//a[starts-with(@href, '/web/signup') or starts-with(@href, '/tao-tai-khoan')]"))
         self.assertTrue(document.xpath("//a[starts-with(@href, '/web/reset_password') or starts-with(@href, '/quen-mat-khau')]"))
-        for route in ('/web/signup', '/web/reset_password'):
+        # SEC-EXT-HARDEN-001: Uninvited signup returns 404; token-invited signup and reset_password render native forms.
+        self.assertEqual(self.url_open('/web/signup').status_code, 404)
+        invited = self.env['res.partner'].sudo().create({'name': 'Login Invite Check'})
+        invited.signup_prepare()
+        tok = invited._generate_signup_token()
+        for route in (f'/web/signup?token={tok}', '/web/reset_password'):
             page = self._document(self.url_open(route))
             self.assertTrue(page.xpath("//form[@method='post' and @data-captcha]"))
 

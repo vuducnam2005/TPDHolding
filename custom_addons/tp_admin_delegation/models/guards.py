@@ -58,6 +58,7 @@ _SENSITIVE_PARAM_EXACT = frozenset({
     'web.base.url',
     'web.base.url.freeze',
     'auth_signup.allow_uninvited',
+    'auth_signup.invitation_scope',
     'auth_signup.reset_password',
     'base.login_cooldown_after',
     'base.login_cooldown_duration',
