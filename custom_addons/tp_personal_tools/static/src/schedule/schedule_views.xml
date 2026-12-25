@@ -23,19 +23,24 @@
             <InlineErrors server="this.source.state.error" attempt="this.source.state.error ? 1 : 0" intro="'Chưa tải được dữ liệu điều hành'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
             <t t-if="!d" t-call="tp_personal_tools.ScheduleSkeleton"/>
             <t t-else="">
-                <div class="tp-sg-kpis">
+                <div class="tp-sg-charts is-round">
+                    <ScheduleDonut name="'status'" title="'Trạng thái'" icon="'task_alt'" rows="this.statusRows()" selected="this.params.status" onPick="(s) => this.toggleStatus(s)"/>
+                    <ScheduleDonut name="'category'" title="'Loại hình'" icon="'pie_chart'" rows="this.categoryRows()" selected="this.params.category" onPick="(c) => this.toggleCategory(c)"
+                                   empty="'Chưa có lịch trong kỳ này'"/>
+                    <ScheduleRooms rooms="d.rooms" onPick="(r) => this.pickRoom(r)"/>
+                </div>
+                <div class="tp-sg-kpis" role="group" aria-label="Số liệu nhanh">
                     <button t-foreach="this.kpis()" t-as="k" t-key="k.key" type="button" class="tp-sg-kpi" t-att-data-tone="k.tone" t-att-data-kpi="k.key" t-att-style="'--i:' + k_index"
-                            t-att-class="{'is-on': k.on}" t-att-aria-pressed="k.on ? 'true' : 'false'" t-on-click="() => k.click()">
-                        <span class="tp-sg-kpi-label"><i class="oi" t-att-data-icon="k.icon" aria-hidden="true"/><t t-out="k.label"/><span t-if="k.live" class="tp-sg-pulse" aria-hidden="true"/></span>
+                            t-att-class="{'is-on': k.on}" t-att-aria-pressed="k.on ? 'true' : 'false'" t-att-title="k.label + ': ' + k.note" t-on-click="() => k.click()">
+                        <i class="oi" t-att-data-icon="k.icon" aria-hidden="true"/>
                         <strong><ScheduleCount value="k.value"/></strong>
+                        <span class="tp-sg-kpi-label"><t t-out="k.label"/><span t-if="k.live" class="tp-sg-pulse" aria-hidden="true"/></span>
                         <small t-out="k.note"/>
                     </button>
                 </div>
-                <div class="tp-sg-charts">
+                <div class="tp-sg-charts is-wide">
                     <ScheduleColumns title="this.chartTitle()" buckets="d.chart" scope="this.params.scope" onPick="(b) => this.openBucket(b)"/>
-                    <ScheduleDonut counts="this.statusCounts()" categories="this.categories()" status="this.params.status" category="this.params.category"
-                                   onStatus="(s) => this.toggleStatus(s)" onCategory="(c) => this.toggleCategory(c)"/>
-                    <ScheduleBars rooms="d.rooms" departments="d.departments" scope="this.params.scope"/>
+                    <ScheduleBars departments="d.departments" scope="this.params.scope"/>
                 </div>
                 <p t-if="d.truncated" class="tp-rb-note">Kỳ này có quá nhiều lịch để hiển thị cùng lúc. Vui lòng chọn kỳ ngắn hơn hoặc lọc thêm.</p>
                 <div class="tp-sg-tracks" t-att-class="{'is-single': this.params.scope}">
@@ -44,16 +49,6 @@
                             <h3 id="tp_sg_track_in"><i class="oi" data-icon="business" aria-hidden="true"/>Lịch họp trong công ty</h3>
                             <button type="button" class="tp-rb-btn is-sm tp-sg-nolobby" t-on-click="() => this.props.api.openForm({ scope: 'internal' })"><i class="oi" data-icon="add" aria-hidden="true"/>Đặt phòng họp</button>
                         </header>
-                        <ul t-if="d.rooms.length" class="tp-sg-rooms" aria-label="Trạng thái phòng họp hiện tại">
-                            <li t-foreach="d.rooms" t-as="r" t-key="r.id">
-                                <button type="button" t-att-class="{'is-busy': r.busy}"
-                                        t-on-click="() => r.busy ? this.props.api.openDetail(r.event_id) : this.bookRoom(r)">
-                                    <strong t-out="r.name"/>
-                                    <span t-if="r.busy">Đang họp đến <t t-out="r.until"/></span>
-                                    <span t-else="">Trống<t t-if="r.next"> đến <t t-out="r.next"/></t> · <b>Đặt ngay</b></span>
-                                </button>
-                            </li>
-                        </ul>
                         <t t-set="rows" t-value="this.list('internal')"/>
                         <ul t-if="rows.length" class="tp-sg-rows">
                             <ScheduleRow t-foreach="rows.slice(0, this.state.shown.internal)" t-as="it" t-key="it.id" item="it" api="this.props.api"/>

@@ -448,6 +448,7 @@ class TpMeetingRoomBooking(models.Model):
             "room_total": len(all_rooms),
             "bookings": bookings,
             "locations": locations,
+            "room_options": [{"id": r.id, "name": r.name} for r in all_rooms],
             "capacities": sorted({r.capacity for r in all_rooms if r.capacity}),
             "can_manage_rooms": self._tp_can_manage_rooms(),
             "bus_type": ROOM_BUS_TYPE,

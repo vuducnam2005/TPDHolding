@@ -1,5 +1,5 @@
 /** @odoo-module */
-import { Component, onMounted, onWillDestroy, proxy, useProps } from "@odoo/owl";
+import { Component, onWillDestroy, proxy, useProps } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import {
@@ -11,6 +11,7 @@ import {
     ScheduleFilters,
     SchedulePager,
     SchedulePeople,
+    useClock,
     useScheduleData,
     weekdayOf,
 } from "./schedule_shared";
@@ -28,20 +29,6 @@ const BUCKETS = {
     cancelled: "Đã hủy",
 };
 const pad = (n) => String(n).padStart(2, "0");
-
-/** Seconds since 1970 on the server's clock (`offset` = server − device), re-read every `step` ms. */
-function useClock(offset, step) {
-    const read = () => Math.floor(Date.now() / 1000) + offset();
-    const state = proxy({ now: read() });
-    let timer = null;
-    onMounted(() => {
-        timer = browser.setInterval(() => {
-            state.now = read();
-        }, step);
-    });
-    onWillDestroy(() => browser.clearInterval(timer));
-    return state;
-}
 
 /** Big card on top: countdown to the next schedule, or the time left of the running one. */
 export class ScheduleFocus extends Component {

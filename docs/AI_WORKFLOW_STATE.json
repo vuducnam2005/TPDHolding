@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T06:36:26.571515+00:00",
-  "last_change_id": "CHG-20261225-013",
-  "code_digest": "07f735a9b05671e4889ad9a21f3ab30acb8c86464e7c50cc954c823929b85482",
+  "updated_at": "2026-12-25T07:04:04.852606+00:00",
+  "last_change_id": "CHG-20261225-014",
+  "code_digest": "1e2c8ddcab56f7b36f8a0e137b65b301853311804c332ca7735ff154017d2937",
   "code_file_count": 1061,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "b14b069cd0e76aa57f033a731207ebfdae5bca7547882955127cb262db534e93",
-    "docs/CHANGELOG.md": "6413f8f5ed29b2c2489036cbc862a0fb9f1273e296f32e2915065c6707424fde",
+    "docs/PROJECT_STATUS.md": "b09d05b599ce9ba7b1578d21b41ef9ccff592e3ef3dbeae8aa4a74331caf6c0e",
+    "docs/CHANGELOG.md": "3cdbbbeada731d8fd2a7b7dbc08d01f1bb76de58dbaf5a888ee9f0134cf19433",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,8 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "ruff 0 errors; serve_static canonical-host fix + DEV & Production rel-20261225-005/006 verification"
+    "Odoo tests on a private database: every tp_personal_tools class 57 and tp_web_home 28: 0 failed",
+    "Playwright: 36/36, 30/30, 27/27, 33/33 and the new overview, clock and room-name script 36/36 (360-1920 px)",
+    "Upgrade from the released version: rc=0, 0 ERROR; py_compile, ruff E9/F, node --check, XML parse, git diff --check"
   ]
 }

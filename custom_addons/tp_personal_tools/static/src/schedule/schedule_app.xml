@@ -16,7 +16,7 @@
                         </div>
                         <div class="tp-sg-head-side">
                             <span t-if="this.state.offline" class="tp-rb-offline" role="status"><i class="oi" data-icon="cloud_off" aria-hidden="true"/>Mất kết nối, đang chờ mạng</span>
-                            <span t-elif="this.state.updated" class="tp-rb-updated">Cập nhật lúc <t t-out="this.clockLabel(this.state.updated)"/></span>
+                            <ScheduleClock offset="this.state.offset" tz="this.state.tz" updated="this.state.updated"/>
                             <button t-if="['overview', 'mine'].includes(this.view().page)" type="button" class="tp-rb-btn is-primary tp-sg-new tp-sg-nolobby" t-on-click="() => this.openForm()">
                                 <i class="oi" data-icon="add" aria-hidden="true"/><span>Đặt lịch họp / Công tác</span>
                             </button>

@@ -78,6 +78,14 @@
         </span>
     </t>
 
+    <t t-name="tp_personal_tools.ScheduleClock">
+        <span class="tp-sg-clock" role="timer" t-att-title="this.title()">
+            <span class="tp-sg-pulse" aria-hidden="true"/>
+            <strong class="tp-sg-num" t-out="this.time()"/>
+            <small t-out="this.day()"/>
+        </span>
+    </t>
+
     <t t-name="tp_personal_tools.ScheduleCount">
         <span class="tp-sg-num"><span aria-hidden="true" t-out="this.num(this.state.shown)"/><span class="visually-hidden" t-out="this.num(this.props.value)"/></span>
     </t>

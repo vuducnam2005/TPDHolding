@@ -29,7 +29,7 @@
                         </header>
                         <ul class="tp-sg-set-facts">
                             <li><i class="oi" data-icon="group" aria-hidden="true"/><t t-out="r.capacity"/> người</li>
-                            <li t-if="r.location"><i class="oi" data-icon="location_on" aria-hidden="true"/><t t-out="r.location"/></li>
+                            <li t-if="r.location"><i class="oi" data-icon="location_on" aria-hidden="true"/><t t-out="this.placeLabel(r.location)"/></li>
                             <li t-if="r.equipment_note"><i class="oi" data-icon="tv" aria-hidden="true"/><t t-out="r.equipment_note"/></li>
                         </ul>
                         <dl t-if="r.details.length" class="tp-sg-set-details">
@@ -63,7 +63,7 @@
                                     <input id="tp_sg_set_capacity" class="tp-rb-input" type="number" min="1" step="1" t-att-value="e.capacity" t-on-input="(ev) => e.capacity = ev.target.value"/></label>
                             </div>
                             <label class="tp-rb-field"><span>Vị trí / Tầng</span>
-                                <input class="tp-rb-input" maxlength="120" t-att-value="e.location" t-on-input="(ev) => e.location = ev.target.value"/></label>
+                                <input class="tp-rb-input" maxlength="120" placeholder="Ví dụ: Tầng 4" t-att-value="e.location" t-on-input="(ev) => e.location = ev.target.value"/></label>
                             <label class="tp-rb-field"><span>Thiết bị hỗ trợ</span>
                                 <input class="tp-rb-input" maxlength="250" placeholder="Máy chiếu, màn hình, hội nghị trực tuyến…" t-att-value="e.equipment_note" t-on-input="(ev) => e.equipment_note = ev.target.value"/></label>
                             <label class="tp-rb-check"><input type="checkbox" t-att-checked="e.active" t-on-change="(ev) => e.active = ev.target.checked"/> Đang dùng (bỏ chọn để ngừng nhận đặt phòng, lịch đã có vẫn giữ)</label>

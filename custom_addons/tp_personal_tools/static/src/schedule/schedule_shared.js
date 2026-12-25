@@ -42,8 +42,9 @@ export function hhmm(minutes) {
     return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 }
 
-export function clockLabel(date) {
-    return date ? `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` : "";
+/** A place typed as a bare number ("4") says nothing on its own. */
+export function placeLabel(place) {
+    return /^\d+$/.test(place || "") ? `Vị trí ${place}` : place || "";
 }
 
 export function addDaysIso(iso, days) {
@@ -284,7 +285,7 @@ export class ScheduleFilters extends Component {
             room_id: (options?.rooms || []).map((r) => [r.id, r.name]),
             host_id: (hosts || []).map((h) => [h.id, h.name]),
             room_state: [["active", "Đang dùng"], ["off", "Ngừng dùng"]],
-            location: (options?.locations || []).map((name) => [name, name]),
+            location: (options?.locations || []).map((name) => [name, placeLabel(name)]),
         };
         return fields.map((key) => ({
             key,
@@ -324,6 +325,50 @@ export class ScheduleFilters extends Component {
     clear() {
         browser.clearTimeout(this._timer);
         this.props.onChange(Object.fromEntries(this.active().map((key) => [key, key === "mine" ? false : ""])));
+    }
+}
+
+/** Seconds since 1970 on the server's clock (`offset` = server − device), read again every `step` ms. */
+export function useClock(offset, step) {
+    const read = () => Math.floor(Date.now() / 1000) + offset();
+    const state = proxy({ now: read() });
+    let timer = null;
+    const next = () => {
+        // Aim at the next full step, so the seconds neither skip nor stutter.
+        timer = browser.setTimeout(() => {
+            state.now = read();
+            next();
+        }, step - (Date.now() % step));
+    };
+    onMounted(next);
+    onWillDestroy(() => browser.clearTimeout(timer));
+    return state;
+}
+
+/** The time now, ticking every second in the user's time zone. */
+export class ScheduleClock extends Component {
+    static template = "tp_personal_tools.ScheduleClock";
+    props = useProps();
+
+    setup() {
+        this.clock = useClock(() => this.props.offset || 0, 1000);
+        const options = { hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" };
+        this._time = new Intl.DateTimeFormat("en-GB", { ...options, timeZone: this.props.tz });
+        this._date = new Intl.DateTimeFormat("en-CA", { timeZone: this.props.tz });
+    }
+
+    time(seconds = this.clock.now) {
+        return this._time.format(seconds * 1000);
+    }
+
+    day() {
+        const iso = this._date.format(this.clock.now * 1000);
+        return `${weekdayOf(iso)}, ${fmtDate(iso)}`;
+    }
+
+    title() {
+        const at = this.props.updated;
+        return at ? `Dữ liệu cập nhật lúc ${this.time(Math.floor(at / 1000) + (this.props.offset || 0))}` : "";
     }
 }
 

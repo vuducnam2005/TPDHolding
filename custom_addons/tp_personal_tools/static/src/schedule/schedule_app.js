@@ -11,7 +11,7 @@ import { ScheduleDetail } from "./schedule_detail";
 import { ScheduleForm } from "./schedule_form";
 import { ScheduleMine } from "./schedule_mine";
 import { ScheduleFieldSettings, ScheduleRoomSettings } from "./schedule_settings";
-import { clockLabel } from "./schedule_shared";
+import { ScheduleClock } from "./schedule_shared";
 import { ScheduleDashboard, ScheduleExternal, ScheduleOfficial } from "./schedule_views";
 
 // MEETING-SCHEDULE-GOV-001 — shell of "Đặt lịch họp và công tác": the pages opened from
@@ -54,7 +54,7 @@ const FILTERS = { scope: "", category: "", status: "", department_id: "", room_i
 
 export class TpScheduleApp extends Component {
     static template = "tp_personal_tools.ScheduleApp";
-    static components = { ScheduleDetail, ScheduleForm };
+    static components = { ScheduleClock, ScheduleDetail, ScheduleForm };
     props = useProps();
 
     setup() {
@@ -62,7 +62,6 @@ export class TpScheduleApp extends Component {
         this.orm = withRpcTimeout(useService("orm"));
         this.busService = useService("bus_service");
         this.ui = usePlugin(UIPlugin);
-        this.clockLabel = clockLabel;
         this.loaders = new Set();
         this._timer = null;
         this._poll = null;
@@ -78,11 +77,13 @@ export class TpScheduleApp extends Component {
             formKey: 0,
             lobby: false,
             offline: false,
-            updated: null,
+            updated: 0,
+            offset: 0, // server clock − device clock, in seconds
+            tz: undefined,
             params: {
                 dashboard: { ...FILTERS, period: "day", date: "", lobby: false },
                 official_schedule: { ...FILTERS, period: "week", date: "" },
-                room_board: { date: "", location: "", min_capacity: "0" },
+                room_board: { date: "", room_id: "", min_capacity: "0" },
                 external_list: { ...FILTERS, date_from: "", date_to: "", page: 1, page_size: 10 },
                 mine: { status: "all", role: "", scope: "", q: "", day: "", week: "", page: 1, page_size: 10 },
                 room_settings: { room_state: "", location: "", q: "" },
@@ -95,7 +96,7 @@ export class TpScheduleApp extends Component {
                 return () => this.loaders.delete(load);
             },
             synced: () => {
-                this.state.updated = new Date();
+                this.state.updated = Date.now();
                 this.state.offline = false;
             },
             lost: () => {
@@ -164,6 +165,8 @@ export class TpScheduleApp extends Component {
     async loadDefaults() {
         try {
             this.defaults = await this.orm.silent.call("calendar.event", "tp_schedule_form_defaults", []);
+            this.state.offset = this.defaults.now_ts - Math.floor(Date.now() / 1000);
+            this.state.tz = this.defaults.tz;
         } catch {
             this.defaults = null; // asked again when the form opens
         }

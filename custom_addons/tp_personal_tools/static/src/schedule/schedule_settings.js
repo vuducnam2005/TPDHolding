@@ -7,7 +7,7 @@ import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { withRpcTimeout } from "../shared/rpc_timeout";
 import { confirmDialog } from "./schedule_form";
-import { ScheduleFilters, useScheduleData } from "./schedule_shared";
+import { placeLabel, ScheduleFilters, useScheduleData } from "./schedule_shared";
 
 // MEETING-SCHEDULE-GOV-001 — "Cài đặt" (Admin tối cao, Admin hệ thống): the meeting rooms, and the
 // information fields every room carries. Both pages read one answer; the server checks each call.
@@ -26,6 +26,7 @@ class SettingsPage extends Component {
 
     setup() {
         this.tpScope = useScope();
+        this.placeLabel = placeLabel;
         this.orm = withRpcTimeout(useService("orm"));
         this.dialog = useService("dialog");
         this.notification = useService("notification");

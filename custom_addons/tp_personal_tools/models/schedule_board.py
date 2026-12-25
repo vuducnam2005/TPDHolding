@@ -867,6 +867,8 @@ class CalendarEventScheduleBoard(models.Model):
         alarms = self.env["calendar.alarm"].search([("alarm_type", "=", "notification")], order="duration_minutes asc, id asc")
         return {
             "today": now.date().isoformat(),
+            "now_ts": int(now.timestamp()),
+            "tz": _user_tz(self.env).key,
             "next_start": f"{half_hour:%H:%M}" if half_hour.date() == now.date() else "23:30",
             "my_employee": self._tp_serialize_participant_employee(me) if me else None,
             "can_configure": self.env["tp.meeting.room"]._tp_can_configure_rooms(),

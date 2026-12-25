@@ -315,14 +315,6 @@
         color: #9a3412;
         border: 1px solid #fed7aa;
     }
-    .tp-rb-updated {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        .oi {
-            font-size: 15px;
-        }
-    }
     .is-spin {
         animation: tp-rb-spin 900ms linear infinite;
     }

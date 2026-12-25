@@ -16,13 +16,13 @@
                     </div>
                     <button t-if="b and b.can_manage_rooms" type="button" class="tp-rb-btn" t-on-click="() => this.openRooms()"><i class="oi" data-icon="settings" aria-hidden="true"/><span>Danh mục phòng họp</span></button>
                 </div>
-                <div t-if="b and (b.locations.length or b.capacities.length)" class="tp-sg-toolbar-row">
-                    <MobileFilterToggle values="[this.props.params.location, this.props.params.min_capacity]"/>
+                <div t-if="b and b.room_total" class="tp-sg-toolbar-row">
+                    <MobileFilterToggle values="[this.props.params.room_id, this.props.params.min_capacity]"/>
                     <div class="tp-sg-filters">
-                        <label t-if="b.locations.length" class="tp-sg-filter"><span>Địa điểm</span>
-                            <select class="tp-rb-input" t-on-change="(ev) => this.change({ location: ev.target.value })">
-                                <option value="" t-att-selected="!this.props.params.location">Tất cả địa điểm</option>
-                                <option t-foreach="b.locations" t-as="loc" t-key="loc" t-att-value="loc" t-att-selected="loc === this.props.params.location"><t t-out="loc"/></option>
+                        <label class="tp-sg-filter"><span>Phòng họp</span>
+                            <select class="tp-rb-input" t-on-change="(ev) => this.change({ room_id: ev.target.value })">
+                                <option value="" t-att-selected="!this.props.params.room_id">Tất cả phòng họp</option>
+                                <option t-foreach="b.room_options" t-as="r" t-key="r.id" t-att-value="r.id" t-att-selected="'' + r.id === this.props.params.room_id"><t t-out="r.name"/></option>
                             </select></label>
                         <label t-if="b.capacities.length" class="tp-sg-filter"><span>Sức chứa</span>
                             <select class="tp-rb-input" t-on-change="(ev) => this.change({ min_capacity: ev.target.value })">
@@ -81,7 +81,7 @@
                                     <span t-if="live" class="tp-sg-live" t-att-class="{'is-busy': live.busy}" t-out="live.label"/>
                                     <span class="tp-rb-roommeta">
                                         <span><i class="oi" data-icon="group" aria-hidden="true"/> <t t-out="room.capacity"/> người</span>
-                                        <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-out="room.location"/></span>
+                                        <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-out="this.placeLabel(room.location)"/></span>
                                     </span>
                                 </div>
                                 <div class="tp-rb-track">
@@ -117,7 +117,7 @@
                             <span t-if="live" class="tp-sg-live" t-att-class="{'is-busy': live.busy}" t-out="live.label"/>
                             <span class="tp-rb-roommeta">
                                 <span><i class="oi" data-icon="group" aria-hidden="true"/> <t t-out="room.capacity"/> người</span>
-                                <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-out="room.location"/></span>
+                                <span t-if="room.location"><i class="oi" data-icon="location_on" aria-hidden="true"/> <t t-out="this.placeLabel(room.location)"/></span>
                             </span>
                         </header>
                         <ul class="tp-rb-segs">
@@ -172,7 +172,7 @@
                                 <li t-foreach="rm.items" t-as="r" t-key="r.id" t-att-class="{'is-inactive': !r.active}">
                                     <div>
                                         <strong t-out="r.name"/> <span class="tp-rb-muted">(<t t-out="r.code"/>)</span>
-                                        <div class="tp-rb-muted"><t t-out="r.capacity"/> người<t t-if="r.location"> · <t t-out="r.location"/></t><t t-if="!r.active"> · Ngưng sử dụng</t></div>
+                                        <div class="tp-rb-muted"><t t-out="r.capacity"/> người<t t-if="r.location"> · <t t-out="this.placeLabel(r.location)"/></t><t t-if="!r.active"> · Ngưng sử dụng</t></div>
                                     </div>
                                     <button type="button" class="tp-rb-btn is-sm" t-on-click="() => this.editRoom(r)">Sửa</button>
                                 </li>

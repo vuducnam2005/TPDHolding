@@ -1,5 +1,12 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-014 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: Tổng quan đặt biểu đồ tròn lên trên, đồng hồ chạy theo giây, chọn phòng họp theo tên (`tp_personal_tools 20.0.3.1.0`)
+
+- **Tổng quan:** ba biểu đồ tròn (Trạng thái, Loại hình, Phòng họp) ở hàng đầu, sáu ô số liệu lớn thu lại thành một dải nhỏ, biểu đồ cột và phòng ban ở dưới. Vòng tròn vẽ dần khi mở, nổi phần đang rê chuột và lọc danh sách khi bấm; tắt chuyển động theo tùy chọn giảm chuyển động. Mỗi loại hình giữ một màu cố định: tông lạnh là trong công ty, tông ấm là ngoài công ty.
+- **Đồng hồ:** `ScheduleClock` chạy từng giây ở cả bốn trang, tính từ `now_ts` và `tz` của `tp_schedule_form_defaults`, chỉ vẽ lại chính nó.
+- **Phòng họp:** `tp_room_board` trả thêm `room_options`; bộ lọc “Địa điểm” đổi thành “Phòng họp” theo tên. Vị trí chỉ là một con số hiện thành “Vị trí 4”.
+- **Không đổi:** khóa phòng `FOR UPDATE`, quyền xem lịch riêng tư, không gửi email ra ngoài, dữ liệu đã nhập.
+
 ## CHG-20261225-013 — 2026-12-25 — Tinh chỉnh `serve_static` cho tài nguyên ảnh tĩnh trên canonical `Host` & biên nhận phát hành `SEC-EXT-HARDEN-001` (`rel-20261225-005` / `rel-20261225-006`)
 
 - Chỉ kiểm tra `web.base.url` canonical `Host` khi `req.env` đã mở (`IrHttp._pre_dispatch`), đảm bảo tệp ảnh thương hiệu tĩnh `/tp_*/static/img/*` không qua cache CDN luôn trả `200 OK` trên `https://tpdholding.vn`, trong khi `/tp_*/static/src/*` & `*/static/tests/*` trả đúng `404` cho khách ẩn danh; ghi biên nhận phát hành DEV & Production `SEC-EXT-HARDEN-001`.

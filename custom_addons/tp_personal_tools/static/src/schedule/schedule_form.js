@@ -10,7 +10,7 @@ import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { TpMeetingParticipantPicker } from "../shared/meeting_participant_picker";
 import { withRpcTimeout } from "../shared/rpc_timeout";
-import { durationLabel, endInfo, fmtDate, hhmm, minutesOf, ScheduleLookup } from "./schedule_shared";
+import { durationLabel, endInfo, fmtDate, hhmm, minutesOf, placeLabel, ScheduleLookup } from "./schedule_shared";
 
 const SCOPES = [
     { key: "internal", icon: "business", title: "Trong công ty", sub: "Đặt phòng họp" },
@@ -317,7 +317,7 @@ export class ScheduleForm extends Component {
 
     roomOption(room) {
         const state = room.is_available ? "✓ Còn trống" : "⚠ Đã có lịch";
-        return `${state} · ${room.name} (${room.capacity} người${room.location ? " · " + room.location : ""})`;
+        return `${state} · ${room.name} (${room.capacity} người${room.location ? " · " + placeLabel(room.location) : ""})`;
     }
 
     changed() {

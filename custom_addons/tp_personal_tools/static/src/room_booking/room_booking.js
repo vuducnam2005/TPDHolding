@@ -6,7 +6,7 @@ import { uuid } from "@web/core/utils/strings";
 import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
-import { addDaysIso, fmtDate, hhmm, minutesOf, useScheduleData, weekdayOf } from "../schedule/schedule_shared";
+import { addDaysIso, fmtDate, hhmm, minutesOf, placeLabel, useScheduleData, weekdayOf } from "../schedule/schedule_shared";
 import { withRpcTimeout } from "../shared/rpc_timeout";
 
 // OFFICE-ROOM-002 / MEETING-SCHEDULE-GOV-001 — tab "Sơ đồ phòng họp": day board (rooms × time) and
@@ -26,6 +26,7 @@ export class TpRoomBookingBoard extends Component {
         this.orm = withRpcTimeout(useService("orm"));
         this.notification = useService("notification");
         this.hhmm = hhmm;
+        this.placeLabel = placeLabel;
         this.state = proxy({
             rooms: { open: false, items: [], loading: false, edit: null, errors: [], serverError: null, attempt: 0, busy: false },
         });
@@ -36,7 +37,7 @@ export class TpRoomBookingBoard extends Component {
             method: "tp_room_board",
             params: () => ({
                 date: this.props.params.date, // empty = today, so the board follows midnight
-                location: this.props.params.location,
+                room_id: Number(this.props.params.room_id) || 0,
                 min_capacity: Number(this.props.params.min_capacity) || 0,
             }),
             onData: (board) => {
@@ -92,11 +93,11 @@ export class TpRoomBookingBoard extends Component {
     }
 
     hasFilters() {
-        return Boolean(this.props.params.location) || Number(this.props.params.min_capacity) > 0;
+        return Boolean(this.props.params.room_id) || Number(this.props.params.min_capacity) > 0;
     }
 
     resetFilters() {
-        this.change({ location: "", min_capacity: "0" });
+        this.change({ room_id: "", min_capacity: "0" });
     }
 
     // ------------------------------------------------------------------

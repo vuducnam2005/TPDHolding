@@ -348,6 +348,12 @@ class TestRoomBooking(TransactionCase):
         self.assertEqual(item["duration_minutes"], 90)
         self.assertFalse(item["is_mine"])
         self.assertIn("Tầng 2", board["locations"])
+        # People pick a room by its name: every room stays in the list while one is shown.
+        self.assertIn({"id": self.room2.id, "name": "Phòng thử 2"}, board["room_options"])
+        one = self._room(self.user_b).tp_room_board({"date": DAY, "room_id": self.room1.id})
+        self.assertEqual([r["id"] for r in one["rooms"]], self.room1.ids)
+        self.assertEqual(one["room_options"], board["room_options"])
+        self.assertIn(ev.id, [b["id"] for b in one["bookings"]])
         big = self._room(self.user_b).tp_room_board({"date": DAY, "min_capacity": 20})
         self.assertEqual([r["id"] for r in big["rooms"] if r["id"] in (self.room1.id, self.room2.id)], [self.room2.id])
         self.assertFalse([b for b in big["bookings"] if b["room_id"] == self.room1.id])

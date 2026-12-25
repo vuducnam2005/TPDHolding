@@ -4,7 +4,7 @@ import { browser } from "@web/core/browser/browser";
 import { download } from "@web/core/network/download";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
-import { ScheduleBars, ScheduleColumns, ScheduleDonut } from "./schedule_charts";
+import { ScheduleBars, ScheduleColumns, ScheduleDonut, ScheduleRooms } from "./schedule_charts";
 import {
     num,
     ScheduleBadges,
@@ -41,11 +41,10 @@ export class ScheduleView extends Component {
 export class ScheduleDashboard extends ScheduleView {
     static template = "tp_personal_tools.ScheduleDashboard";
     static components = {
-        InlineErrors, ScheduleBars, ScheduleColumns, ScheduleCount, ScheduleDonut, ScheduleFilters, SchedulePeriod, ScheduleRow,
+        InlineErrors, ScheduleBars, ScheduleColumns, ScheduleCount, ScheduleDonut, ScheduleFilters, SchedulePeriod, ScheduleRooms, ScheduleRow,
     };
 
     setup() {
-        this.num = num;
         this.FILTERS = ["scope", "department_id", "room_id"];
         this.state = proxy({ shown: { internal: LIST_STEP, external: LIST_STEP } });
         this._timer = null;
@@ -99,17 +98,20 @@ export class ScheduleDashboard extends ScheduleView {
         return (this.data()?.items || []).filter((i) => !scope || i.scope === scope);
     }
 
-    statusCounts() {
+    statusRows() {
         const counts = { ongoing: 0, upcoming: 0, completed: 0 };
         for (const item of this.scoped()) {
             counts[item.status]++;
         }
-        return counts;
+        return STATUS_OPTIONS.slice(1).map(([key, label]) => ({ key, label, count: counts[key] }));
     }
 
-    categories() {
+    /** Only the kinds that occur, in the fixed order of the server, so a colour keeps its meaning. */
+    categoryRows() {
         const { scope } = this.params;
-        return (this.data()?.categories || []).filter((c) => !scope || c.scope === scope);
+        return (this.data()?.categories || [])
+            .filter((c) => c.count && (!scope || c.scope === scope))
+            .map((c) => ({ ...c, fixed: c.key.startsWith("private_") }));
     }
 
     list(scope) {
@@ -181,6 +183,14 @@ export class ScheduleDashboard extends ScheduleView {
     openBucket(bucket) {
         if (this.params.period !== "day") {
             this.change({ period: "day", date: bucket.date });
+        }
+    }
+
+    pickRoom(room) {
+        if (room.busy) {
+            this.props.api.openDetail(room.event_id);
+        } else {
+            this.bookRoom(room);
         }
     }
 

@@ -81,3 +81,15 @@ Văn phòng số › bấm **Đặt lịch họp và công tác** để sổ ra 
 - **DEV, trình duyệt:** 27/27 với một nhân viên và một Admin hệ thống tạm; dữ liệu thử đã dọn, số lịch, việc, thư và phòng về đúng ban đầu.
 - **Production, chỉ đọc:** 52 tài khoản, mỗi tài khoản 6 hàm của các trang, 312 lượt, 0 lỗi, chậm nhất 0,08 giây. 3 tài khoản quản trị cấp cao dùng được Cài đặt; 49 tài khoản còn lại không thấy và bị máy chủ từ chối.
 - **Hạ tầng trước và sau:** `tp-9router` 200, không khởi động lại (`StartedAt` 21/12). VPS `admin`: Hyper-V không liệt kê máy ảo nào cả trước và sau phát hành; nhật ký Hyper-V ghi máy này tắt lúc 17/12/2026 18:49, không liên quan đến đợt này. Không có thao tác nào trên Hyper-V, máy chủ không khởi động lại.
+
+## 7. Chỉnh theo góp ý sau khi dùng thật (CHG-20261225-014, 25/12/2026)
+
+| Góp ý | Cách làm | Cách kiểm |
+|---|---|---|
+| Phần giờ chạy theo thời gian thực | Đồng hồ góc phải chạy từng giây, có thứ và ngày | Mở trang bất kỳ của chức năng, nhìn 5 giây |
+| “Địa điểm” chỉ hiện số 4, dễ hiểu nhầm | Đặt lịch họp › Phòng họp trong công ty: bộ lọc “Phòng họp” liệt kê tên phòng; vị trí ghi “Vị trí 4” | Mở danh sách chọn, chọn một phòng: sơ đồ còn đúng phòng đó |
+| Tổng quan chưa đẹp, đưa biểu đồ lên trên, thu gọn 6 mục | Ba biểu đồ tròn ở hàng đầu, sáu số liệu trên một dải nhỏ bên dưới | Bấm một phần vòng tròn hoặc một số liệu: danh sách phía dưới lọc theo |
+
+- Muốn hiện tầng rõ hơn, Admin vào **Cài đặt**, sửa ô “Vị trí / Tầng” của phòng thành ví dụ “Tầng 4”.
+- **Đã chạy trên CSDL thử riêng:** 85 test Odoo 0 lỗi; Playwright 36/36, 30/30, 27/27, 33/33 (kịch bản cũ) và 36/36 (kịch bản mới: đồng hồ, biểu đồ, lọc phòng theo tên, bàn phím, giảm chuyển động, 6 cỡ màn hình từ 360 đến 1920 px).
+- **Ghi nhận:** một số lượt chạy trên máy phát triển Windows bị “user is not connected” do đọc file phiên đúng lúc ghi đè. Lỗi này đã đo trước đó: chỉ có trên Windows, 0/19.000 lượt trên DEV Linux. Các kịch bản được chạy lại trọn vẹn và đạt.

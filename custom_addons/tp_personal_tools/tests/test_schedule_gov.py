@@ -442,6 +442,9 @@ class TestScheduleGov(TransactionCase):
         self.assertEqual({c["scope"] for c in data["categories"]}, {"internal", "external"})
         self.assertEqual(len(data["categories"]), 8)
         self.assertRegex(data["today"], r"^\d{4}-\d{2}-\d{2}$")
+        # The live clock of the page: the server's time in the reader's time zone.
+        self.assertAlmostEqual(data["now_ts"], datetime.now().timestamp(), delta=5)
+        self.assertEqual(data["tz"], self.m1.tz or "Asia/Ho_Chi_Minh")
 
     def test_t5_permissions_and_validation(self):
         ev = self._ok(self._save("external", "09:00", 60, members=[self.m1_emp]))
