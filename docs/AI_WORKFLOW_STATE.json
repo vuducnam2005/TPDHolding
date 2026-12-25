@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T06:25:01.046959+00:00",
-  "last_change_id": "CHG-20261225-011",
-  "code_digest": "e1cb0feca8707dfecbe4f7ec18518bd1dbb748fdc248f0c38ab5c8a1e1774460",
-  "code_file_count": 1057,
+  "updated_at": "2026-12-25T06:27:25.646964+00:00",
+  "last_change_id": "CHG-20261225-012",
+  "code_digest": "60f7db76b19ef3d90636aeb16607d17961a78f21119f320c7e457507c32e5105",
+  "code_file_count": 1061,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "8c3e3edf2ab05428afda80b60e055a5189a79b8d19b729b3a739beb99f2ef5c2",
-    "docs/CHANGELOG.md": "7e5d3d58d03b8f9dc21861cbfbfff035b326b36bb5a6818db8d55bdb941b8c78",
+    "docs/PROJECT_STATUS.md": "dccef14b9ebbb4ad992daed954323e8350900fb48c2de0410915771638b035dd",
+    "docs/CHANGELOG.md": "25741bce33b7df7001bf7d26381416f502a2e014ce0121c33686abfe66336c5a",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "Documentation only. DEV: Playwright 27/27, rolled-back business flow. Production rel-20261225-004: health 200, PRE = POST, 312 read-only calls with 0 errors, log 0 ERROR"
+    "ruff check 0 errors; 2x migration rehearsal rc=0; TDD RED->GREEN + regression 90/90 PASS (0 failed, 0 errors)"
   ]
 }

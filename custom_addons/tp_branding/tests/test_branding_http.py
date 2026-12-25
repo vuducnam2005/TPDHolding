@@ -196,7 +196,12 @@ class TestBrandingHttp(HttpCase):
         login = html.fromstring(self._get('/dang-nhap').content)
         self.assertFalse(login.xpath("//a[starts-with(@href, '/tao-tai-khoan')]"))
         self.assertTrue(login.xpath("//a[starts-with(@href, '/quen-mat-khau')]"))
-        for path, title in (('/tao-tai-khoan', 'Tạo tài khoản'), ('/quen-mat-khau', 'Đặt lại mật khẩu')):
+        # SEC-EXT-HARDEN-001: Uninvited /tao-tai-khoan stays 404 even when b2c is set; token invites render 200.
+        self.assertEqual(self._get('/tao-tai-khoan').status_code, 404)
+        invited_partner = self.env['res.partner'].sudo().create({'name': 'Branding Invite Check'})
+        invited_partner.signup_prepare()
+        inv_token = invited_partner._generate_signup_token()
+        for path, title in ((f'/tao-tai-khoan?token={inv_token}', 'Tạo tài khoản'), ('/quen-mat-khau', 'Đặt lại mật khẩu')):
             page = self._get(path)
             self.assertEqual(page.status_code, 200, path)
             self.assertEqual(self._title(page), f'{title} | TPD Holding')

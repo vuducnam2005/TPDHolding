@@ -1,5 +1,11 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-012 — 2026-12-25 — `SEC-EXT-HARDEN-001`: Gia cố 5 lớp bảo mật mặt ngoài chống tấn công hộp đen, dò tài khoản, tự đăng ký, lộ source frontend & brute-force xoay IP (`tp_branding 20.0.2.15.1`, `tp_web_login 20.0.2.5.4`, `tp_api 20.0.1.2.2`, `tp_admin_delegation 20.0.3.3.4`)
+
+- **Chống tự đăng ký, dò tài khoản & truy cập Portal:** chuyển `auth_signup.invitation_scope = 'b2b'` qua migration và khóa trong `ProtectedConfigParameter`; chặn `404` trên `/web/signup` & `/tao-tai-khoan` khi không có `token` mời; gỡ rò `login` qua `?signup_email=...` và chuẩn hóa thông báo đồng nhất `200 OK` trên `POST /quen-mat-khau`; chặn user `share/portal` gọi `/api/v1/me`, `/web/action/*`, `/web/dataset/*`.
+- **Chuẩn hóa Real-IP / Cookie `Secure` sau `Cloudflared`, Canonical `Host`, Brute-Force Đa Trục & Ẩn Source Frontend:** khôi phục IP thật từ `CF-Connecting-IP` và `https` scheme từ `X-Forwarded-Proto`/`CF-Visitor` ngay cả khi thiếu `X-Forwarded-Host`, tự gắn `; Secure; SameSite=Lax` cho `session_id` + `Strict-Transport-Security`, khóa `Host` header chuẩn trên Production (`421` cho hostname bóng); bổ sung bảng `tp_gioi_han_dang_nhap` giới hạn tốc độ đăng nhập lũy tiến theo cả `IP` lẫn `login` và chặn mật khẩu yếu (`_tp_validate_password_strength`); đóng lộ phiên bản `/web/webclient/version_info`, chặn khách ẩn danh gọi `/web/bundle/*`, `/tp_*/static/src/*`, `*/static/tests/*` và `?mods=...` trên `/website/translations`.
+- **Kiểm tra:** Ruff `0` lỗi, diễn tập migration 2× `rc=0`, TDD RED → GREEN + hồi quy **`90/90 PASS` (`0 failed, 0 errors`)**. Bằng chứng: `docs/demo/SEC_EXT_HARDEN_001_ACCEPTANCE.md`.
+
 ## CHG-20261225-011 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: biên nhận phát hành DEV và Production `rel-20261225-004` (chỉ tài liệu)
 
 - **Production:** commit `7e28393802f8ae94377482f204fdd93ffae0f268`, sao lưu trước phát hành `20261225T131917`, health 200, 0 ERROR; số liệu PRE bằng POST. Chi tiết: `docs/demo/MEETING_SCHEDULE_GOV_001_ACCEPTANCE.md` mục 6.

@@ -82,6 +82,9 @@ class IrHttp(models.AbstractModel):
 
     @classmethod
     def _pre_dispatch(cls, rule, args):
+        from odoo.addons.tp_branding.controllers.external_hardening import enforce_production_canonical_host  # noqa: PLC0415
+
+        enforce_production_canonical_host(request)
         if is_dev_review_env():
             allowed, reason = check_dev_origin_access(request.httprequest)
             if not allowed:

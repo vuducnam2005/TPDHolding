@@ -1,11 +1,12 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 """Backend release-status guards for direct /web/action/load, /web/action/run, and RPC calls."""
 
+from odoo.exceptions import AccessError
 from odoo.http import request, route
 
 from odoo.addons.web.controllers.action import Action, MissingActionError
 from odoo.addons.web.controllers.dataset import DataSet
-from odoo.addons.web.controllers.utils import clean_action
+from odoo.addons.web.controllers.utils import clean_action, is_user_internal
 
 from odoo.addons.tp_branding.release_registry import (
     UNRELEASED_ACTION_TAG,
@@ -49,10 +50,17 @@ def _resolve_action_xmlid(env, action_model, action_id):
     return row[0] if row else ''
 
 
+def _require_internal_session_user():
+    uid = request.session.uid
+    if not uid or not is_user_internal(uid):
+        raise AccessError(request.env._('Chức năng chỉ dành cho tài khoản nhân sự nội bộ.'))
+
+
 class TpReleaseActionController(Action):
 
     @route('/web/action/load', type='jsonrpc', auth='user', readonly=True)
     def load(self, action_id, context=None):
+        _require_internal_session_user()
         if context:
             request.update_context(**context)
 
@@ -109,6 +117,7 @@ class TpReleaseActionController(Action):
 
     @route('/web/action/run', type='jsonrpc', auth='user')
     def run(self, action_id, context=None):
+        _require_internal_session_user()
         if context:
             request.update_context(**context)
         action = request.env['ir.actions.server'].browse([int(action_id)])
@@ -137,6 +146,7 @@ class TpReleaseActionController(Action):
 
     @route('/web/action/load_breadcrumbs', type='jsonrpc', auth='user', readonly=True)
     def load_breadcrumbs(self, actions):
+        _require_internal_session_user()
         sanitized = []
         blocked_indexes = {}
         for idx, entry in enumerate(actions or ()):
@@ -157,6 +167,7 @@ class TpReleaseActionController(Action):
 class TpReleaseDataSetController(DataSet):
 
     def _tp_enforce_release_gate(self, model, method):
+        _require_internal_session_user()
         feature = find_unreleased_feature_for_rpc(request.env, model, method)
         if not feature:
             return

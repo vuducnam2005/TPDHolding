@@ -16,6 +16,7 @@ behaviour of web, auth_signup, auth_totp(_mail), portal, mail and bus.
 import hashlib
 import hmac as py_hmac
 from urllib.parse import quote
+from werkzeug.exceptions import NotFound
 
 from odoo import http
 from odoo.http import request
@@ -155,6 +156,13 @@ class BrandHome(AuthSignupHome, TotpHome, PortalHome):
         legacy = tp_legacy_redirect()
         if legacy:
             return legacy
+        # SEC-EXT-HARDEN-001: Strip signup_email login-disclosure vector and hard-block
+        # uninvited public B2C self-registration; only valid invitation tokens may access signup.
+        request.params.pop('signup_email', None)
+        kw.pop('signup_email', None)
+        token = (request.params.get('token') or request.session.get('auth_signup_token') or '').strip()
+        if not token:
+            raise NotFound()
         return tp_brand_location(super().web_auth_signup(*args, **kw))
 
     @http.route(['/web/reset_password', RESET_PATH])
@@ -162,6 +170,37 @@ class BrandHome(AuthSignupHome, TotpHome, PortalHome):
         legacy = tp_legacy_redirect()
         if legacy:
             return legacy
+        # SEC-EXT-HARDEN-001: Strip signup_email login-disclosure vector and enforce
+        # zero-enumeration uniform responses on token-less password reset requests.
+        request.params.pop('signup_email', None)
+        kw.pop('signup_email', None)
+        token = (request.params.get('token') or request.session.get('auth_signup_token') or '').strip()
+        if request.httprequest.method == 'POST' and not token:
+            qcontext = self.get_auth_signup_qcontext()
+            if not qcontext.get('reset_password_enabled'):
+                raise NotFound()
+            login = (qcontext.get('login') or '').strip()
+            if not login:
+                qcontext['error'] = 'Vui lòng nhập tên đăng nhập hoặc email đã đăng ký.'
+            else:
+                Users = request.env['res.users']
+                throttled = Users._tp_check_password_reset_rate_limit(login)
+                if not throttled:
+                    try:
+                        with request.env.cr.savepoint():
+                            Users.sudo().reset_password(login)
+                    except Exception:  # noqa: BLE001
+                        # Native auth_signup raises bare Exception('No account found for this login');
+                        # swallow deliberately to prevent account/email enumeration.
+                        pass
+                qcontext.pop('error', None)
+                qcontext['message'] = (
+                    'Nếu thông tin tài khoản hợp lệ, hướng dẫn đặt lại mật khẩu đã được gửi tới hộp thư đăng ký.'
+                )
+            response = request.render('auth_signup.reset_password', qcontext)
+            response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+            response.headers['Content-Security-Policy'] = "frame-ancestors 'self'"
+            return tp_brand_location(response)
         return tp_brand_location(super().web_auth_reset_password(*args, **kw))
 
     @http.route('/robots.txt', type='http', auth='none')
