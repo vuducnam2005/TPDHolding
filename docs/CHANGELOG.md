@@ -1,5 +1,7 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-015 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: biên nhận phát hành DEV và Production `rel-20261225-007` cho `CHG-20261225-014` (chỉ tài liệu)
+
 ## CHG-20261225-014 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: Tổng quan đặt biểu đồ tròn lên trên, đồng hồ chạy theo giây, chọn phòng họp theo tên (`tp_personal_tools 20.0.3.1.0`)
 
 - **Tổng quan:** ba biểu đồ tròn (Trạng thái, Loại hình, Phòng họp) ở hàng đầu, sáu ô số liệu lớn thu lại thành một dải nhỏ, biểu đồ cột và phòng ban ở dưới. Vòng tròn vẽ dần khi mở, nổi phần đang rê chuột và lọc danh sách khi bấm; tắt chuyển động theo tùy chọn giảm chuyển động. Mỗi loại hình giữ một màu cố định: tông lạnh là trong công ty, tông ấm là ngoài công ty.

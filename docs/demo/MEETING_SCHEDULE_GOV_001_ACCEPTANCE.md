@@ -93,3 +93,16 @@ Văn phòng số › bấm **Đặt lịch họp và công tác** để sổ ra 
 - Muốn hiện tầng rõ hơn, Admin vào **Cài đặt**, sửa ô “Vị trí / Tầng” của phòng thành ví dụ “Tầng 4”.
 - **Đã chạy trên CSDL thử riêng:** 85 test Odoo 0 lỗi; Playwright 36/36, 30/30, 27/27, 33/33 (kịch bản cũ) và 36/36 (kịch bản mới: đồng hồ, biểu đồ, lọc phòng theo tên, bàn phím, giảm chuyển động, 6 cỡ màn hình từ 360 đến 1920 px).
 - **Ghi nhận:** một số lượt chạy trên máy phát triển Windows bị “user is not connected” do đọc file phiên đúng lúc ghi đè. Lỗi này đã đo trước đó: chỉ có trên Windows, 0/19.000 lượt trên DEV Linux. Các kịch bản được chạy lại trọn vẹn và đạt.
+
+**Biên nhận phát hành (`CHG-20261225-015`):**
+
+| | DEV | Production |
+|---|---|---|
+| Bản phát hành | `dev-484c9cf1` | `rel-20261225-007` |
+| Commit | `484c9cf19261b62591b6ef87ad889a583e23c2cf` | cùng commit |
+| Triển khai `tp_personal_tools 20.0.3.1.0` | `rc=0`, health 200 | `rc=0`, health 200 |
+| Gói CSS/JS | dựng xong, 0 lỗi CSS | 200 qua `https://tpdholding.vn` |
+
+- **DEV, trình duyệt:** 16/16 với một nhân viên QA ở 1440 và 390 px, chỉ xem; tài khoản đã lưu trữ lại, số lịch, việc và thư không đổi.
+- **Production:** sao lưu `C:\TANPHAT-backups\prod-env\20261225T141149`, dump SHA-256 `2D5495F1B21A19EA37DAEAF0C5D132A227C23D2971811C08C69477209A9D7B34`, filestore SHA-256 `10FADA0030D4F83E058295734BE88A6B5383C993F06A15AEFCC3E771E8D0B002`; gói mã nguồn SHA-256 `92891340E1361696A7561CA76636F9580B104139527BFB57E1019724EE3A6A8F`. Số liệu trước và sau giống nhau (72 tài khoản, 4 lịch, 1 phòng, 51 việc, 1058 thư). 312 lượt đọc bằng 52 tài khoản, 0 lỗi, chậm nhất 0,11 giây. Log 0 ERROR.
+- **Hạ tầng:** `tp-9router` 200 và không khởi động lại; không thao tác Hyper-V; máy chủ không khởi động lại.
