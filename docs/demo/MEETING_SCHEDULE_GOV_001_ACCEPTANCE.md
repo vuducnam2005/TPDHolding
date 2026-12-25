@@ -65,3 +65,19 @@ Văn phòng số › bấm **Đặt lịch họp và công tác** để sổ ra 
 - Trường tự thêm chỉ áp dụng cho phòng họp, chưa áp dụng cho lịch họp.
 - Lịch đặt phòng có trước khi nâng cấp được gán “Trong công ty” nhưng không tạo việc cá nhân hồi tố.
 - Trên thanh bên, “Tổng quan” cũng là tên một mục của “Đề xuất và Phê duyệt”; hai mục nằm trong hai nhóm khác nhau.
+
+## 6. Biên nhận phát hành (25/12/2026)
+
+| Hạng mục | DEV | Production |
+|---|---|---|
+| Bản phát hành | `dev-7e283938` | `rel-20261225-004` |
+| Commit | `7e28393802f8ae94377482f204fdd93ffae0f268` | cùng commit |
+| Nâng cấp module | `rc=0`, 0 ERROR | `rc=0`, 0 ERROR |
+| Gói CSS/JS | 200 | 200 qua `https://tpdholding.vn` |
+| Email từ lịch họp | 0 | 0 (`mail.mail` 1058 trước và sau) |
+
+- **Sao lưu Production** `C:\TANPHAT-backups\prod-env\20261225T131917`: dump SHA-256 `4EB4CF922F19694ADFFA3C4C6E28CB2607CE72B9AE80095D2E4D09BFFB10F623`, filestore SHA-256 `605A8D5F929A4DFFFD3A77353DCD83125B8990D9C3AAB9269AB4DD5E66DCD7CA`. Gói mã nguồn SHA-256 `185A1E486C637424A47E1E16EBC5455649D7F3C1642CED99FA94D9873D044673`.
+- **PRE bằng POST trên Production:** 72 tài khoản, 46 nhân viên, 4 lịch (cùng mã băm nội dung), 1 phòng (cùng mã băm), 51 việc, 31 đề xuất, 3363 tin nhắn, 18 thông báo.
+- **DEV, trình duyệt:** 27/27 với một nhân viên và một Admin hệ thống tạm; dữ liệu thử đã dọn, số lịch, việc, thư và phòng về đúng ban đầu.
+- **Production, chỉ đọc:** 52 tài khoản, mỗi tài khoản 6 hàm của các trang, 312 lượt, 0 lỗi, chậm nhất 0,08 giây. 3 tài khoản quản trị cấp cao dùng được Cài đặt; 49 tài khoản còn lại không thấy và bị máy chủ từ chối.
+- **Hạ tầng trước và sau:** tiến trình máy ảo `vmwp` PID 14712 chạy liên tục từ 21/12, `tp-9router` 200 và không khởi động lại.

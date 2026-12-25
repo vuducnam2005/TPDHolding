@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-011 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: biên nhận phát hành DEV và Production `rel-20261225-004` (chỉ tài liệu)
+
+- **Production:** commit `7e28393802f8ae94377482f204fdd93ffae0f268`, sao lưu trước phát hành `20261225T131917`, health 200, 0 ERROR; số liệu PRE bằng POST. Chi tiết: `docs/demo/MEETING_SCHEDULE_GOV_001_ACCEPTANCE.md` mục 6.
+
 ## CHG-20261225-010 — 2026-12-25 — `MEETING-SCHEDULE-GOV-001`: Đặt lịch họp và công tác (`tp_personal_tools 20.0.3.0.0`, `tp_web_home 20.0.5.4.0`, `tp_branding 20.0.2.15.0`, `tp_enterprise_ops 20.0.2.4.0`)
 
 - **Dữ liệu:** `calendar.event` thêm phạm vi (trong/ngoài công ty), loại lịch, địa điểm ngoài, đơn vị đối tác, chủ trì, ghi chú chuẩn bị, giờ hoàn thành; `project.task` thêm liên kết lịch và người tham gia. Migration `20.0.3.0.0` gán phạm vi “Trong công ty” cho lịch đặt phòng đã có, không tạo việc cho các lịch cũ.

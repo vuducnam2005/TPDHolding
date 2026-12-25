@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T06:04:17.172534+00:00",
-  "last_change_id": "CHG-20261225-010",
+  "updated_at": "2026-12-25T06:25:01.046959+00:00",
+  "last_change_id": "CHG-20261225-011",
   "code_digest": "e1cb0feca8707dfecbe4f7ec18518bd1dbb748fdc248f0c38ab5c8a1e1774460",
   "code_file_count": 1057,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "f02d4375fff46890a0e51c4204187fe51d4437fc8ce6257badada8aa42bab021",
-    "docs/CHANGELOG.md": "4a8769d1eac4854e17ff14ec98b3cace8cb50b4ca0a8ffd2041df742a2c04651",
+    "docs/PROJECT_STATUS.md": "8c3e3edf2ab05428afda80b60e055a5189a79b8d19b729b3a739beb99f2ef5c2",
+    "docs/CHANGELOG.md": "7e5d3d58d03b8f9dc21861cbfbfff035b326b36bb5a6818db8d55bdb941b8c78",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,9 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "Odoo tests on a private database: every tp_personal_tools, tp_data_admin, tp_enterprise_ops, tp_web_home, tp_branding (TP_ENV_MODE=production) and tp_admin_delegation class: 0 failed",
-    "Room booking concurrency with two connections: all cases pass, 0 overlapping bookings",
-    "Playwright: 36/36, 30/30, 27/27, 33/33 (four roles, 360-1920 px)",
-    "Upgrade twice from the previous version: rc=0, 0 ERROR; py_compile, ruff E9/F, node --check, XML parse, git diff --check"
+    "Documentation only. DEV: Playwright 27/27, rolled-back business flow. Production rel-20261225-004: health 200, PRE = POST, 312 read-only calls with 0 errors, log 0 ERROR"
   ]
 }
