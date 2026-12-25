@@ -138,23 +138,30 @@ async function run() {
         assert(metrics.docOverflow <= 0, `Desktop horizontal overflow: ${metrics.docOverflow}`);
 
         const avatarStats = await page.evaluate(() => {
-            const personAvatars = document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_person_cell .o_tp_ant_avatar");
-            const actorAvatars = document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_actor_cell .o_tp_ant_avatar");
+            const personAvatars = Array.from(document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_person_cell .o_tp_ant_avatar"));
+            const actorAvatars = Array.from(document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_actor_cell .o_tp_ant_avatar"));
             const imgs = Array.from(document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_avatar img"));
             const brokenImgs = imgs.filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.src);
             const specificDiffs = document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_chg_new").length;
+            const nonFlexAvatars = [...personAvatars, ...actorAvatars]
+                .slice(0, 10)
+                .map((el) => getComputedStyle(el).display)
+                .filter((d) => d !== "flex" && d !== "inline-flex");
             return {
                 personAvatarCount: personAvatars.length,
                 actorAvatarCount: actorAvatars.length,
                 imgCount: imgs.length,
                 brokenImgs,
                 specificDiffs,
+                nonFlexAvatars,
             };
         });
         assert(avatarStats.personAvatarCount > 0, "Expected employee avatars in outer audit table");
         assert(avatarStats.actorAvatarCount > 0, "Expected actor avatars in outer audit table");
         assert.equal(avatarStats.brokenImgs.length, 0, `Broken avatar images: ${JSON.stringify(avatarStats.brokenImgs)}`);
+        assert.equal(avatarStats.nonFlexAvatars.length, 0, `Avatar lost flex centering: ${JSON.stringify(avatarStats.nonFlexAvatars)}`);
         assert(avatarStats.specificDiffs > 0, "Expected specific new-value pills in Chi tiết chỉnh sửa column");
+        console.log("AVATAR_STATS:", JSON.stringify(avatarStats));
 
         if (f.editedEmployeeName) {
             const matchingRows = await page
@@ -165,6 +172,18 @@ async function run() {
         }
 
         await page.screenshot({ path: path.join(f.output, "audit-list-desktop.png") });
+        if (avatarStats.imgCount > 0) {
+            await page.evaluate(() => {
+                const firstImgRow = document.querySelector(".o_tp_hr_audit_list tbody .o_tp_ant_avatar img")?.closest("tr");
+                firstImgRow?.scrollIntoView({ block: "center" });
+            });
+            await page.waitForTimeout(300);
+            await page.screenshot({ path: path.join(f.output, "audit-list-photos-desktop.png") });
+            await page.evaluate(() => {
+                const scroller = document.querySelector(".o_tp_hr_audit_list .o_list_renderer");
+                if (scroller) scroller.scrollTop = 0;
+            });
+        }
 
         // 2. Desktop detail view (Ant Design Hero Avatar + Metadata + Before/After diff table, zero raw JSON)
         const targetRow = f.editedEmployeeName

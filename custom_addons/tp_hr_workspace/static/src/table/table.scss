@@ -399,24 +399,28 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
 }
 
 .o_tp_ant_avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    overflow: hidden;
-    flex-shrink: 0;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    line-height: 1 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    flex-shrink: 0 !important;
     user-select: none;
-    font-weight: 600;
+    font-weight: 600 !important;
     letter-spacing: 0.01em;
     border: 1px solid rgba(0, 0, 0, 0.06);
     background: #e6f4ff;
     color: #0958d9;
 
     img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        display: block !important;
+        margin: 0 !important;
     }
 
     &.tp-avatar-zoomable {
@@ -739,17 +743,17 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
 
             th.o_list_record_selector,
             td.o_list_record_selector {
-                width: 42px !important;
-                min-width: 42px !important;
-                padding-inline: 14px 6px;
+                width: 38px !important;
+                min-width: 38px !important;
+                padding-inline: 12px 4px;
             }
 
             th[data-name="time_display"],
             td[name="time_display"],
             th[data-name="create_date"],
             td[name="create_date"] {
-                width: 144px !important;
-                min-width: 138px !important;
+                width: 132px !important;
+                min-width: 128px !important;
                 white-space: nowrap !important;
                 font-variant-numeric: tabular-nums;
             }
@@ -762,15 +766,15 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
 
             th[data-name="action"],
             td[name="action"] {
-                width: 156px !important;
-                min-width: 148px !important;
+                width: 136px !important;
+                min-width: 130px !important;
                 white-space: nowrap !important;
             }
 
             th[data-name="employee_code"],
             td[name="employee_code"] {
-                width: 96px !important;
-                min-width: 88px !important;
+                width: 80px !important;
+                min-width: 74px !important;
                 white-space: nowrap !important;
             }
 
@@ -786,14 +790,14 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
             td[name="person_display"],
             th[data-name="employee_name"],
             td[name="employee_name"] {
-                width: 240px !important;
-                min-width: 210px !important;
+                width: 214px !important;
+                min-width: 196px !important;
             }
 
             th[data-name="reason_display"],
             td[name="reason_display"] {
                 width: auto !important;
-                min-width: 300px !important;
+                min-width: 330px !important;
             }
 
             td[name="reason_display"] {
@@ -811,17 +815,22 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
 
             th[data-name="actor_name"],
             td[name="actor_name"] {
-                width: 184px !important;
-                min-width: 162px !important;
+                width: 176px !important;
+                min-width: 164px !important;
+                padding-inline-end: 26px !important;
                 white-space: nowrap !important;
             }
 
             th.o_list_controller,
             td.o_list_controller,
             th.o_list_actions_header {
-                width: 38px !important;
-                min-width: 38px !important;
+                width: 34px !important;
+                min-width: 34px !important;
                 padding-inline: 4px 10px;
+                background: #fafafa;
+            }
+            tbody td.o_list_controller {
+                background: inherit;
             }
         }
     }

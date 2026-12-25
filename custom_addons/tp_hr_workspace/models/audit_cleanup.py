@@ -607,12 +607,12 @@ class AuditCleanup(models.Model):
         p_cls = f'o_tp_ant_av_p{int(palette) % 6}'
         if avatar_url:
             return Markup(
-                '<span class="o_tp_ant_avatar {size_cls} {p_cls}">'
+                '<div class="o_tp_ant_avatar {size_cls} {p_cls}">'
                 '<img src="{url}" alt="" loading="lazy"/>'
-                '</span>'
+                '</div>'
             ).format(size_cls=size_cls, p_cls=p_cls, url=escape(avatar_url))
         return Markup(
-            '<span class="o_tp_ant_avatar o_tp_ant_avatar_text {size_cls} {p_cls}">{ini}</span>'
+            '<div class="o_tp_ant_avatar o_tp_ant_avatar_text {size_cls} {p_cls}">{ini}</div>'
         ).format(size_cls=size_cls, p_cls=p_cls, ini=escape(initials))
 
     @api.depends(
@@ -734,7 +734,7 @@ class AuditCleanup(models.Model):
                 ),
                 (
                     'Người thực hiện',
-                    Markup('<span class="o_tp_ant_inline_actor">{av}<span>{nm}</span></span>').format(
+                    Markup('<div class="o_tp_ant_inline_actor">{av}<span>{nm}</span></div>').format(
                         av=actor_av_sm, nm=escape(actor_name),
                     ),
                 ),

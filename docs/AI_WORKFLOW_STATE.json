@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T04:53:16.099440+00:00",
-  "last_change_id": "CHG-20261225-006",
-  "code_digest": "cb5ccf4619cafc8ae90d4aea66714289ae66692ba3c99e02f67894c916f742ac",
+  "updated_at": "2026-12-25T04:59:28.349089+00:00",
+  "last_change_id": "CHG-20261225-007",
+  "code_digest": "78145e4c960e134aaaf22e6f9a2569c3d0b2b434a9da01d4247eba71991b8636",
   "code_file_count": 1031,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "be02d240740c666c5c6d88863dc1d4c113c6b12e11e717d48dce0241ff629f16",
-    "docs/CHANGELOG.md": "a763d99e064159574a9f1f4ad423a84b6d741f186389c5e8bc4b8fc05af24a05",
+    "docs/PROJECT_STATUS.md": "f95802167de26b52673734415bb75efe52383e866da645e45aa6ee9dc6cebf1a",
+    "docs/CHANGELOG.md": "15492b4278e749c366a7df8262595687e6f3bfd446e27ff28c1fffbb230675b8",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "DEV 127.0.0.1:8079 Gate 4 Playwright E2E 83+20 navs PASS (0 errors); PROD https://tpdholding.vn rel-20261225-002 (c0c6e7e48) released with backup 20261225T114120, verify_public_urls.py 100% PASS, bundles 2bcd73f/5f3bfc8 HTTP 200, PRE==POST SQL parity 100%, orphan_table=NONE, orphan_col=0, PROD_ERR_COUNT=0"
+    "py_compile + XML ET.parse + libsass (47086B) + node --check + ruff + git diff --check: PASS"
   ]
 }

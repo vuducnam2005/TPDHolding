@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-007 — 2026-12-25 — Tinh chỉnh căn tâm chữ viết tắt Avatar và khoảng đệm cột “Người thực hiện” trên “Nhật ký hồ sơ” (`tp_hr_workspace 20.0.1.36.2`)
+
+- Đổi phần tử `.o_tp_ant_avatar` sang `<div>` kèm khóa `inline-flex` chính tâm để không bị rule `.o_list_char span:not(.o_m2o_avatar)` của Odoo ghi đè thành `inline-block`; mở rộng khoảng đệm phải cho tiêu đề `"Người thực hiện"` không chạm nút chọn cột và tối ưu độ rộng các cột để pill *Trước → Sau* hiển thị trọn trên 1 dòng.
+
 ## CHG-20261225-006 — 2026-12-25 — Biên nhận kiểm chứng Cổng QA 4 trên DEV (`127.0.0.1:8079`) & phát hành Production `rel-20261225-002` (`c0c6e7e48`) lên `https://tpdholding.vn` cho `SEC-QA-CLEANUP-001` (`CHG-20261225-004`)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git, không rebuild/restart/upgrade thêm ứng dụng).

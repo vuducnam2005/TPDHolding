@@ -18,10 +18,10 @@
 <t t-name="tp_hr_workspace.DateTimeCell"><span class="o_tp_hr_datetime" t-out="this.value"/></t>
 <t t-name="tp_hr_workspace.AuditPersonCell">
  <div class="o_tp_ant_person_cell">
-  <span t-if="this.showPhoto" t-att-class="'o_tp_ant_avatar o_tp_ant_av_md tp-avatar-zoomable ' + this.paletteClass" title="Bấm để xem ảnh lớn" t-on-click.stop="this.openPreview">
+  <div t-if="this.showPhoto" t-att-class="'o_tp_ant_avatar o_tp_ant_av_md tp-avatar-zoomable ' + this.paletteClass" title="Bấm để xem ảnh lớn" t-on-click.stop="this.openPreview">
    <img t-att-src="this.avatarUrl" alt="" loading="lazy" t-on-error="this.onImgError"/>
-  </span>
-  <span t-else="" t-att-class="'o_tp_ant_avatar o_tp_ant_avatar_text o_tp_ant_av_md ' + this.paletteClass" t-out="this.initials"/>
+  </div>
+  <div t-else="" t-att-class="'o_tp_ant_avatar o_tp_ant_avatar_text o_tp_ant_av_md ' + this.paletteClass" t-out="this.initials"/>
   <div class="o_tp_ant_person_meta">
    <div class="o_tp_ant_person_name" t-out="this.name"/>
    <div t-if="this.subline" class="o_tp_ant_person_sub" t-out="this.subline"/>
@@ -30,10 +30,10 @@
 </t>
 <t t-name="tp_hr_workspace.AuditActorCell">
  <div class="o_tp_ant_actor_cell">
-  <span t-if="this.showPhoto" t-att-class="'o_tp_ant_avatar o_tp_ant_av_sm ' + this.paletteClass">
+  <div t-if="this.showPhoto" t-att-class="'o_tp_ant_avatar o_tp_ant_av_sm ' + this.paletteClass">
    <img t-att-src="this.avatarUrl" alt="" loading="lazy" t-on-error="this.onImgError"/>
-  </span>
-  <span t-else="" t-att-class="'o_tp_ant_avatar o_tp_ant_avatar_text o_tp_ant_av_sm ' + this.paletteClass" t-out="this.initials"/>
+  </div>
+  <div t-else="" t-att-class="'o_tp_ant_avatar o_tp_ant_avatar_text o_tp_ant_av_sm ' + this.paletteClass" t-out="this.initials"/>
   <span class="o_tp_ant_actor_name" t-out="this.name"/>
  </div>
 </t>
