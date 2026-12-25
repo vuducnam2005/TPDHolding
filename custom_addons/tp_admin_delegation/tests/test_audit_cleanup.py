@@ -1,10 +1,12 @@
 import base64
+from datetime import timedelta
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from PIL import Image
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
@@ -211,6 +213,72 @@ class TestAuditCleanup(DelegationCase):
         self.assertIn(tombstone, Audit._tp_removed_identities(self.company.id, ['997']))
 
         # Surviving hr.employee row must display merged changes from hidden res.users/res.partner siblings
-        r_emp.invalidate_recordset(['reason_display', 'change_details_html'])
+        r_emp.invalidate_recordset(['reason_display', 'change_details_html', 'audit_ui_payload'])
         self.assertIn('tài khoản của nhân viên', r_emp.reason_display)
         self.assertIn('ảnh đại diện', r_emp.reason_display)
+
+    def test_consecutive_duplicate_profile_saves_and_specific_ui_payload(self):
+        Audit = self.env['tp.hr.employee.audit']
+        # Normalize any pre-existing historical duplicates in the test DB snapshot first.
+        Audit._tp_deduplicate_cascade_audit()
+        self.assertEqual(Audit._tp_deduplicate_cascade_audit(), 0)
+
+        emp = self.employees[1]
+        user = self.users[1]
+        base_dt = fields.Datetime.now() - timedelta(hours=2)
+
+        # Simulate two back-to-back identical avatar-only saves 18 seconds apart (TP057 / TP037 pattern)
+        dup_a, dup_b = Audit._tp_record([
+            {
+                'action': 'account_profile_change',
+                'employee_ref': emp.id,
+                'employee_name': emp.name,
+                'employee_code': emp.tp_employee_code,
+                'company_id': self.company.id,
+                'account_ref': user.id,
+                'account_login': user.login,
+                'reason': f'Cập nhật tài khoản/hồ sơ qua hr.employee #{emp.id}',
+                'snapshot': {'model': 'hr.employee', 'record_id': emp.id, 'changes': {},
+                             'image_changed': True, 'credential_changed': False},
+            },
+            {
+                'action': 'account_profile_change',
+                'employee_ref': emp.id,
+                'employee_name': emp.name,
+                'employee_code': emp.tp_employee_code,
+                'company_id': self.company.id,
+                'account_ref': user.id,
+                'account_login': user.login,
+                'reason': f'Cập nhật tài khoản/hồ sơ qua hr.employee #{emp.id}',
+                'snapshot': {'model': 'hr.employee', 'record_id': emp.id, 'changes': {},
+                             'image_changed': True, 'credential_changed': False},
+            },
+        ])
+        self.env.cr.execute(
+            'UPDATE tp_nhat_ky_ho_so_nhan_vien SET create_date = %s WHERE id = %s',
+            [base_dt, dup_a.id],
+        )
+        self.env.cr.execute(
+            'UPDATE tp_nhat_ky_ho_so_nhan_vien SET create_date = %s WHERE id = %s',
+            [base_dt + timedelta(seconds=18), dup_b.id],
+        )
+        (dup_a | dup_b).invalidate_recordset(['create_date'])
+
+        hidden = Audit._tp_deduplicate_cascade_audit()
+        self.assertEqual(hidden, 1, 'Consecutive identical technical save within 180s must collapse to 1 active row')
+        self.assertFalse(dup_a.active)
+        self.assertTrue(dup_b.active)
+
+        # Password change must record specific credential_kinds and render clear Vietnamese diff without raw JSON
+        before_pwd_ids = set(Audit.sudo().with_context(active_test=False).search([]).ids)
+        user.with_user(self.admin).write({'password': 'SyntheticNewPassword!2026'})
+        pwd_row = Audit.search([('id', 'not in', list(before_pwd_ids)), ('account_ref', '=', user.id)])
+        self.assertEqual(len(pwd_row), 1)
+        self.assertEqual(pwd_row.snapshot.get('credential_kinds'), ['password'])
+        self.assertIn('mật khẩu đăng nhập', pwd_row.reason_display)
+        payload = pwd_row.audit_ui_payload
+        self.assertTrue(payload['person']['initials'])
+        self.assertEqual(payload['items'][0]['field'], 'Mật khẩu đăng nhập')
+        self.assertIn('Đã đặt mật khẩu mới', payload['items'][0]['after'])
+        self.assertNotIn('model', str(pwd_row.change_details_html))
+        self.assertNotIn('Mã chấm công', str(pwd_row.detail_meta_html))

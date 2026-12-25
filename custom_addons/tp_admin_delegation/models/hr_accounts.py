@@ -12,6 +12,7 @@ from .delegation import (
 )
 from .guards import (
     _ACCOUNT,
+    _SKIP_PROFILE_AUDIT,
     account_actor_uid,
     account_target_kind,
     assert_can_manage_account_targets,
@@ -135,7 +136,7 @@ class DelegatedAccountUser(models.Model):
             before = {key: self[key] for key in ('active', 'tp_hr_locked', 'tp_lock_revision')}
             result = super(
                 DelegatedAccountUser,
-                self.with_context(_tp_skip_profile_audit=True),
+                self.with_context(_tp_skip_profile_audit=_SKIP_PROFILE_AUDIT),
             )._tp_set_account_lock(locked, reason)
             actor = self.env['res.users'].sudo().browse(account_actor_uid(self.env))
             employees = self.env['hr.employee'].sudo().with_context(active_test=False).search([

@@ -16,6 +16,45 @@
 <t t-name="tp_hr_workspace.IdentityCell"><div class="o_tp_hr_identity_content"><img t-if="this.isEmployee" class="tp-avatar-zoomable" t-att-src="this.avatarUrl" alt="" title="Bấm để xem ảnh lớn" role="button" tabindex="0" loading="lazy" t-on-click.stop="this.openAvatarPreview" t-on-keydown="this.onAvatarKeydown"/><t t-else=""><i class="oi o_tp_hr_org_icon" data-icon="account_tree" aria-hidden="true"/><i t-att-class="'o_tag o_tp_hr_color_dot o_tag_color_' + this.props.record.data.color" aria-hidden="true"/></t><div t-out="this.props.record.data[this.props.name]"/></div></t>
 <t t-name="tp_hr_workspace.CountCell"><button class="btn btn-link o_tp_hr_count" t-on-click.stop="this.open" title="Xem nhân viên đang sử dụng hồ sơ"><t t-out="this.props.record.data[this.props.name]"/> <span class="visually-hidden">nhân viên</span></button></t>
 <t t-name="tp_hr_workspace.DateTimeCell"><span class="o_tp_hr_datetime" t-out="this.value"/></t>
+<t t-name="tp_hr_workspace.AuditPersonCell">
+ <div class="o_tp_ant_person_cell">
+  <span t-if="this.showPhoto" t-att-class="'o_tp_ant_avatar o_tp_ant_av_md tp-avatar-zoomable ' + this.paletteClass" title="Bấm để xem ảnh lớn" t-on-click.stop="this.openPreview">
+   <img t-att-src="this.avatarUrl" alt="" loading="lazy" t-on-error="this.onImgError"/>
+  </span>
+  <span t-else="" t-att-class="'o_tp_ant_avatar o_tp_ant_avatar_text o_tp_ant_av_md ' + this.paletteClass" t-out="this.initials"/>
+  <div class="o_tp_ant_person_meta">
+   <div class="o_tp_ant_person_name" t-out="this.name"/>
+   <div t-if="this.subline" class="o_tp_ant_person_sub" t-out="this.subline"/>
+  </div>
+ </div>
+</t>
+<t t-name="tp_hr_workspace.AuditActorCell">
+ <div class="o_tp_ant_actor_cell">
+  <span t-if="this.showPhoto" t-att-class="'o_tp_ant_avatar o_tp_ant_av_sm ' + this.paletteClass">
+   <img t-att-src="this.avatarUrl" alt="" loading="lazy" t-on-error="this.onImgError"/>
+  </span>
+  <span t-else="" t-att-class="'o_tp_ant_avatar o_tp_ant_avatar_text o_tp_ant_av_sm ' + this.paletteClass" t-out="this.initials"/>
+  <span class="o_tp_ant_actor_name" t-out="this.name"/>
+ </div>
+</t>
+<t t-name="tp_hr_workspace.AuditChangesCell">
+ <div class="o_tp_ant_changes_cell">
+  <t t-if="this.hasItems">
+   <div t-foreach="this.visibleItems" t-as="item" t-key="item.key" class="o_tp_ant_chg_line">
+    <span class="o_tp_ant_chg_field"><t t-out="item.field"/>:</span>
+    <t t-if="item.isDiff">
+     <span class="o_tp_ant_chg_old" t-out="item.before"/>
+     <span class="o_tp_ant_chg_arrow" aria-hidden="true">→</span>
+     <span class="o_tp_ant_chg_new" t-out="item.after"/>
+    </t>
+    <span t-else="" class="o_tp_ant_chg_new" t-out="item.after"/>
+   </div>
+   <div t-if="this.hiddenCount" class="o_tp_ant_chg_more">+<t t-out="this.hiddenCount"/> mục khác (bấm để xem đầy đủ)</div>
+   <div t-if="this.note" class="o_tp_ant_chg_note">Ghi chú: <t t-out="this.note"/></div>
+  </t>
+  <span t-else="" class="o_tp_ant_chg_fallback" t-out="this.fallbackText"/>
+ </div>
+</t>
 <t t-name="tp_hr_workspace.ActiveCell"><span t-att-class="'badge ' + (this.props.record.data[this.props.name] ? 'text-bg-success' : 'text-bg-secondary')" t-out="this.props.record.data[this.props.name] ? 'Đang sử dụng' : 'Ngừng sử dụng'"/></t>
 <t t-name="tp_hr_workspace.EmploymentCell"><span t-if="this.props.readonly" t-att-class="'o_tp_hr_employment badge o_tp_hr_employment_' + (this.value || 'unknown')" t-out="this.label"/><select t-else="" class="o_input" aria-label="Loại hình lao động" t-on-change="this.change"><option value="" t-att-selected="!this.value">Chưa khai báo</option><option value="short_term" t-att-selected="this.value === 'short_term'">Ngắn hạn</option><option value="long_term" t-att-selected="this.value === 'long_term'">Dài hạn</option><option value="outsourced" t-att-selected="this.value === 'outsourced'">Thuê khoán</option></select></t>
 <t t-name="tp_hr_workspace.EmployeeReorderLayout" t-inherit="tp_hr_workspace.ListRenderer" t-inherit-mode="extension">

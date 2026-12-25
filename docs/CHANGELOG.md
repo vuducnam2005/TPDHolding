@@ -1,5 +1,11 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-005 — 2026-12-25 — `HR-AUDIT-UI-002`: Bổ sung Avatar, hiển thị rõ chi tiết chỉnh sửa *Trước → Sau*, bỏ JSON kỹ thuật thô và gộp bản ghi lặp liên tiếp trên “Nhật ký hồ sơ” (`tp_hr_workspace 20.0.1.36.2`, `tp_admin_delegation 20.0.3.3.3`)
+
+- **Bảng danh sách & trang chi tiết Ant Design v5 (`/app/nhan-su/nhat-ky-ho-so`):** bổ sung avatar tròn cho cột *Nhân viên* (`36px`, có xem ảnh lớn & chữ viết tắt pastel dự phòng không bao giờ lỗi 404/403), *Người thực hiện* (`28px`) và đầu trang chi tiết (`56px`); đổi cột *Chi tiết chỉnh sửa* hiển thị trực tiếp từng mục thay đổi kèm pill *Giá trị cũ → Giá trị mới* (phân biệt rõ *Mật khẩu đăng nhập* với *Xác thực 2 lớp 2FA*); gỡ bỏ hoàn toàn khối `<details>Dữ liệu kỹ thuật` chứa JSON thô và trường `Mã chấm công` khỏi trang chi tiết.
+- **Chống lặp bản ghi liên tiếp & bảo mật ngữ cảnh:** mở rộng `_tp_deduplicate_cascade_audit()` + migration `20.0.1.36.2` tự động ẩn các bản ghi `account_profile_change` kỹ thuật trùng chữ ký liên tiếp trong `<= 180s` (`0` xóa vật lý, giữ nguyên tombstone); gộp trực tiếp lần lưu ảnh/mật khẩu lặp trong `90s` và khóa `_tp_skip_profile_audit` / `_tp_enti_image_sync` bằng `object()` sentinel.
+- **Kiểm tra:** `py_compile`, XML, Sass, `node --check`, `ruff` (`0` lỗi), `git diff --check`; Odoo `TestAuditCleanup` (`8/8 PASS`), `TestAdminAccountPolicy` (`7/7 PASS`), `TestSecQa001SupremeProtection` (`1/1 PASS`), `TestTableFilterHr.test_01` (`1/1 PASS`).
+
 ## CHG-20261225-004 — 2026-12-25 — `SEC-QA-CLEANUP-001`: Tổng kiểm toán bảo mật AppSec/Data Privacy, gỡ sạch 100% tên miền cũ `tpone.tadic.vn`, tinh gọn dead code/schema DB & QA 360° (17 addon `tp_*`, `scripts/`, `services/tp_device_gateway`)
 
 - **Chuẩn hóa tên miền (`https://tpdholding.vn` duy nhất, DEV `http://127.0.0.1:8079`):** Gỡ sạch 100% `tpone.tadic.vn` trên Passkey/Branding tests, `scripts/tp_dev_refresh.py`, `scripts/verify_public_urls.py`, `scripts/tp_env_ctl.ps1`, `AGENTS.md`, `CLAUDE.md`, `docs/operations/*`, `ops/runbooks/*` (`0` kết quả `git grep` trên toàn bộ code, scripts, services, frontend, ops và tài liệu hiện hành).

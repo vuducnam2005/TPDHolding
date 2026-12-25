@@ -1729,3 +1729,158 @@ registry.category("fields").add("tp_hr_datetime", {
     component: HrDateTimeCell,
     supportedTypes: ["datetime"],
 });
+
+export class HrAuditPersonCell extends Component {
+    static template = "tp_hr_workspace.AuditPersonCell";
+    props = useProps(standardFieldProps);
+
+    setup() {
+        this.tpAvatarPreview = this.env.services?.tp_avatar_preview || null;
+        this.state = proxy({ imgError: false });
+    }
+
+    get person() {
+        return this.props.record.data?.audit_ui_payload?.person || {};
+    }
+
+    get showPhoto() {
+        return Boolean(this.person.avatar_url && !this.state.imgError);
+    }
+
+    get avatarUrl() {
+        return this.person.avatar_url || "";
+    }
+
+    get initials() {
+        return this.person.initials || "NV";
+    }
+
+    get paletteClass() {
+        const idx = typeof this.person.palette === "number" ? this.person.palette % 6 : 0;
+        return `o_tp_ant_av_p${idx}`;
+    }
+
+    get name() {
+        return this.person.name || this.props.record.data[this.props.name] || "—";
+    }
+
+    get subline() {
+        const parts = [];
+        if (this.person.login) {
+            parts.push(`@${this.person.login}`);
+        }
+        if (this.person.dept) {
+            parts.push(this.person.dept);
+        } else if (this.person.job) {
+            parts.push(this.person.job);
+        }
+        return parts.join(" · ");
+    }
+
+    onImgError() {
+        this.state.imgError = true;
+    }
+
+    openPreview(ev) {
+        if (!this.showPhoto || !this.tpAvatarPreview) {
+            return;
+        }
+        ev?.preventDefault?.();
+        ev?.stopPropagation?.();
+        this.tpAvatarPreview.open({
+            url: this.person.avatar_full_url || this.avatarUrl,
+            fallbackUrl: this.avatarUrl,
+            title: this.name,
+            subtitle: [this.person.code, this.person.dept, this.person.job].filter(Boolean).join(" · "),
+        });
+    }
+}
+registry.category("fields").add("tp_hr_audit_person", {
+    component: HrAuditPersonCell,
+    supportedTypes: ["char"],
+});
+
+export class HrAuditActorCell extends Component {
+    static template = "tp_hr_workspace.AuditActorCell";
+    props = useProps(standardFieldProps);
+
+    setup() {
+        this.state = proxy({ imgError: false });
+    }
+
+    get actor() {
+        return this.props.record.data?.audit_ui_payload?.actor || {};
+    }
+
+    get showPhoto() {
+        return Boolean(this.actor.avatar_url && !this.state.imgError);
+    }
+
+    get avatarUrl() {
+        return this.actor.avatar_url || "";
+    }
+
+    get initials() {
+        return this.actor.initials || "HT";
+    }
+
+    get paletteClass() {
+        const idx = typeof this.actor.palette === "number" ? this.actor.palette % 6 : 0;
+        return `o_tp_ant_av_p${idx}`;
+    }
+
+    get name() {
+        return this.actor.name || this.props.record.data[this.props.name] || "Hệ thống";
+    }
+
+    onImgError() {
+        this.state.imgError = true;
+    }
+}
+registry.category("fields").add("tp_hr_audit_actor", {
+    component: HrAuditActorCell,
+    supportedTypes: ["char"],
+});
+
+export class HrAuditChangesCell extends Component {
+    static template = "tp_hr_workspace.AuditChangesCell";
+    props = useProps(standardFieldProps);
+
+    get payload() {
+        return this.props.record.data?.audit_ui_payload || {};
+    }
+
+    get rawItems() {
+        return Array.isArray(this.payload.items) ? this.payload.items : [];
+    }
+
+    get hasItems() {
+        return this.rawItems.length > 0;
+    }
+
+    get visibleItems() {
+        return this.rawItems.slice(0, 3).map((item, idx) => ({
+            key: idx,
+            field: item.field || "Thông tin",
+            isDiff: item.kind === "diff",
+            before: item.before || "—",
+            after: item.after || "—",
+        }));
+    }
+
+    get hiddenCount() {
+        return this.rawItems.length > 3 ? this.rawItems.length - 3 : 0;
+    }
+
+    get note() {
+        return this.payload.note || "";
+    }
+
+    get fallbackText() {
+        return this.payload.headline || this.props.record.data[this.props.name] || "—";
+    }
+}
+registry.category("fields").add("tp_hr_audit_changes", {
+    component: HrAuditChangesCell,
+    supportedTypes: ["text", "char"],
+});

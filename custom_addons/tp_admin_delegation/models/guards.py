@@ -9,6 +9,7 @@ and preservation of HR-DELEGATE-FIX-001 field-group privacy for non-HR users.
 """
 import base64
 import contextlib
+from datetime import timedelta
 import hashlib
 from typing import Any
 
@@ -24,6 +25,7 @@ from .delegation import (
     _system_protected_users,
 )
 from odoo.addons.tp_hr_workspace.models.audit_cleanup import _HIDE
+from odoo.addons.tp_hr_workspace.models.identity import _ENTI_IMAGE_SYNC
 from odoo.addons.tp_hr_workspace.models.my_profile import (
     SELF_EDITABLE_MANY2ONE_FIELDS,
     SELF_EDITABLE_SCALAR_FIELDS,
@@ -35,6 +37,7 @@ _PROFILE = object()
 _PROFILE_CREATE = object()
 _SETTINGS_EXEC = object()
 _MFA_COUNTER = object()
+_SKIP_PROFILE_AUDIT = object()
 
 _SELF_FIELDS = set(SELF_EDITABLE_SCALAR_FIELDS) | set(SELF_EDITABLE_MANY2ONE_FIELDS)
 _VERSION_EDIT_STAMPS = frozenset({'last_modified_date', 'last_modified_uid'})
@@ -939,6 +942,9 @@ def _profile_audit_write_scope(records):
 
 def _flush_profile_audit_batch(env, batch, dedicated):
     rows = []
+    Audit = env['tp.hr.employee.audit'].sudo()
+    now = fields.Datetime.now()
+    recent_cutoff = now - timedelta(seconds=90)
     for target_key, entry in batch.items():
         changes = dict(entry['changes'])
         for primary_field, synced_field in (
@@ -971,6 +977,48 @@ def _flush_profile_audit_batch(env, batch, dedicated):
             continue
         if not changes and not entry['image_changed'] and not entry['credential_changed']:
             continue
+
+        cred_kinds = sorted(entry.get('credential_kinds') or ())
+        if not changes and (entry['image_changed'] or entry['credential_changed']):
+            dup_domain = [
+                ('action', '=', 'account_profile_change'),
+                ('active', '=', True),
+                ('company_id', '=', entry['company_id']),
+                ('actor_id', '=', entry['actor_id']),
+                ('create_date', '>=', recent_cutoff),
+            ]
+            if entry['employee_ref'] and entry['account_ref']:
+                dup_domain += ['|', ('employee_ref', '=', entry['employee_ref']), ('account_ref', '=', entry['account_ref'])]
+            elif entry['employee_ref']:
+                dup_domain.append(('employee_ref', '=', entry['employee_ref']))
+            elif entry['account_ref']:
+                dup_domain.append(('account_ref', '=', entry['account_ref']))
+            else:
+                dup_domain = []
+            if dup_domain:
+                recent_dups = Audit.search(dup_domain).filtered(
+                    lambda r: not ((r.snapshot or {}).get('changes') or {})
+                    and bool((r.snapshot or {}).get('image_changed')) == bool(entry['image_changed'])
+                    and bool((r.snapshot or {}).get('credential_changed')) == bool(entry['credential_changed'])
+                    and sorted((r.snapshot or {}).get('credential_kinds') or ()) == cred_kinds
+                )
+                if recent_dups:
+                    recent_dups.with_context(_tp_hide_audit=_HIDE).write({
+                        'active': False,
+                        'hidden_at': now,
+                    })
+
+        snap_payload = {
+            'model': entry['model'],
+            'record_id': entry['record_id'],
+            'models': entry['models'],
+            'changes': changes,
+            'image_changed': entry['image_changed'],
+            'credential_changed': entry['credential_changed'],
+        }
+        if cred_kinds:
+            snap_payload['credential_kinds'] = cred_kinds
+
         rows.append({
             'action': 'account_profile_change',
             'employee_ref': entry['employee_ref'],
@@ -987,14 +1035,7 @@ def _flush_profile_audit_batch(env, batch, dedicated):
                 model=entry['model'],
                 id=entry['record_id'],
             ),
-            'snapshot': {
-                'model': entry['model'],
-                'record_id': entry['record_id'],
-                'models': entry['models'],
-                'changes': changes,
-                'image_changed': entry['image_changed'],
-                'credential_changed': entry['credential_changed'],
-            },
+            'snapshot': snap_payload,
         })
     if rows:
         env['tp.hr.employee.audit']._tp_record(rows)
@@ -1020,8 +1061,8 @@ def _profile_audit_snapshot(records, vals):
 
 def _record_profile_audit(records, vals, before):
     if (
-        records.env.context.get('_tp_skip_profile_audit')
-        or records.env.context.get('_tp_enti_image_sync')
+        records.env.context.get('_tp_skip_profile_audit') is _SKIP_PROFILE_AUDIT
+        or records.env.context.get('_tp_enti_image_sync') is _ENTI_IMAGE_SYNC
     ):
         return
     after = _profile_audit_snapshot(records, vals)
@@ -1038,7 +1079,12 @@ def _record_profile_audit(records, vals, before):
         image_changed = any(key.startswith('image_') for key in raw_changed)
         changed = {key: diff for key, diff in raw_changed.items() if not key.startswith('image_')}
         # Binary contents and credentials never enter the audit payload.
-        credential_changed = bool(set(vals) & {'password', 'new_password', 'totp_secret'})
+        cred_kinds = set()
+        if set(vals) & {'password', 'new_password'}:
+            cred_kinds.add('password')
+        if 'totp_secret' in vals:
+            cred_kinds.add('totp')
+        credential_changed = bool(cred_kinds)
         if not changed and not credential_changed and not image_changed:
             continue
         if record._name == 'hr.employee':
@@ -1087,6 +1133,7 @@ def _record_profile_audit(records, vals, before):
                 'field_prios': {},
                 'image_changed': False,
                 'credential_changed': False,
+                'credential_kinds': set(),
             }
             batch[target_key] = entry
         else:
@@ -1123,6 +1170,7 @@ def _record_profile_audit(records, vals, before):
 
         entry['image_changed'] = entry['image_changed'] or image_changed
         entry['credential_changed'] = entry['credential_changed'] or credential_changed
+        entry['credential_kinds'].update(cred_kinds)
 
     if flush_immediately and batch:
         _flush_profile_audit_batch(records.env, batch, {})

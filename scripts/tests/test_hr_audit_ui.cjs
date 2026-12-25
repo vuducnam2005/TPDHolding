@@ -125,7 +125,7 @@ async function run() {
         const headerTexts = metrics.headers.map((h) => h.text);
         assert.deepEqual(
             headerTexts,
-            ["Thời gian", "Thao tác", "Mã NV", "Nhân viên", "Nội dung thay đổi", "Người thực hiện"],
+            ["Thời gian", "Thao tác", "Mã NV", "Nhân viên", "Chi tiết chỉnh sửa", "Người thực hiện"],
             `Unexpected visible columns: ${JSON.stringify(headerTexts)}`
         );
         for (const h of metrics.headers) {
@@ -137,6 +137,25 @@ async function run() {
         assert(metrics.firstRowTop >= metrics.theadBottom - 1, "First row clipped under sticky thead");
         assert(metrics.docOverflow <= 0, `Desktop horizontal overflow: ${metrics.docOverflow}`);
 
+        const avatarStats = await page.evaluate(() => {
+            const personAvatars = document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_person_cell .o_tp_ant_avatar");
+            const actorAvatars = document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_actor_cell .o_tp_ant_avatar");
+            const imgs = Array.from(document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_avatar img"));
+            const brokenImgs = imgs.filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.src);
+            const specificDiffs = document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_chg_new").length;
+            return {
+                personAvatarCount: personAvatars.length,
+                actorAvatarCount: actorAvatars.length,
+                imgCount: imgs.length,
+                brokenImgs,
+                specificDiffs,
+            };
+        });
+        assert(avatarStats.personAvatarCount > 0, "Expected employee avatars in outer audit table");
+        assert(avatarStats.actorAvatarCount > 0, "Expected actor avatars in outer audit table");
+        assert.equal(avatarStats.brokenImgs.length, 0, `Broken avatar images: ${JSON.stringify(avatarStats.brokenImgs)}`);
+        assert(avatarStats.specificDiffs > 0, "Expected specific new-value pills in Chi tiết chỉnh sửa column");
+
         if (f.editedEmployeeName) {
             const matchingRows = await page
                 .locator(".o_tp_hr_audit_list tbody tr.o_data_row")
@@ -147,16 +166,28 @@ async function run() {
 
         await page.screenshot({ path: path.join(f.output, "audit-list-desktop.png") });
 
-        // 2. Desktop detail view (Ant Design Descriptions + Before/After diff table)
+        // 2. Desktop detail view (Ant Design Hero Avatar + Metadata + Before/After diff table, zero raw JSON)
         const targetRow = f.editedEmployeeName
             ? page.locator(".o_tp_hr_audit_list tbody tr.o_data_row").filter({ hasText: f.editedEmployeeName }).first()
             : page.locator(".o_tp_hr_audit_list tbody tr.o_data_row").first();
-        await targetRow.locator("td[name='person_display'], td[name='employee_name']").first().click();
-        await page.locator(".o_form_view.o_tp_hr_audit_form .o_tp_ant_audit_head").waitFor({ timeout: 30000 });
+        await targetRow.locator("td[name='person_display'], td[name='employee_code']").first().click();
+        await page.locator(".o_form_view.o_tp_hr_audit_form .o_tp_ant_hero .o_tp_ant_avatar").waitFor({ timeout: 30000 });
         await page
             .locator(".o_tp_hr_audit_form .o_tp_ant_diff_table, .o_tp_hr_audit_form .o_tp_ant_diff_empty")
             .first()
             .waitFor({ timeout: 15000 });
+        const detailChecks = await page.evaluate(() => {
+            const sheetText = document.querySelector(".o_tp_hr_audit_form .o_form_sheet")?.innerText || "";
+            const hasRawDetails = Boolean(document.querySelector(".o_tp_hr_audit_form details"));
+            return {
+                hasRawDetails,
+                hasRawJson: sheetText.includes('"model"') || sheetText.includes("Dữ liệu kỹ thuật"),
+                hasSourceCode: sheetText.includes("Mã chấm công"),
+            };
+        });
+        assert.equal(detailChecks.hasRawDetails, false, "Detail form must not render technical <details> block");
+        assert.equal(detailChecks.hasRawJson, false, "Detail form must not leak raw JSON snapshot");
+        assert.equal(detailChecks.hasSourceCode, false, "Detail form must not display technical Mã chấm công");
         await page.screenshot({ path: path.join(f.output, "audit-detail-desktop.png") });
 
         // 3. Mobile viewport (390x844)
