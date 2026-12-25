@@ -1,6 +1,11 @@
 # TPD Holding — Trạng thái dự án
 
-**CHG-20261225-002 — Tinh chỉnh trực quan Ant Design trên “Nhật ký hồ sơ” sau rà soát ảnh chụp DEV (`tp_hr_workspace 20.0.1.36.0`, `tp_admin_delegation 20.0.3.3.1`) — READY_FOR_DEV_AND_RELEASE.**
+**CHG-20261225-003 — Chuẩn hóa nhãn boolean `active` / `tp_hr_locked` trong bảng đối chiếu chi tiết “Nhật ký hồ sơ” (`tp_hr_workspace 20.0.1.36.0`) — READY_FOR_DEV_AND_RELEASE.**
+
+- Sửa thứ tự kiểm tra `isinstance(val, bool)` trước `val is False` trong `_format_audit_value` (`audit_cleanup.py`) để trạng thái `active=False` hiển thị đúng `"Ngừng hoạt động"` (thay vì `"Chưa khai báo"`) và `tp_hr_locked=False` hiển thị đúng `"Không khóa"`, trong khi các trường chuỗi/quan hệ rỗng (`False` trong JSON Odoo) vẫn hiển thị `"Chưa khai báo"`.
+- **Next:** Push `origin/dev`, `deploy-dev`, chạy `TestAuditCleanup` trên DEV, rồi đóng gói `main` + tag `rel-20261225-001` và phát hành Production (`https://tpdholding.vn`, `USER-STANDING-20261208-TPD-AUTO`).
+
+**CHG-20261225-002 — Tinh chỉnh trực quan Ant Design trên “Nhật ký hồ sơ” sau rà soát ảnh chụp DEV (`tp_hr_workspace 20.0.1.36.0`, `tp_admin_delegation 20.0.3.3.1`) — DEV_VERIFIED (`d7d0b822`).**
 
 - **Phạm vi tinh chỉnh từ ảnh chụp DEV `e6320447` (`288` dòng trùng lặp lịch sử đã được ẩn tự động trên DEV, Playwright E2E PASS):**
   - `audit_cleanup.py` + `employee_delete.xml`: bổ sung `time_display` định dạng thống nhất `DD/MM/YYYY HH:mm` theo múi giờ `Asia/Ho_Chi_Minh` (không còn hiện `Dec 25, 11:00 AM` khi tài khoản chưa gán `vi_VN`) và `person_display` tự điền tên tài khoản/tên đăng nhập dự phòng khi bản ghi nhật ký chỉ thuộc tài khoản không gắn hồ sơ nhân viên.
@@ -1387,7 +1392,7 @@ Xem [nghiệm thu](demo/ANN_ADMIN_003_ACCEPTANCE.md) và [runbook](../ops/runboo
 - **Kho Thiết bị, Yêu cầu Phê duyệt, Văn phòng Số, Công cụ Cá nhân & Bảo mật Admin (`A06` + `A07`: `tp_equipment 20.0.1.7.5`, `tp_request 20.0.2.0.3`, `tp_digital_office 20.0.1.0.3`, `tp_personal_tools 20.0.2.0.3`, `tp_admin_delegation 20.0.2.3.1`):** Đặt `mode="primary"` + `priority="5"` trên `equipment_form`/`category_form` và backfill UUID `tp_qr_token`; chặn xóa đính kèm chéo bản ghi trong `tp_request.delete_attachment`, đồng bộ tệp minh chứng hai chiều giữa Giải trình công ↔ Yêu cầu phê duyệt, hỗ trợ chọn người nhận `'users'`/`'department_members'` tại Quản trị Request và gỡ sạch 3 toast `danger`; bổ sung record rules đối tượng nhận `tp.announcement`, `savepoint()` idempotent khi xác nhận đọc, khóa sửa đầu việc biên bản họp đã ban hành và chuẩn múi giờ `ZoneInfo`; sửa lỗi bus/Store trên `tp_personal_tools` Discuss; mở rộng `DEC-062` (`guards.py`) chặn Admin ủy quyền sửa chéo tài khoản ngân hàng, hợp đồng, học vấn, kỹ năng của Admin khác (kể cả qua lệnh O2M/M2M), bảo vệ khóa bí mật ENTI trong `ProtectedConfig` và sửa dứt điểm `TestFullAdminEquipmentScope`.
 - **Kiểm chứng Toàn diện (`tp_tanphat_test` / 18079):** Kiểm tra tĩnh toàn bộ 20 addons đạt **`360` `.py`, `171` `.xml`, `143` `.js`, `54` `.scss`, `114` file `ruff` (`0` lỗi)**, `git diff --check` `rc=0`; nâng cấp `-u` 20 module trên `tp_tanphat_test` đạt **`rc=0, error_lines=0`**; chạy bộ test tự động Odoo đạt **497/497 PASS (`0 failed, 0 errors`)** trên 16 suite (`tp_hr_attendance` 157, `tp_contract` 81, `tp_admin_delegation` 68, `tp_branding` 34, `tp_web_home` 26, `tp_web_login` 22, `tp_request` 19, `tp_personal_tools` 15, `tp_equipment` 13, `tp_hr_bank` 12, `tp_hr_workspace` 12, `tp_enterprise_governance` 9, `tp_crm_project_bridge` 9, `tp_i18n_vi` 8, `tp_digital_office` 6, `tp_enterprise_ops` 6 — sửa xanh cả 3 test cũ từng đỏ trên `HEAD`); Playwright Live Chromium E2E trên 5 độ phân giải (`1440×900`, `1280×800`, `1024×768`, `390×844`, `360×800`) đạt **`25/25 PASS`, `pageErrorsCount: 0`** với 23 ảnh bằng chứng tại `.local/ui-system-audit/20261127T210000_ICT/evidence/after_test_18079/`. Next: commit/push đúng phạm vi lên `origin/main` và thực thi `.local/ui-system-audit/20261127T210000_ICT/deploy_to_server_pc.py` ngay khi kết nối mạng LAN/VPN tới `server-pc` (`192.168.1.73:22`) thông suốt, sau đó chạy hồi quy trình duyệt công khai trên `https://tpone.tadic.vn`.
 
-Last change: `CHG-20261225-002`
+Last change: `CHG-20261225-003`
 
 ## Lịch sử
 

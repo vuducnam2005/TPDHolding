@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-003 — 2026-12-25 — Chuẩn hóa nhãn trạng thái boolean trên trang chi tiết “Nhật ký hồ sơ” (`tp_hr_workspace 20.0.1.36.0`)
+
+- Hiển thị chính xác `"Ngừng hoạt động"` / `"Không khóa"` khi `active` hoặc `tp_hr_locked` mang giá trị `False` trên bảng đối chiếu Trước/Sau của trang chi tiết Nhật ký hồ sơ.
+
 ## CHG-20261225-002 — 2026-12-25 — Tinh chỉnh Ant Design cho “Nhật ký hồ sơ” sau rà soát trực quan DEV (`tp_hr_workspace 20.0.1.36.0`, `tp_admin_delegation 20.0.3.3.1`)
 
 - Chuẩn hóa cột thời gian `DD/MM/YYYY HH:mm` theo `Asia/Ho_Chi_Minh` (`time_display`), bổ sung hiển thị tên tài khoản dự phòng (`person_display`) cho bản ghi không gắn hồ sơ nhân viên, chặn nhật ký ảo khởi tạo múi giờ tự động lần đăng nhập đầu, bỏ tiêu đề phụ lặp dưới thanh lọc và cố định bo góc `4px` chuẩn Ant Design `<Tag>`.

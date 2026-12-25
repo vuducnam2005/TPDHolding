@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T04:06:37.336559+00:00",
-  "last_change_id": "CHG-20261225-002",
-  "code_digest": "42c6e20f315a5c421e1c9dbea74c6039b022257e68751f71fb94ede0c76d1d97",
+  "updated_at": "2026-12-25T04:13:50.123415+00:00",
+  "last_change_id": "CHG-20261225-003",
+  "code_digest": "805955bdb8c810a43afc61a72a4a0de5fc956dfe9e705e36e72b512a3f8dd3a7",
   "code_file_count": 1030,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "31df64e3c2942f6c9ff71a3076ea3d0dcc0515679263e1caab54907dfd9a7c90",
-    "docs/CHANGELOG.md": "be780bb62c8052f13b29c54bfdd218a0c58b1158fa5d56743588aaa3ea6aaf53",
+    "docs/PROJECT_STATUS.md": "c89517a7b498c3ce834e1f260b76b123739cc2e9dae774c941d35496a241d69a",
+    "docs/CHANGELOG.md": "c70c1c19de02181bc8e0fbb0c172a41846c27a681954d6f78c97d1b94a38ff8b",
     "AGENTS.md": "eb518037e41db38cc7925b0ed2123f4539f36714bfd1f7a93fa1dd9a82b32124",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "4ddfe38288530a0998e9e298d567046a8365281eb59d3c5f0cb7573d3949992d",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile+XML+Sass+JS+ruff+diff: passed; DEV Playwright E2E verified"
+    "py_compile+ruff+diff: passed; DEV Playwright E2E HR_AUDIT_UI_BROWSER_OK"
   ]
 }

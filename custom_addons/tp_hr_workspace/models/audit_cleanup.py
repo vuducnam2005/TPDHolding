@@ -276,14 +276,15 @@ class AuditCleanup(models.Model):
             )
 
     def _format_audit_value(self, key, val):
-        if val is None or val is False or val == '' or val == []:
-            return 'Chưa khai báo'
         if isinstance(val, bool):
             if key == 'active':
                 return 'Đang hoạt động' if val else 'Ngừng hoạt động'
             if key == 'tp_hr_locked':
                 return 'Đã khóa' if val else 'Không khóa'
-            return 'Có' if val else 'Không'
+            if val is True:
+                return 'Có'
+        if val is None or val is False or val == '' or val == []:
+            return 'Chưa khai báo'
         rel_model = _RELATIONAL_MODELS.get(key)
         if rel_model and rel_model in self.env:
             ids = [int(x) for x in val if isinstance(x, int) or (isinstance(x, str) and x.isdigit())] if isinstance(val, list) else (
