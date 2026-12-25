@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-006 — 2026-12-25 — Biên nhận kiểm chứng Cổng QA 4 trên DEV (`127.0.0.1:8079`) & phát hành Production `rel-20261225-002` (`c0c6e7e48`) lên `https://tpdholding.vn` cho `SEC-QA-CLEANUP-001` (`CHG-20261225-004`)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git, không rebuild/restart/upgrade thêm ứng dụng).
+- **Biên nhận:** DEV (`127.0.0.1:8079`, `dev-c0c6e7e4`) Playwright E2E Cổng QA 4 PASS (`83` điều hướng + `20` chuyển nhanh qua 4 vai trò × 5 khung nhìn × 10 phân khu, `0` lỗi page/console/HTTP 500/tràn ngang/khóa cuộn, `/web/database/*` `404`, `/web/become` `403`, thu hồi sạch 3 tài khoản QA tạm); Production (`https://tpdholding.vn`, `rel-20261225-002 / c0c6e7e48ff7537cc8cb09caab31f70f4ad72f1f`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261225T114120` (`10,674,108` B, SHA-256 `4F9027C0…3C5F0723`, `16,727` TOC, filestore SHA-256 `283EFE4A…37EE257B`), image `tanphat-one-prod:rel-20261225-002` (`e6ccc0366eb9`), nâng cấp 17 module + dọn sạch bảng/cột mồ côi (`orphan_table=NONE`, `orphan_col=0`), `verify_public_urls.py` `100% PASS`, bundle công khai `2bcd73f` JS & `5f3bfc8` CSS `HTTP 200`, `PROD_ERR_COUNT=0`, SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ (`tp-postgres`, `tp-dev-postgres`, `tp-device-gateway`, `tp-9router`, `vmms`, laptop `9router`) nguyên vẹn.
+
 ## CHG-20261225-005 — 2026-12-25 — `HR-AUDIT-UI-002`: Bổ sung Avatar, hiển thị rõ chi tiết chỉnh sửa *Trước → Sau*, bỏ JSON kỹ thuật thô và gộp bản ghi lặp liên tiếp trên “Nhật ký hồ sơ” (`tp_hr_workspace 20.0.1.36.2`, `tp_admin_delegation 20.0.3.3.3`)
 
 - **Bảng danh sách & trang chi tiết Ant Design v5 (`/app/nhan-su/nhat-ky-ho-so`):** bổ sung avatar tròn cho cột *Nhân viên* (`36px`, có xem ảnh lớn & chữ viết tắt pastel dự phòng không bao giờ lỗi 404/403), *Người thực hiện* (`28px`) và đầu trang chi tiết (`56px`); đổi cột *Chi tiết chỉnh sửa* hiển thị trực tiếp từng mục thay đổi kèm pill *Giá trị cũ → Giá trị mới* (phân biệt rõ *Mật khẩu đăng nhập* với *Xác thực 2 lớp 2FA*); gỡ bỏ hoàn toàn khối `<details>Dữ liệu kỹ thuật` chứa JSON thô và trường `Mã chấm công` khỏi trang chi tiết.

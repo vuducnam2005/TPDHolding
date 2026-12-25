@@ -100,3 +100,59 @@
 | 4 | `tp_enterprise_governance` (`enterprise_governance.workspace` — WBS/CPM, Hồ sơ dự án NAS) | `production=False` (đang ẩn menu trên Production) | `0` hồ sơ dự án (`tp_ho_so_du_an`) | Menu điều hành mở rộng | **Giữ chờ Roadmap** hoặc gộp vào `tp_project` ở đợt mở phân hệ Dự án để giảm số lượng addon |
 | 5 | `tp_enterprise_ops` — nhánh phụ Tuyển dụng, Chứng chỉ, Thiết bị khảo sát & Đối soát lương *(trừ Trợ lý AI & Nội quy AI đang `production=True`)* | `production=False` cho 4 nhánh phụ; **Trợ lý AI & Nội quy AI đang chạy thật (`production=True`)** | `0` dòng ở 4 nhánh phụ; `1` bộ Nội quy AI đang active | `tp_web_home` (Trợ lý AI nổi) | **Giữ nguyên addon** (phục vụ Trợ lý AI), có thể tách/gỡ 4 model nhánh phụ chưa dùng nếu chưa triển khai trong Quý tới |
 | 6 | Bảng lịch sử `tp_ngay_cham_cong_enti` (3.249 dòng) & `tp_anh_nhan_vien_enti` (39 dòng) trong `tp_hr_attendance` | ENTI live đã ngừng từ `18/12/2026` (`tp-device-gateway` thay thế) | `3.249` dòng công lịch sử + `39` ảnh gốc máy chấm công | `attendance_overview.py` (công lịch sử trước 18/12) & `controllers/device_gateway.py` (ảnh khuôn mặt gốc máy chấm công) | **BẮT BUỘC GIỮ LẠI** — đang trực tiếp phục vụ tra cứu lịch sử công trước 18/12/2026 và ảnh gốc máy chấm công (`FACE-PHOTO-SEPARATION-001`) |
+
+---
+
+## 6. Ma trận Bằng chứng Kiểm thử QA Thực Chạy (4 Cổng)
+
+| Cổng QA | Hạng mục & Lệnh kiểm thử thực chạy | Phạm vi / Số lượng | Kết quả |
+| --- | --- | --- | --- |
+| **Cổng QA 1 — Static, Domain Gate & Lint** | `git grep -n "tpone\.tadic\.vn"` trên `custom_addons/`, `scripts/`, `services/`, `frontend/`, `ops/` (trừ `history/`), `AGENTS.md`, `CLAUDE.md`, `docs/{AI_CHANGE_WORKFLOW.md,operations,security,ui,architecture}` | Toàn bộ code runtime, scripts, cấu hình & tài liệu hiện hành | **`0` kết quả (PASS)** |
+| **Cổng QA 1 — Python / Ruff / XML / JS / SCSS** | `py_compile`; `ruff check custom_addons scripts services --select E9,F,B007,B033`; XML `ET.parse` + OWL 3 QWeb global guard; `node --check`; SCSS `min/max/clamp` check; link audit 98 tài liệu hiện hành | `528` `.py`, `217` `.xml`, `201` `.js`, `81` `.scss`, `98` `.md` | **`100% PASS` (`0` lỗi)** |
+| **Cổng QA 2 — Migration Idempotency (2×)** | Nâng cấp `-u` 2 lần liên tiếp trên `tp_tanphat_test` cho 17 addon + hậu kiểm trên `tp_tanphat_review` & `tp_tanphat_dev` | `tp_hr_attendance 20.0.6.0.11`, `tp_hr_workspace 20.0.1.36.1` | **`rc=0` cả 2 lượt (`orphan_table=NONE`, `orphan_col=0`)** |
+| **Cổng QA 2 — TDD RED → GREEN Odoo & Gateway Suites** | `--test-tags=tp_sec_qa_001` (tái hiện `12 FAIL` trước vá → `15/15 PASS` sau vá) + `tp_web_login` Passkey `tpdholding.vn` (`26/26`), `tp_branding` (`12/12`), `tp_hr_attendance` (`15/15`), `tp_contract` (`22/22`), `tp_admin_delegation` (`7/7`), `tp_device_gateway` (`13/13`) | Tổng hợp **69+** ca kiểm thử bảo mật âm tính, Passkey, workflow & HMAC replay | **`100% PASS` (`0 failed, 0 errors`)** |
+| **Cổng QA 3 — Quy chuẩn UI & Nghiệp vụ TPD Holding** | Kiểm chứng `DEC-044` (`TP_TABLE_FILTER_STANDARD`), `FORM-VALIDATION-001` (`InlineErrors` + `saveError`, `0` toast `danger` khi lưu thiếu), `UI-BACK-001`, `DEC-088` (`TPD Holding`, `0` lộ chữ `Odoo` trên `<title>`, redirect `302/303` an toàn) | Toàn bộ 17 addon thay đổi | **`PASS`** |
+| **Cổng QA 4 — Playwright E2E Đa Vai Trò × Đa Khung Nhìn** | `node .local/sec-qa-cleanup-001/run_e2e_sec_qa_001.cjs` trên DEV thực (`127.0.0.1:8079`) qua **4 vai trò** (`guest`, `staff`, `manager`, `sysadmin`) × **5 khung nhìn** (`1920×1080`, `1440×900`, `768×1024`, `390×844`, `360×800`) × **10 phân khu** + **20 lượt chuyển nhanh** + kiểm tra `/web/database/*` (`404`) & `/web/become` (`403`) | `83` điều hướng đầy đủ + `20` chuyển nhanh (`103` lượt), lưu 7 ảnh chụp & JSON tại `.local/sec-qa-cleanup-001/` | **`PASS` (`pageErrors=0`, `consoleErrors=0`, `unhandledRejections=0`, `http500=0`, `overflow=0`, `scrollLock=0`)** |
+
+---
+
+## 7. Biên nhận Phát hành DEV (`http://127.0.0.1:8079`) & PRODUCTION (`https://tpdholding.vn`)
+
+- **Mã thay đổi & Tag phát hành:** Code `CHG-20261225-004` (`c0c6e7e48ff7537cc8cb09caab31f70f4ad72f1f`), Biên nhận `CHG-20261225-006`, Tag **`rel-20261225-002`**, Căn cứ ủy quyền: `USER-STANDING-20261208-TPD-AUTO` (`git diff origin/dev origin/main -- custom_addons/ scripts/` tại thời điểm chốt `rel-20261225-002` rỗng `100%`, `0` foreign diff).
+- **17 Module nâng cấp đồng bộ:** `tp_core 20.0.1.2.1`, `tp_branding 20.0.2.14.2`, `tp_web_login 20.0.2.5.3`, `tp_web_home 20.0.5.3.2`, `tp_organization 20.0.2.6.2`, `tp_hr_workspace 20.0.1.36.1`, `tp_admin_delegation 20.0.3.3.2`, `tp_hr_attendance 20.0.6.0.11`, `tp_equipment 20.0.2.0.2`, `tp_request 20.0.2.9.7`, `tp_personal_tools 20.0.2.5.2`, `tp_digital_office 20.0.2.4.4`, `tp_partner 20.0.3.1.2`, `tp_reporting 20.0.1.2.2`, `tp_contract 20.0.1.3.4`, `tp_enterprise_governance 20.0.1.1.2`, `tp_enterprise_ops 20.0.2.3.2`.
+- **Môi trường DEV/REVIEW (`http://127.0.0.1:8079`, `tp_tanphat_review`):**
+  - `deploy-dev` đạt `health=200`, `X-TP-Env: dev-review`, `database.is_neutralized = True`, `web.base.url = http://127.0.0.1:8079`, `web.base.url.freeze = True`, `orphan_table = NONE`, `orphan_col = 0`, `DEV_ERR_COUNT = 0`.
+  - Cả 3 tài khoản QA tạm phục vụ Cổng QA 4 (`qa_sec001_staff`, `qa_sec001_manager`, `qa_sec001_sysadmin`) đã thu hồi quyền ủy quyền và lưu trữ sạch (`QA_ACTORS_ARCHIVED=3`, `ACTIVE_LEFT=0`).
+- **Môi trường PRODUCTION (`https://tpdholding.vn` → `127.0.0.1:8069`, `tp_tanphat_dev`):**
+  - **Bản sao lưu tự động trước phát hành:** `C:\TANPHAT-backups\prod-env\20261225T114120`
+    - `dump_bytes`: `10,674,108` B (`16,727` dòng TOC)
+    - `dump_sha256`: `4F9027C06615C2903C88CF9097DABBD1E3F2F7DB8D6D2F78F4F5E2023C5F0723`
+    - `filestore_sha256`: `283EFE4A853D26E884506186D25E1B4865DD5364C632174CC396E50337EE257B`
+    - `pause_seconds`: `15.04`s
+  - **Image bất biến đang chạy:** `tanphat-one-prod:rel-20261225-002` (`sha256:e6ccc0366eb9f29d9c6b997ee751780490ff37b7e9b9aeef76af5fd2d6813354`, `RestartCount=0`).
+  - **Hậu kiểm công khai trên `https://tpdholding.vn`:**
+    - `python scripts/verify_public_urls.py`: **`100% PASS`** (`/web/health` `200`, `/dang-nhap` `200`, 12 deep-link ẩn danh `303`, 5 legacy URL `302`, `X-TP-Env: production`, `X-TP-Release: c0c6e7e4`, `has_tpone=False`, thương hiệu `TPD Holding` & dòng credit *"Phát triển bởi Tadic"* nguyên vẹn).
+    - Endpoint khóa bảo mật mới: `https://tpdholding.vn/web/database/manager` → **`404`**, `https://tpdholding.vn/web/database/selector` → **`404`**, `https://tpdholding.vn/web/become` → **`303`** (chưa đăng nhập) / **`403`** (đã đăng nhập).
+    - Bundle tài nguyên công khai đã làm ấm: `/web/assets/2bcd73f/web.assets_web.min.js` (`HTTP 200`, `11,164,590` B, `has_tpone=False`) và `/web/assets/5f3bfc8/web.assets_web.min.css` (`HTTP 200`, `2,333,264` B, `has_tpone=False`); `PROD_ERR_COUNT=0`.
+  - **Đối soát SQL `PRE == POST` trên `tp_tanphat_dev` (`0` thất thoát dữ liệu):**
+    - `hr_department`: `11 → 11` | `hr_employee_active`: `46 → 46` | `hr_employee_all`: `46 → 46` | `res_users`: `72 → 72` | `res_company`: `1 → 1`
+    - `tp_yeu_cau`: `54 → 54` | `tp_cham_cong_ngay`: `2020 → 2020` | `tp_dieu_chinh_cham_cong`: `44 → 44` | `calendar_event`: `4 → 4`
+    - `res_partner`: `393 → 393` | `maintenance_equipment`: `57 → 57` | `auth_passkey_key`: `1 → 1`
+    - `web.base.url`: `'https://tpdholding.vn'` (`freeze = 'True'`) | `orphan_table`: `tp_tam_ket_noi_may_cham_cong → NONE` | `orphan_col`: `1 → 0`.
+  - **Đối soát chỉ đọc hạ tầng bảo vệ `PRE → POST`:** Hyper-V `vmms` `Running → Running` (không chạm `C:\VMs\admin`); các container `tp-postgres`, `tp-dev-postgres`, `tp-9router`, `tp-device-gateway`, `tp-dev-device-gateway` giữ nguyên `StartedAt = 2026-12-21T02:10:28Z` (`RestartCount = 0`); `retail_ai_*` giữ nguyên `Up (healthy)`; `Cloudflared` ingress `tpdholding.vn -> http://127.0.0.1:8069` nguyên vẹn; ổ `C:` trên `PAC-PC` trống `14.28 GB`; `9router` trên máy phát triển (`http://localhost:20128/`) `HTTP 307 → HTTP 307`.
+  - **Lệnh Rollback Tức Thì (nếu cần):**
+    - Rollback ứng dụng nhanh về `rel-20261225-001`: `powershell -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scripts\tp_env_ctl.ps1 rollback -Target prod -Mode app -ToRelease rel-20261225-001`
+    - Rollback toàn phần kèm DB + filestore: `powershell -ExecutionPolicy Bypass -File C:\Projects\TANPHAT-ONE\scripts\tp_env_ctl.ps1 rollback -Target prod -Mode full -ToRelease rel-20261225-001 -BackupDir "C:\TANPHAT-backups\prod-env\20261225T114120"`
+
+---
+
+## 8. Khuyến nghị Bảo mật & Vận hành Tiếp theo (Hardening Roadmap)
+
+1. **Thao tác 1 bước trên Cloudflare Zero Trust Dashboard (Đóng Dangling Public Hostname):**
+   - Do dịch vụ `Cloudflared` trên `PAC-PC` vận hành bằng cấu hình điều khiển từ xa (`--token-file C:\ProgramData\cloudflared\token`, không dùng file YAML cục bộ), Chủ hệ thống vui lòng đăng nhập **Cloudflare Zero Trust Dashboard → Networks → Tunnels → chọn tunnel `tpone` → tab Public Hostnames**:
+     - **XÓA** dòng hostname cũ không còn sử dụng (`tpone.tadic.vn -> http://localhost:8069`).
+     - **GIỮ NGUYÊN TUYỆT ĐỐI** dòng Production duy nhất **`tpdholding.vn -> http://127.0.0.1:8069`**.
+2. **Tăng cường xác thực không mật khẩu & chính sách mật khẩu mạnh:**
+   - Khuyến khích toàn bộ tài khoản cấp Quản trị (`system_admin`, `admin`) và Trưởng phòng đăng ký **Passkey WebAuthn / TOTP 2FA** trên `https://tpdholding.vn`, đồng thời nhắc nhân sự còn dùng mật khẩu mặc định đổi mật khẩu qua luồng Bảo mật tài khoản (không tự ý đổi hay khóa tài khoản đang vận hành).
+3. **Phê duyệt lộ trình Nhóm D (`ASK_USER_DECISION`):**
+   - Sau khi Chủ hệ thống xác nhận phương án cho các mục Nhóm D (Mục 5.2 — ví dụ đóng nhánh archive cho `frontend/` React cũ khi không còn đối chiếu), đội ngũ kỹ thuật sẽ thực hiện ở một mã `CHG` riêng có kiểm chứng độc lập.
