@@ -178,6 +178,16 @@ class TestSecExtHarden001Branding(HttpCase):
                 r_ok = self.url_open('/web/health', headers={'Host': 'tpdholding.vn'})
                 self.assertEqual(r_ok.status_code, 200)
 
+                r_img_ok = self.url_open('/tp_branding/static/img/icon-192.png', headers={'Host': 'tpdholding.vn'})
+                self.assertEqual(r_img_ok.status_code, 200, 'Public static brand image on canonical Host must return 200')
+
+                r_src_blocked = self.url_open(
+                    '/tp_branding/static/src/brand_urls.js',
+                    headers={'Host': 'tpdholding.vn'},
+                    allow_redirects=False,
+                )
+                self.assertEqual(r_src_blocked.status_code, 404, 'Anonymous static/src on canonical Host must return 404')
+
                 r_gw = self.url_open('/web/health', headers={'Host': 'tp-prod-odoo:8069'})
                 self.assertEqual(r_gw.status_code, 200)
 

@@ -103,11 +103,12 @@ def enforce_production_canonical_host(req) -> None:
     allowed = set(_INTERNAL_ALLOWED_HOSTS)
     try:
         env = req.env if getattr(req, 'db', None) else None
-        if env is not None:
-            base_url = (env['ir.config_parameter'].sudo().get_str('web.base.url') or '').strip()
-            base_host = (urlsplit(base_url).hostname or '').strip().lower()
-            if base_host:
-                allowed.add(base_host)
+        if env is None:
+            return
+        base_url = (env['ir.config_parameter'].sudo().get_str('web.base.url') or '').strip()
+        base_host = (urlsplit(base_url).hostname or '').strip().lower()
+        if base_host:
+            allowed.add(base_host)
     except Exception:  # noqa: BLE001
         return
 
@@ -168,7 +169,6 @@ def _install_wsgi_and_static_guards() -> None:
         orig_serve_static = odoo_router.serve_static
 
         def _tp_guarded_serve_static(req):
-            enforce_production_canonical_host(req)
             req_path = req.httprequest.path or ''
             uid = getattr(getattr(req, 'session', None), 'uid', None)
             if not uid:

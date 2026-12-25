@@ -25,3 +25,13 @@
 - **TDD RED → GREEN & Regression Suite:**
   - Pha RED trước vá: tái hiện thực tế các lỗ hổng mặt ngoài (`RED_PHASE_EXIT=1`).
   - Pha GREEN + Hồi quy sau vá (`--test-tags=tp_sec_ext_001,tp_sec_qa_001,/tp_branding,/tp_web_login,/tp_api`): **`90 / 90 tests PASS` (`0 failed, 0 errors`)** trên 8 phân hệ kiểm thử (`tp_branding` 66, `tp_web_login` 32, `web` 6, `tp_enterprise_ops` 6, `tp_request` 5, `tp_hr_attendance` 4, `tp_personal_tools` 4, `tp_admin_delegation` 3).
+
+---
+
+## 3. Biên Nhận Phát Hành DEV (`127.0.0.1:8079`) & PRODUCTION (`https://tpdholding.vn`)
+
+- **DEV/REVIEW (`127.0.0.1:8079`, `tp_tanphat_review`):** nâng cấp sạch 4 module (`tp_branding 20.0.2.15.1`, `tp_web_login 20.0.2.5.4`, `tp_api 20.0.1.2.2`, `tp_admin_delegation 20.0.3.3.4`), `auth_signup.invitation_scope = 'b2b'`, bảng `tp_gioi_han_dang_nhap` hoạt động, `/tao-tai-khoan` `404`, `/web/bundle/web.assets_web` `404`, `/tp_branding/static/src/brand_urls.js` `404`, `/tp_branding/static/img/icon-192.png` `200`.
+- **PRODUCTION (`https://tpdholding.vn`, `rel-20261225-005` & tinh chỉnh `serve_static` `rel-20261225-006`, `USER-STANDING-20261208-TPD-AUTO`):**
+  - Sao lưu trước nâng cấp schema `rel-20261225-005`: `C:\TANPHAT-backups\prod-env\20261225T133012` (`dump_bytes=10,764,034`, `dump_sha256=DC49F3D331F610830C4B756DC0FDB5277BBDEDD5880C11BBA3B9077FCD03D9DA`, `toc_lines=16,730`, `filestore_sha256=CD8008F114C671676EF1834D570374EE678B495B31ACF122408D389970F4D73E`).
+  - Tinh chỉnh `CHG-20261225-013` (`rel-20261225-006`): bỏ gọi `enforce_production_canonical_host` trong `serve_static` (nơi Odoo chưa mở `req.env`) để ảnh/icon thương hiệu tĩnh không qua cache luôn trả `200 OK` trên `Host: tpdholding.vn`, trong khi `/tp_*/static/src/*` & `*/static/tests/*` trả đúng `404` cho khách ẩn danh và `IrHttp._pre_dispatch` vẫn chặn `421` cho mọi `Host` bóng trên các route ứng dụng.
+  - Đối soát dữ liệu `PRE == POST` khớp tuyệt đối 100% (`emp_active=46`, `res_users=72`, `tp_request=54`, `att_days=2023`, `partners=393`, `equipment=57`, `calendar_event=4`, `passkeys=1`, `auth_signup.invitation_scope='b2b'`, `tp_gioi_han_dang_nhap` active, `PROD_ERR_COUNT=0`).

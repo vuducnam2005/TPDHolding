@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-013 — 2026-12-25 — Tinh chỉnh `serve_static` cho tài nguyên ảnh tĩnh trên canonical `Host` & biên nhận phát hành `SEC-EXT-HARDEN-001` (`rel-20261225-005` / `rel-20261225-006`)
+
+- Chỉ kiểm tra `web.base.url` canonical `Host` khi `req.env` đã mở (`IrHttp._pre_dispatch`), đảm bảo tệp ảnh thương hiệu tĩnh `/tp_*/static/img/*` không qua cache CDN luôn trả `200 OK` trên `https://tpdholding.vn`, trong khi `/tp_*/static/src/*` & `*/static/tests/*` trả đúng `404` cho khách ẩn danh; ghi biên nhận phát hành DEV & Production `SEC-EXT-HARDEN-001`.
+
 ## CHG-20261225-012 — 2026-12-25 — `SEC-EXT-HARDEN-001`: Gia cố 5 lớp bảo mật mặt ngoài chống tấn công hộp đen, dò tài khoản, tự đăng ký, lộ source frontend & brute-force xoay IP (`tp_branding 20.0.2.15.1`, `tp_web_login 20.0.2.5.4`, `tp_api 20.0.1.2.2`, `tp_admin_delegation 20.0.3.3.4`)
 
 - **Chống tự đăng ký, dò tài khoản & truy cập Portal:** chuyển `auth_signup.invitation_scope = 'b2b'` qua migration và khóa trong `ProtectedConfigParameter`; chặn `404` trên `/web/signup` & `/tao-tai-khoan` khi không có `token` mời; gỡ rò `login` qua `?signup_email=...` và chuẩn hóa thông báo đồng nhất `200 OK` trên `POST /quen-mat-khau`; chặn user `share/portal` gọi `/api/v1/me`, `/web/action/*`, `/web/dataset/*`.
