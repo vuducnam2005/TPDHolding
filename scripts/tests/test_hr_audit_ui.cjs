@@ -112,6 +112,7 @@ async function run() {
                 }));
             const theadBottom = table.querySelector("thead").getBoundingClientRect().bottom;
             const firstRowTop = table.querySelector("tbody tr.o_data_row").getBoundingClientRect().top;
+            const renderer = document.querySelector(".o_tp_hr_audit_list .o_list_renderer");
             return {
                 headers,
                 badges,
@@ -119,6 +120,7 @@ async function run() {
                 theadBottom: Math.round(theadBottom),
                 firstRowTop: Math.round(firstRowTop),
                 docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+                rendererOverflow: renderer ? renderer.scrollWidth - renderer.clientWidth : 0,
             };
         });
 
@@ -136,6 +138,7 @@ async function run() {
         }
         assert(metrics.firstRowTop >= metrics.theadBottom - 1, "First row clipped under sticky thead");
         assert(metrics.docOverflow <= 0, `Desktop horizontal overflow: ${metrics.docOverflow}`);
+        assert(metrics.rendererOverflow <= 0, `Table scrollport horizontal overflow: ${metrics.rendererOverflow}`);
 
         const avatarStats = await page.evaluate(() => {
             const personAvatars = Array.from(document.querySelectorAll(".o_tp_hr_audit_list tbody .o_tp_ant_person_cell .o_tp_ant_avatar"));

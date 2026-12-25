@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261225-008 — 2026-12-25 — Khóa khít độ rộng scrollport bảng “Nhật ký hồ sơ” ở `1440×900` (`tp_hr_workspace 20.0.1.36.2`)
+
+- Cân chỉnh tổng `min-width` các cột bảng Nhật ký hồ sơ xuống `1,042px` để khi mở sidebar trái kèm thanh cuộn dọc ở `1440×900` không phát sinh tràn ngang nội bộ (`rendererOverflow == 0`), giúp cột `"Người thực hiện"` hiển thị trọn tiêu đề và họ tên dài không bị ô sticky `o_list_controller` che.
+
 ## CHG-20261225-007 — 2026-12-25 — Tinh chỉnh căn tâm chữ viết tắt Avatar và khoảng đệm cột “Người thực hiện” trên “Nhật ký hồ sơ” (`tp_hr_workspace 20.0.1.36.2`)
 
 - Đổi phần tử `.o_tp_ant_avatar` sang `<div>` kèm khóa `inline-flex` chính tâm để không bị rule `.o_list_char span:not(.o_m2o_avatar)` của Odoo ghi đè thành `inline-block`; mở rộng khoảng đệm phải cho tiêu đề `"Người thực hiện"` không chạm nút chọn cột và tối ưu độ rộng các cột để pill *Trước → Sau* hiển thị trọn trên 1 dòng.

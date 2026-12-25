@@ -743,17 +743,17 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
 
             th.o_list_record_selector,
             td.o_list_record_selector {
-                width: 38px !important;
-                min-width: 38px !important;
-                padding-inline: 12px 4px;
+                width: 36px !important;
+                min-width: 36px !important;
+                padding-inline: 10px 4px;
             }
 
             th[data-name="time_display"],
             td[name="time_display"],
             th[data-name="create_date"],
             td[name="create_date"] {
-                width: 132px !important;
-                min-width: 128px !important;
+                width: 124px !important;
+                min-width: 120px !important;
                 white-space: nowrap !important;
                 font-variant-numeric: tabular-nums;
             }
@@ -766,15 +766,15 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
 
             th[data-name="action"],
             td[name="action"] {
-                width: 136px !important;
-                min-width: 130px !important;
+                width: 128px !important;
+                min-width: 124px !important;
                 white-space: nowrap !important;
             }
 
             th[data-name="employee_code"],
             td[name="employee_code"] {
-                width: 80px !important;
-                min-width: 74px !important;
+                width: 72px !important;
+                min-width: 68px !important;
                 white-space: nowrap !important;
             }
 
@@ -790,14 +790,14 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
             td[name="person_display"],
             th[data-name="employee_name"],
             td[name="employee_name"] {
-                width: 214px !important;
-                min-width: 196px !important;
+                width: 204px !important;
+                min-width: 188px !important;
             }
 
             th[data-name="reason_display"],
             td[name="reason_display"] {
                 width: auto !important;
-                min-width: 330px !important;
+                min-width: 240px !important;
             }
 
             td[name="reason_display"] {
@@ -815,9 +815,9 @@ body.o_tp_hr_drop_forbidden_cursor, body.o_tp_hr_drop_forbidden_cursor * { curso
 
             th[data-name="actor_name"],
             td[name="actor_name"] {
-                width: 176px !important;
-                min-width: 164px !important;
-                padding-inline-end: 26px !important;
+                width: 188px !important;
+                min-width: 172px !important;
+                padding-inline-end: 12px !important;
                 white-space: nowrap !important;
             }
 

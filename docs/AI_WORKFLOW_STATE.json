@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-25T04:59:28.349089+00:00",
-  "last_change_id": "CHG-20261225-007",
+  "updated_at": "2026-12-25T05:07:22.378799+00:00",
+  "last_change_id": "CHG-20261225-008",
   "code_digest": "78145e4c960e134aaaf22e6f9a2569c3d0b2b434a9da01d4247eba71991b8636",
   "code_file_count": 1031,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "f95802167de26b52673734415bb75efe52383e866da645e45aa6ee9dc6cebf1a",
-    "docs/CHANGELOG.md": "15492b4278e749c366a7df8262595687e6f3bfd446e27ff28c1fffbb230675b8",
+    "docs/PROJECT_STATUS.md": "ba9e3cd4b6b0fe28d6d237b76864f7412e078286b477572c02291921f3016058",
+    "docs/CHANGELOG.md": "63b91a7fafc22e994e12fac3708a0c284622a3f675bf1ef8e96615633231d23f",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile + XML ET.parse + libsass (47086B) + node --check + ruff + git diff --check: PASS"
+    "libsass + node --check + git diff --check: PASS"
   ]
 }
