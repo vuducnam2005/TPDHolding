@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T05:14:40.325102+00:00",
-  "last_change_id": "CHG-20261228-001",
+  "updated_at": "2026-12-28T05:36:58.588651+00:00",
+  "last_change_id": "CHG-20261228-002",
   "code_digest": "67b646608f8e733786458c75f38ac1bdf1b8d3bfc630cab70b9b776a31af89a3",
   "code_file_count": 1065,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "8f3c211f9e1965021b61a4cc90f13ddca9cfcfde3bbbc0cfb67d211668232eca",
-    "docs/CHANGELOG.md": "ff10ae8f9fbf19071cb6e5f119c94c6bd70ef6f667de6c75f6920ec02ae677ce",
+    "docs/PROJECT_STATUS.md": "509b165a3fe8922a0cf01cb9cc8664600e99980e209407c482f3067f8ef9a4ca",
+    "docs/CHANGELOG.md": "ea3f12117b4ee4111f7c71a304b39fd0323af607aea29df579194cfebda04111",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "ruff=0; py/xml/js/sass(19)=OK; Odoo tp_personal_tools 32/32 tests (42 sub-tests) PASS; Playwright 12 screens x 7+ viewports 73/73 PASS + 2-stage meeting attachment E2E PASS"
+    "docs-only receipt for DEV (4fba2b53) and Prod rel-20261228-001 (https://tpdholding.vn): verify_public_urls PASS, bundles HTTP 200 with markers, SQL PRE==POST, PROD_LOG_ERRORS=0"
   ]
 }

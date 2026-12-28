@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-002 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`) & Production `rel-20261228-001` (`4fba2b530`) lên `https://tpdholding.vn` cho `UI-TABLES-AUTO-FIT-AND-MEETING-DOCS-001` (chỉ tài liệu)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade ứng dụng).
+- **Biên nhận (`2026-12-28T05:30:21Z`):** DEV (`127.0.0.1:8079`, `4fba2b53`) nâng cấp 9 module OK, bundle CSS `de9101f` & JS `1391e0c` `HTTP 200`; Production (`https://tpdholding.vn`, `rel-20261228-001 / 4fba2b530135cbdd9ee4984faf4c95edce4722a7`, `USER-STANDING-20261208-TPD-AUTO`) sao lưu `C:\TANPHAT-backups\prod-env\20261228T122955` (`10,955,699` B, SHA-256 `B0F095D4…ED7FF61`, filestore SHA-256 `AC1D45CA…58A3E`), image `tanphat-one-prod:rel-20261228-001` (`bddbb804db38`), `verify_public_urls.py` `100% PASS`, bundle công khai `0521535` CSS & `a372912` JS `HTTP 200` đủ marker, `PROD_LOG_ERRORS=0`, SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ (`9router`, `vmms`) nguyên vẹn.
+
 ## CHG-20261228-001 — 2026-12-28 — `UI-TABLES-AUTO-FIT-AND-MEETING-DOCS-001`: Chuẩn hóa tự động căn chỉnh toàn bộ bảng đa khung hình (9 phân hệ) & Đính kèm tài liệu cuộc họp 2 giai đoạn trước/sau cuộc họp (`tp_personal_tools 20.0.3.2.0`, `tp_web_home 20.0.5.4.2`, `tp_hr_workspace 20.0.1.36.4`, `tp_hr_attendance 20.0.6.0.12`, `tp_request 20.0.2.9.8`, `tp_digital_office 20.0.2.4.5`, `tp_equipment 20.0.2.0.3`, `tp_partner 20.0.3.1.3`, `tp_web_login 20.0.2.5.5`)
 
 - **Chuẩn hóa bảng tự động căn chỉnh toàn hệ thống:** tái thiết kế giao diện thoáng đẹp cho `Đặt lịch họp và công tác` (gỡ `overflow-wrap: anywhere`, khóa `white-space: nowrap` cho toàn bộ badge/thời gian/thứ/buổi/nút, `<colgroup>` 10 cột căn top-baseline, `ScheduleAttendanceCell` chip gọn + `+N đơn vị`, ô *Tìm nhanh* rộng `>= 225px`, đệm đáy `88px` tránh nút AI) và đồng bộ tiêu chuẩn Adaptive Table Engine cho 8 phân hệ còn lại (`tp_web_home`, `tp_hr_workspace`, `tp_hr_attendance`, `tp_request`, `tp_digital_office`, `tp_equipment`, `tp_partner`, `tp_web_login`).

@@ -79,4 +79,31 @@
 
 ## 4. Biên Nhận Phát Hành DEV (`127.0.0.1:8079`) & PRODUCTION (`https://tpdholding.vn`)
 
-*(Đang cập nhật ngay sau khi hoàn tất bước `deploy-dev` và `release-prod`.)*
+- **Mã biên nhận tài liệu:** `CHG-20261228-002` (đồng bộ tài liệu thuần túy, không rebuild/restart ứng dụng).
+- **Commit phát hành ứng dụng:** `4fba2b530135cbdd9ee4984faf4c95edce4722a7` (`CHG-20261228-001`).
+- **Release Tag Production:** `rel-20261228-001` (ủy quyền `USER-STANDING-20261208-TPD-AUTO`).
+
+### 4.1 Môi trường DEV/REVIEW (`http://127.0.0.1:8079`, `tp_tanphat_review`)
+- **Nâng cấp:** `scripts/tp_env_ctl.ps1 deploy-dev -Ref origin/dev` nâng cấp sạch 9 module (`tp_personal_tools`, `tp_web_home`, `tp_hr_workspace`, `tp_hr_attendance`, `tp_request`, `tp_digital_office`, `tp_equipment`, `tp_partner`, `tp_web_login`), `exit = 0`.
+- **Health & Assets:** `/web/health` = `200` (`X-TP-Env: dev-review`, `X-TP-Release: 4fba2b53`), `/dang-nhap` = `200`; `ir_attachment.tp_meeting_doc_stage` (`character varying`) đã tạo; `/web/assets/de9101f/web.assets_web.min.css` (`HTTP 200`, `2,424,483` B, `tp-sg-file-card`/`tp-sg-dropzone` = `True`) & `/web/assets/1391e0c/web.assets_web.min.js` (`HTTP 200`, `11,245,221` B, `tp_schedule_upload_attachments` = `True`).
+
+### 4.2 Môi trường PRODUCTION (`https://tpdholding.vn`, `tp_tanphat_dev`)
+- **Sao lưu tự động trước phát hành:**
+  - Thư mục: `C:\TANPHAT-backups\prod-env\20261228T122955` (`created_utc = 2026-12-28T05:30:21.3310784Z`, `pause_seconds = 22.8`).
+  - `dump_bytes = 10,955,699` B · `toc_lines = 16,733`.
+  - `dump_sha256 = B0F095D4A5168261E536BDAA124A1EBDEB0994C309993E8F12F29C0DDED7FF61`.
+  - `filestore_sha256 = AC1D45CADA935890E5DF0EF8D84D5B2C4F947C1D3597664ADC6F9BA511758A3E`.
+- **Image bất biến & nâng cấp:** `tanphat-one-prod:rel-20261228-001` (`bddbb804db38`), `Status = running`, `Restarts = 0`, cột `ir_attachment.tp_meeting_doc_stage` (`character varying`) đã tạo.
+- **Hậu kiểm công khai (`https://tpdholding.vn`):**
+  - `scripts/verify_public_urls.py`: **`ALL VERIFICATIONS PASSED SUCCESSFULLY!` (`exit 0`)**.
+  - `/web/health`: `HTTP 200`, `X-TP-Env: production`, `X-TP-Release: 4fba2b53`, `{"status": "pass"}`; `/dang-nhap`: `HTTP 200`.
+  - Bundle công khai: `/web/assets/0521535/web.assets_web.min.css` (`HTTP 200`, `2,424,483` B, `CSS_MARKERS=True`) & `/web/assets/a372912/web.assets_web.min.js` (`HTTP 200`, `11,245,221` B, `JS_MARKERS=True`).
+  - `PROD_LOG_ERRORS = 0` (`docker logs --since 5m tp-prod-odoo`).
+- **Đối soát dữ liệu SQL `PRE == POST` (khớp tuyệt đối 100%, `0` mất dữ liệu, `0` email phát sinh):**
+  - `hr_department`: `16 → 16` · `hr_employee (active)`: `83 → 83` · `res_users`: `65 → 65` · `tp_yeu_cau`: `57 → 57` · `tp_cham_cong_ngay`: `2076 → 2076` · `calendar_event`: `5 → 5` · `ir_attachment`: `1345 → 1345` · `mail_mail`: `1148 → 1148` · `maintenance_equipment`: `57 → 57` · `res_partner`: `430 → 430`.
+- **Kiểm tra chỉ đọc hạ tầng bảo vệ (`PRE → POST`):**
+  - Laptop `9router` (`http://localhost:20128/`): `HTTP 307 → HTTP 307` (nguyên vẹn).
+  - Server `tp-9router`: `StartedAt = 2026-12-21T02:10:28.094855964Z`, `RestartCount = 0`, `Status = running` (không khởi động lại).
+  - Hyper-V host service `vmms` (chỉ đọc; không truy cập VPS `admin` / `C:\VMs\admin`): `Running → Running`.
+  - Ổ đĩa `PAC-PC`: `C: 15.32 GB → 14.06 GB` trống, `D: 27.69 GB → 27.69 GB` trống.
+- **Lệnh Rollback (nếu cần):** `scripts/tp_env_ctl.ps1 rollback -Target prod -Mode app -ToRelease rel-20261225-008`.
