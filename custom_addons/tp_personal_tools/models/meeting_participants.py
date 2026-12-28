@@ -293,6 +293,14 @@ class CalendarEventMeetingParticipants(models.Model):
                 v["alarm_ids"] = self._strip_email_alarm_commands(v["alarm_ids"])
         result = super().write(v)
         self._filter_out_email_alarms()
+        if set(v) <= {
+            "tp_gcal_event_id",
+            "tp_gcal_sync_state",
+            "tp_gcal_last_sync",
+            "tp_gcal_last_error",
+            "tp_gcal_recipient_count",
+        }:
+            return result
         after_pids = set(self.mapped("partner_ids").ids) | set(self.mapped("user_id.partner_id").ids)
         affected_pids = before_pids | after_pids
         if affected_pids:

@@ -8,3 +8,5 @@ access_tp_meeting_room_full_admin_write,tp.meeting.room full admin crud,tp.meeti
 rule_tp_meeting_room_company,tp.meeting.room company isolation,tp.meeting.room,,crud,"[('company_id', 'in', company_ids)]"
 rule_tp_personal_private_task_read,Personal task read isolation,project.task,,r,"['|', '|', ('project_id', '!=', False), ('is_template', '=', True), '|', '|', '|', ('user_ids', 'in', [user.id]), ('tp_assigner_user_id', '=', user.id), ('tp_verifier_user_id', '=', user.id), ('message_partner_ids', 'in', [user.partner_id.id])]"
 rule_tp_personal_private_task_write,Personal task write isolation,project.task,,cud,"['|', '|', ('project_id', '!=', False), ('is_template', '=', True), '|', '|', ('user_ids', 'in', [user.id]), ('tp_assigner_user_id', '=', user.id), ('tp_verifier_user_id', '=', user.id)]"
+access_tp_google_calendar_outbox_sys,tp.google.calendar.outbox system admin,tp.google.calendar.outbox,base.group_system,crud,
+access_tp_google_calendar_outbox_orig_admin,tp.google.calendar.outbox original admin,tp.google.calendar.outbox,tp_admin_delegation.group_original_admin,crud,

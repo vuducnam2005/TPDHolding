@@ -31,6 +31,14 @@
                                 <t t-if="d.notes"><dt>Ghi chú</dt><dd class="is-text" t-out="d.notes"/></t>
                             </t>
                         </dl>
+                        <div t-if="!d.is_private and d.gcal_sync" class="tp-sg-detail-gcal" t-att-class="{
+                            'is-synced': d.gcal_sync.state === 'synced',
+                            'is-error': d.gcal_sync.state === 'error',
+                            'is-dev': d.gcal_sync.neutralized,
+                        }">
+                            <span class="tp-sg-detail-gcal-label">📅 Google Calendar:</span>
+                            <span t-out="d.gcal_sync.label"/>
+                        </div>
                         <p t-if="d.is_private" class="tp-rb-note"><i class="oi" data-icon="visibility_off" aria-hidden="true"/> Lịch riêng tư: chỉ hiển thị khung giờ bận.</p>
                         <t t-else="">
                             <!-- ==================== Tài liệu cuộc họp 2 giai đoạn ==================== -->

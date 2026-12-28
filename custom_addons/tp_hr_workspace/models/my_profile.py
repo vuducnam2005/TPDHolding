@@ -1,5 +1,8 @@
 """Self-service personal profile API strictly scoped to the logged-in user's employee."""
 
+import re
+from email.utils import parseaddr
+
 from markupsafe import Markup
 
 from odoo import api, fields, models
@@ -53,6 +56,111 @@ DATE_FIELDS = {'birthday', 'passport_expiration_date', 'spouse_birthdate'}
 INT_FIELDS = {'children', 'distance_home_work'}
 BOOL_FIELDS = {'birthday_public_display', 'tp_personal_defaults_confirmed'}
 SELECTION_FIELDS = {'sex', 'marital', 'certificate'}
+_CALENDAR_EMAIL_RE = re.compile(
+    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@"
+    r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+    r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+)
+_BLOCKED_CALENDAR_EMAIL_DOMAINS = frozenset({
+    'example.com',
+    'example.org',
+    'example.net',
+    'localhost',
+    'localhost.localdomain',
+    'tanphat.local',
+    'tanphat.test',
+    'dev-review.invalid',
+})
+_BLOCKED_CALENDAR_EMAIL_SUFFIXES = (
+    '.local',
+    '.internal',
+    '.invalid',
+    '.localhost',
+    '.test',
+    '.lan',
+    '.home',
+    '.corp',
+    '.localdomain',
+    '.arpa',
+    '.example',
+)
+_GMAIL_DOMAINS = frozenset({'gmail.com', 'googlemail.com'})
+
+
+def _tp_normalize_calendar_email(raw_email):
+    """Validate and normalize a real deliverable email address for Google Calendar sync.
+
+    Rejects empty strings, display-name wrappers, malformed addresses, and internal/fake domains.
+    """
+    text = str(raw_email or '').strip()
+    if not text or len(text) > 254 or any(ch in text for ch in ('<', '>', ',', ';', ' ', '\t', '\r', '\n')):
+        return ''
+    _display, addr = parseaddr(text)
+    addr = (addr or '').strip().lower()
+    if not addr or addr != text.lower() or '..' in addr:
+        return ''
+    if not _CALENDAR_EMAIL_RE.match(addr):
+        return ''
+    local_part, domain = addr.rsplit('@', 1)
+    if not local_part or local_part.startswith('.') or local_part.endswith('.'):
+        return ''
+    tld = domain.rsplit('.', 1)[-1]
+    if len(tld) < 2 or not tld.isalpha():
+        return ''
+    if domain in _BLOCKED_CALENDAR_EMAIL_DOMAINS or domain.endswith(_BLOCKED_CALENDAR_EMAIL_SUFFIXES):
+        return ''
+    return addr
+
+
+def _tp_resolve_employee_calendar_email_with_source(emp):
+    """Resolve the best valid email for an active employee, strictly for internal backend sync.
+
+    Returns `(email, source_field)` where `source_field` is `'private_email'`, `'work_email'`, or `''`.
+    Requires `emp.active == True` and (when linked to an account) `user.active == True` and internal.
+    Prefers `private_email` (especially `@gmail.com`), falling back to a valid `work_email` (or
+    preferring `work_email` when it is `@gmail.com` and `private_email` is not).
+    """
+    if not emp or not emp.exists():
+        return '', ''
+    emp_su = emp.sudo()
+    if not emp_su.active:
+        return '', ''
+    user = emp_su.user_id
+    if user and (not user.active or user.share):
+        return '', ''
+    priv = _tp_normalize_calendar_email(emp_su.private_email)
+    work = _tp_normalize_calendar_email(emp_su.work_email)
+    if priv and work:
+        priv_domain = priv.rsplit('@', 1)[-1]
+        work_domain = work.rsplit('@', 1)[-1]
+        if priv_domain in _GMAIL_DOMAINS:
+            return priv, 'private_email'
+        if work_domain in _GMAIL_DOMAINS:
+            return work, 'work_email'
+        return priv, 'private_email'
+    if priv:
+        return priv, 'private_email'
+    if work:
+        return work, 'work_email'
+    return '', ''
+
+
+def _tp_resolve_employee_calendar_email(emp):
+    """Single source of truth returning the normalized calendar email (or '') for an employee."""
+    return _tp_resolve_employee_calendar_email_with_source(emp)[0]
+
+
+class HrEmployeeCalendarEmail(models.Model):
+    _inherit = 'hr.employee'
+
+    @api.private
+    def _tp_resolve_calendar_email(self):
+        """Backend-only helper returning this employee's deliverable Google Calendar email.
+
+        Never exposed to public/colleague directory RPCs to protect `private_email` PII.
+        """
+        self.ensure_one()
+        return _tp_resolve_employee_calendar_email(self)
 
 
 def _selection_label(record, field_name, default=''):
@@ -184,8 +292,14 @@ class ResUsersSelfProfile(models.Model):
             'additional_note': emp.additional_note or '',
         }
 
+        gcal_email, gcal_source = _tp_resolve_employee_calendar_email_with_source(emp)
+
         return {
             'has_employee': True,
+            'calendar_sync': {
+                'email': gcal_email,
+                'source': gcal_source,
+            },
             'header': {
                 'id': emp.id,
                 'name': emp.name,

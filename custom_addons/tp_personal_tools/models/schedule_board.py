@@ -253,6 +253,7 @@ class CalendarEventScheduleBoard(models.Model):
             "attachment_count": 0,
             "pre_attachments": [],
             "post_attachments": [],
+            "gcal_sync": None,
             "recurrency": False,
             "write_date": "",
         }
@@ -292,6 +293,7 @@ class CalendarEventScheduleBoard(models.Model):
             attachment_count=pre_count + post_count,
             pre_attachments=pre_list,
             post_attachments=post_list,
+            gcal_sync=self._tp_gcal_detail_status() if full else None,
             recurrency=bool(self.recurrency),
             write_date=self._tp_write_date_token() if can_edit else "",
         )

@@ -2,6 +2,98 @@
 // MEETING-SCHEDULE-GOV-001 — "Cài đặt": room cards, information fields and their dialogs.
 
 .tp-rb.tp-sg {
+    .tp-sg-gcal-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 18px;
+        border: 1px solid var(--sg-line);
+        border-radius: 14px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+        box-shadow: var(--sg-shadow);
+    }
+    .tp-sg-gcal-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px 14px;
+    }
+    .tp-sg-gcal-title {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        min-width: 0;
+        flex: 1 1 280px;
+        h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: var(--sg-navy); }
+        p { margin: 0; font-size: 13px; color: #475569; line-height: 1.45; }
+    }
+    .tp-sg-gcal-ico {
+        display: grid;
+        place-items: center;
+        flex: 0 0 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: #ecfdf5;
+        color: #059669;
+        .oi { font-size: 21px; }
+    }
+    .tp-sg-gcal-pill {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 600;
+        &.is-active { background: var(--sg-live-soft); color: var(--sg-live-ink); border: 1px solid #a7f3d0; }
+        &.is-dev { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+        &.is-off { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    }
+    .tp-sg-gcal-feedback {
+        padding: 9px 12px;
+        border-radius: 9px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    .tp-sg-gcal-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 18px;
+        padding-top: 10px;
+        border-top: 1px solid var(--sg-line);
+    }
+    .tp-sg-gcal-account {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1 1 220px;
+        span { font-size: 12px; color: #64748b; }
+        strong { font-size: 13.5px; color: var(--sg-navy); overflow-wrap: anywhere; }
+    }
+    .tp-sg-gcal-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        li {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            font-size: 12.5px;
+            color: #475569;
+            strong { font-size: 14px; color: var(--sg-navy); }
+            &.is-err { background: #fef2f2; color: #b91c1c; strong { color: #b91c1c; } }
+        }
+    }
+    .tp-sg-gcal-btn { margin-left: auto; white-space: nowrap; }
+    .tp-sg-gcal-errnote { margin: 0; font-size: 12.5px; color: #b91c1c; }
+
     .tp-sg-set-add { margin-left: auto; }
     .tp-sg-set-rooms {
         display: grid;
