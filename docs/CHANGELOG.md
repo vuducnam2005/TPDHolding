@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-016 — 2026-12-28 — `HR-COMPACT-HEADER-001`: Thu gọn thanh đầu trang, gộp bộ lọc 1 hàng ngang & thu gọn thanh chuyển đơn vị trên màn hình bảng Nhân sự (`tp_hr_workspace 20.0.2.1.2`)
+
+- **Giao diện gọn gàng hơn ~100px chiều dọc trên desktop:** thu gọn `.o_control_panel` (`6px 14px`, nút `30–31px`), gộp 6 ô lọc + cụm `Áp dụng` / `Xóa bộ lọc` / nút `▾` (`title="Lọc / Nhóm / Ưa thích"`, nhãn chữ dài đổi sang `visually-hidden`) + pill số nhóm kết quả lên **1 hàng ngang duy nhất** (`filterBarH = 56px`, `filterGridRowCount = 1`) ở `1280×800`, `1366×768`, `1920×1080`, và thu gọn `TpHrUnitScopeBar` (`39px`, tab cao `28px`) — tổng vùng đầu trang từ `~255px` xuống còn `155px`; bảo toàn bố cục mobile `<= 767.98px` (`>= 38–44px`) và cơ chế kéo thả phòng ban/nhân sự.
+- **Kiểm chứng DEV (`127.0.0.1:8079`, `dev-163ff162`):** static XML/SCSS/`git diff --check` đạt; bundle CSS/JS biên dịch `0` lỗi `libsass`; Playwright đa khung nhìn (`1920×1080`, `1366×768`, `1280×800`, `768×1024`, `390×844`) trên `/app/nhan-su/nhan-vien` & `/app/nhan-su/phong-ban` đạt `0` `pageerror`, `0` `console.error`, `0` HTTP lỗi, `0` tràn ngang, `dropdownVisible = true`, đã rà soát trực quan 6 ảnh PNG và thu hồi tài khoản QA tạm.
+
 ## CHG-20261228-015 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`, `4e5a99dc0`) & Production `rel-20261228-004` (`5e8b3054a`) lên `https://tpdholding.vn` cho `GOOGLE-CALENDAR-AUTO-SYNC-001` (chỉ tài liệu)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ `origin/main` & `origin/dev`, không rebuild/restart/upgrade ứng dụng).
