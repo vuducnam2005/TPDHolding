@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-011 — 2026-12-28 — `GOOGLE-CALENDAR-AUTO-SYNC-001`: Sửa gọi API `ir.config_parameter` chuẩn Odoo 20 (`get_str`/`set_str`) trong `google_calendar_sync.py` & `test_google_calendar_sync.py` (`tp_personal_tools 20.0.3.3.0`)
+
+- Thay `get_param`/`set_param` (API Odoo cũ gây `AttributeError` khi chạy kiểm thử thực tế trên DEV Odoo 20) sang `get_str`/`set_str` trong `_is_gcal_neutralized` và bộ kiểm thử `TestGoogleCalendarSync`.
+
 ## CHG-20261228-010 — 2026-12-28 — `GOOGLE-CALENDAR-AUTO-SYNC-001`: Tự động đồng bộ “Đặt lịch họp và công tác” sang Google Calendar theo Email trong Thông tin cá nhân (`tp_hr_workspace 20.0.2.1.1`, `tp_personal_tools 20.0.3.3.0`, `scripts/tp_dev_refresh.py`)
 
 - **Nhận diện Email cá nhân & UX Hồ sơ của tôi (`tp_hr_workspace 20.0.2.1.1`):** thêm `_tp_normalize_calendar_email` / `_tp_resolve_employee_calendar_email` (lọc domain giả/nội bộ, ưu tiên `@gmail.com` / `private_email`, dự phòng `work_email`, chặn nhân sự nghỉ việc hoặc tài khoản bị khóa, khóa `@api.private` không lộ `private_email` qua danh bạ) và hiển thị dòng chú thích kết nối tự động dưới ô *Email cá nhân* tại `/app/nhan-su/ho-so-cua-toi`.

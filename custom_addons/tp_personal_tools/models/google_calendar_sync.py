@@ -90,9 +90,9 @@ def _is_gcal_neutralized(env):
     if env_mode != "production":
         return True
     Param = env["ir.config_parameter"].sudo()
-    if _is_truthy(Param.get_param("database.is_neutralized")):
+    if _is_truthy(Param.get_str("database.is_neutralized")):
         return True
-    if _is_truthy(Param.get_param("tp_personal_tools.gcal_neutralized")):
+    if _is_truthy(Param.get_str("tp_personal_tools.gcal_neutralized")):
         return True
     return False
 

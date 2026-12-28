@@ -148,8 +148,8 @@ class TestGoogleCalendarSync(TransactionCase):
         _gcal_clear_token_cache()
 
     def _prod_env_patch(self):
-        self.env["ir.config_parameter"].sudo().set_param("database.is_neutralized", "False")
-        self.env["ir.config_parameter"].sudo().set_param("tp_personal_tools.gcal_neutralized", "False")
+        self.env["ir.config_parameter"].sudo().set_str("database.is_neutralized", "False")
+        self.env["ir.config_parameter"].sudo().set_str("tp_personal_tools.gcal_neutralized", "False")
         return patch.dict(
             os.environ,
             {
@@ -461,7 +461,7 @@ class TestGoogleCalendarSync(TransactionCase):
         self.assertIsNone(outsider_detail["gcal_sync"])
 
         # Hard neutralization: database.is_neutralized = True blocks ALL outbound HTTP even in production env var
-        self.env["ir.config_parameter"].sudo().set_param("database.is_neutralized", "True")
+        self.env["ir.config_parameter"].sudo().set_str("database.is_neutralized", "True")
         with patch.dict(os.environ, {"TP_ENV_MODE": "production", "TP_GOOGLE_CALENDAR_OAUTH_FILE": str(self.secret_path)}), \
              patch("requests.post") as mock_post, \
              patch("requests.request") as mock_req:
@@ -475,7 +475,7 @@ class TestGoogleCalendarSync(TransactionCase):
             mock_req.assert_not_called()
 
         # Hard neutralization: TP_ENV_MODE != 'production' blocks ALL outbound HTTP even if is_neutralized=False
-        self.env["ir.config_parameter"].sudo().set_param("database.is_neutralized", "False")
+        self.env["ir.config_parameter"].sudo().set_str("database.is_neutralized", "False")
         with patch.dict(os.environ, {"TP_ENV_MODE": "dev_review", "TP_GOOGLE_CALENDAR_OAUTH_FILE": str(self.secret_path)}), \
              patch("requests.post") as mock_post, \
              patch("requests.request") as mock_req:
