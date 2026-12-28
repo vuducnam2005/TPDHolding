@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-019 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`, `dc424c53`) & Production `rel-20261228-006` (`147c45af7`) lên `https://tpdholding.vn` cho `RBAC-AUDIT-001-REMEDIATION` (chỉ tài liệu)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart ứng dụng).
+- **Biên nhận (`2026-12-28T10:02:27Z`):** Production `rel-20261228-006` (`147c45af7cc0d24114a929ffe23037a316657db9`, `USER-STANDING-20261208-TPD-AUTO`), backup `C:\TANPHAT-backups\prod-env\20261228T165653` (`11,029,030` B, SHA-256 `C200250E…74472`, filestore SHA-256 `B612A3EB…8AD5D`), image `tanphat-one-prod:rel-20261228-006` (`b1a9b4bc79e7`), `verify_public_urls.py` `100% PASS`, `PROD_ERR_COUNT=0`, `non_sys_no_one=0`, SQL `PRE == POST` khớp 100%, `vmms=Running`, `9router` nguyên vẹn.
+
 ## CHG-20261228-018 — 2026-12-28 — `RBAC-AUDIT-001-REMEDIATION`: Nghiệm thu trình duyệt trực tiếp 32/32 lỗi (`BUG-001` → `BUG-032`, 396 bước, `0` lỗi Console/HTTP 500) trên DEV, dọn sạch dữ liệu QA và hợp nhất phát hành Production `rel-20261228-006`
 
 - Xác nhận trực tiếp trên trình duyệt Antigravity toàn bộ 32 lỗi phân quyền, liên thông đa tài khoản, chấm công, văn phòng số, lịch, việc cá nhân 2 bước, thiết bị, CRM, Trợ lý AI và Mobile `390×844` đã được khắc phục hoàn toàn; khôi phục nguyên bản 7 tài khoản đối chứng trên `tp_tanphat_review` và hợp nhất `main`/`dev` cho bản phát hành `rel-20261228-006`.
