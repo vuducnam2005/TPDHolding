@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T08:58:35.817624+00:00",
-  "last_change_id": "CHG-20261228-013",
-  "code_digest": "6ba3c047feab59f3a302ed301772605c5efda8d1d4ca9533edd13322b745d361",
+  "updated_at": "2026-12-28T09:17:21.956008+00:00",
+  "last_change_id": "CHG-20261228-015",
+  "code_digest": "9df9e817ee081219a4be740eb844c0627a8ca04ad9c889d4260dfa33bf4b288c",
   "code_file_count": 1081,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "774104cfdc7f71895978d52cac849fa62d3394f57d19e6a9f6abf73765dff8e8",
-    "docs/CHANGELOG.md": "f21db7023bda4aa278246630ecf194a66528691951c7a03cb88626f167039b6d",
+    "docs/PROJECT_STATUS.md": "d5af1ad974a12a04007e67f18b6f9f85ace342c2eaab93ffd01aced6aa7e2375",
+    "docs/CHANGELOG.md": "7914908de5d568244cf67b88c9da4ea23f892f8c2896461ec6d7045da91df86d",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "flush_model() fix linted; running full 34 Odoo tests on DEV"
+    "XML parse + SCSS libsass guard + git diff --check OK; deploying DEV for Playwright compact header measurement"
   ]
 }

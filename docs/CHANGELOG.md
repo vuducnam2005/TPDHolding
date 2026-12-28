@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-015 — 2026-12-28 — `HR-COMPACT-HEADER-001`: Thu gọn thanh đầu trang, gộp bộ lọc 1 hàng ngang & thu gọn thanh chuyển đơn vị trên màn hình bảng Nhân sự (`tp_hr_workspace 20.0.2.1.2`)
+
+- Thu gọn đệm `.o_control_panel`, chiều cao điều khiển bộ lọc (`30px`), gộp 6 ô lọc + nút `Áp dụng`/`Xóa bộ lọc`/`▾` (chuyển nhãn dài `Lọc / Nhóm / Ưa thích` thành tooltip + `visually-hidden`) + pill số nhóm trên 1 hàng ngang gọn ở desktop (`1280px`–`1920px`), và thu gọn thanh `TpHrUnitScopeBar` (`28px` tab, đệm `4px 14px`) để giải phóng hơn `100px` chiều cao hiển thị danh sách nhân sự; giữ nguyên bố cục mobile `<= 767.98px`.
+
 ## CHG-20261228-013 — 2026-12-28 — `GOOGLE-CALENDAR-AUTO-SYNC-001`: Gọi `flush_model()` trước `SELECT ... FOR UPDATE SKIP LOCKED` trong `_process_pending_jobs` (`tp_personal_tools 20.0.3.3.0`)
 
 - Đảm bảo mọi thay đổi hàng đợi `tp.google.calendar.outbox` vừa ghi trong cùng giao dịch (như bấm *Kiểm tra kết nối & Đẩy lại hàng đợi lỗi*) được đẩy xuống PostgreSQL trước truy vấn khóa dòng `SKIP LOCKED`.

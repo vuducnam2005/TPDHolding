@@ -7,9 +7,9 @@
     </t>
     <t t-name="tp_hr_workspace.EmployeeFilterBar" t-inherit="tp_web_home.TableFilterBar" t-inherit-mode="primary">
         <xpath expr="//button[hasclass('tp_filter_advanced')]" position="replace">
-            <div t-if="this.liveNamesEnabled" class="d-flex align-items-center gap-2">
+            <div t-if="this.liveNamesEnabled" class="d-inline-flex align-items-center tp_hr_adv_menu" title="Lọc / Nhóm / Ưa thích">
                 <SearchBarMenu dropdownState="this.advancedDropdown"/>
-                <span>Lọc / Nhóm / Ưa thích</span>
+                <span class="visually-hidden">Lọc / Nhóm / Ưa thích</span>
             </div>
             <button t-else="" type="button" class="btn btn-outline-primary tp_filter_advanced tp_kd_advanced"
                 t-att-disabled="this.blocked" t-on-click="this.openAdvanced">Bộ lọc nâng cao</button>
