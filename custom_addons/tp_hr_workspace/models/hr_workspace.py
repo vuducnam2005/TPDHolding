@@ -100,7 +100,7 @@ class HrWorkspace(models.AbstractModel):
     def _population(self, filters=None):
         employees, scope = self._tp_population_source()
         filters = filters or {}
-        if not isinstance(filters, dict) or set(filters) - {'unit_scope', 'department_id', 'department_kind', 'job_id', 'status', 'employment_kind', 'missing_basic'}:
+        if not isinstance(filters, dict) or set(filters) - {'unit_scope', 'subsidiary_id', 'department_id', 'department_kind', 'job_id', 'status', 'employment_kind', 'missing_basic'}:
             raise ValidationError(self.env._('Bộ lọc HR không hợp lệ.'))
         status = filters.get('status') or 'active'
         if status not in ('active', 'archived', 'all'):
@@ -111,6 +111,11 @@ class HrWorkspace(models.AbstractModel):
             domain.append(('tp_subsidiary_id', '=', False))
         elif isinstance(unit_scope, int):
             domain.append(('tp_subsidiary_id', '=', unit_scope))
+        raw_sub_filter = filters.get('subsidiary_id')
+        if raw_sub_filter not in (None, False, ''):
+            sub_filter_id, _sub_rec = self._parse_unit_scope(raw_sub_filter)
+            if isinstance(sub_filter_id, int):
+                domain.append(('tp_subsidiary_id', '=', sub_filter_id))
         if status != 'all':
             domain.append(('active', '=', status == 'active'))
         for field, model, label in [('department_id', 'hr.department', 'Đơn vị'), ('job_id', 'hr.job', 'Chức vụ')]:
@@ -150,55 +155,132 @@ class HrWorkspace(models.AbstractModel):
         employees, domain, _status = self._population(filters)
         unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
         total = employees.search_count(domain)
-        groups = employees._read_group(domain, ['department_id'], ['__count'])
-        departments = [
-            {'id': department.id or 0,
-             'name': (
-                 department.tp_qualified_name()
-                 if (department and unit_scope == 'all')
-                 else ((department.complete_name or department.name) if department else 'Chưa khai báo đơn vị')
-             ),
-             'department_kind': department.tp_department_kind if department else 'standard',
-             'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
-             'tp_sequence': department.tp_sequence if department else 999999,
-             'count': count, 'percent': count / total * 100 if total else 0}
-            for department, count in groups
-        ]
-        departments.sort(key=lambda row: (not bool(row['id']), row['tp_sequence'], row['id']))
-        for row in departments:
-            row.pop('tp_sequence', None)
         missing_domain = employees._tp_missing_domain()
         missing = employees.search_count(domain + missing_domain)
         linked = employees.search_count(domain + [('user_id', '!=', False)])
+
+        rollup_subsidiaries = (unit_scope == 'all' and not (filters or {}).get('department_id'))
+        departments = []
+        if rollup_subsidiaries:
+            # Mother Company departments remain individual; each Subsidiary rolls up into ONE clean entry (e.g. XN22.12, Công nghệ, TACICO)
+            mother_dom = domain + [('tp_subsidiary_id', '=', False)]
+            mother_groups = employees._read_group(mother_dom, ['department_id'], ['__count'])
+            mother_linked = dict(employees._read_group(mother_dom + [('user_id', '!=', False)], ['department_id'], ['__count']))
+            mother_missing = dict(employees._read_group(mother_dom + missing_domain, ['department_id'], ['__count']))
+            for department, count in mother_groups:
+                row_linked = mother_linked.get(department, 0)
+                departments.append({
+                    'id': department.id or 0,
+                    'kind': 'department',
+                    'subsidiary_id': False,
+                    'is_subsidiary': False,
+                    'name': (department.complete_name or department.name) if department else 'Chưa khai báo đơn vị',
+                    'department_kind': department.tp_department_kind if department else 'standard',
+                    'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
+                    '_sort': (0 if department else 2, department.tp_sequence if department else 999999, department.id or 0),
+                    'count': count,
+                    'percent': count / total * 100 if total else 0,
+                    'linked': row_linked,
+                    'pending': count - row_linked,
+                    'missing': mother_missing.get(department, 0),
+                })
+
+            sub_dom = domain + [('tp_subsidiary_id', '!=', False)]
+            sub_groups = employees._read_group(sub_dom, ['tp_subsidiary_id'], ['__count'])
+            sub_linked = dict(employees._read_group(sub_dom + [('user_id', '!=', False)], ['tp_subsidiary_id'], ['__count']))
+            sub_missing = dict(employees._read_group(sub_dom + missing_domain, ['tp_subsidiary_id'], ['__count']))
+            for sub, count in sub_groups:
+                if not sub:
+                    continue
+                row_linked = sub_linked.get(sub, 0)
+                departments.append({
+                    'id': -sub.id,
+                    'kind': 'subsidiary',
+                    'subsidiary_id': sub.id,
+                    'is_subsidiary': True,
+                    'name': sub.name,
+                    'department_kind': 'standard',
+                    'is_virtual': False,
+                    '_sort': (1, sub.sequence or 10, sub.id),
+                    'count': count,
+                    'percent': count / total * 100 if total else 0,
+                    'linked': row_linked,
+                    'pending': count - row_linked,
+                    'missing': sub_missing.get(sub, 0),
+                })
+            departments.sort(key=lambda row: row['_sort'])
+            for row in departments:
+                row.pop('_sort', None)
+        else:
+            groups = employees._read_group(domain, ['department_id'], ['__count'])
+            linked_by_unit = dict(employees._read_group(domain + [('user_id', '!=', False)], ['department_id'], ['__count']))
+            missing_by_unit = dict(employees._read_group(domain + missing_domain, ['department_id'], ['__count']))
+            departments = [
+                {'id': department.id or 0,
+                 'kind': 'department',
+                 'subsidiary_id': department.tp_subsidiary_id.id if department and department.tp_subsidiary_id else False,
+                 'is_subsidiary': False,
+                 'name': (
+                     department.tp_qualified_name()
+                     if (department and unit_scope == 'all')
+                     else ((department.complete_name or department.name) if department else 'Chưa khai báo đơn vị')
+                 ),
+                 'department_kind': department.tp_department_kind if department else 'standard',
+                 'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
+                 'tp_sequence': department.tp_sequence if department else 999999,
+                 'count': count, 'percent': count / total * 100 if total else 0,
+                 'linked': linked_by_unit.get(department, 0),
+                 'pending': count - linked_by_unit.get(department, 0),
+                 'missing': missing_by_unit.get(department, 0)}
+                for department, count in groups
+            ]
+            departments.sort(key=lambda row: (not bool(row['id']), row['tp_sequence'], row['id']))
+            for row in departments:
+                row.pop('tp_sequence', None)
+
         job_groups = employees._read_group(domain, ['job_id'], ['__count'])
         jobs = [{'id': job.id or 0, 'name': job.name if job else 'Chưa khai báo chức vụ',
                  'count': count, 'percent': count / total * 100 if total else 0} for job, count in job_groups]
         jobs.sort(key=lambda row: (-row['count'], row['name'].casefold(), row['id']))
-        linked_by_unit = dict(employees._read_group(domain + [('user_id', '!=', False)], ['department_id'], ['__count']))
-        missing_by_unit = dict(employees._read_group(domain + missing_domain, ['department_id'], ['__count']))
-        for row in departments:
-            department = self.env['hr.department'].browse(row['id'])
-            row.update(linked=linked_by_unit.get(department, 0), missing=missing_by_unit.get(department, 0))
-            row['pending'] = row['count'] - row['linked']
         catalog_scope = [('company_id', 'in', [False, self.env.company.id])]
 
         def catalog(model):
             order = 'tp_sequence, id' if model == 'hr.department' else 'name, id'
             dom = list(catalog_scope)
             if model == 'hr.department':
-                if unit_scope == 'mother':
+                if unit_scope == 'all':
+                    dom.append(('tp_subsidiary_id', '=', False))
+                elif unit_scope == 'mother':
                     dom.append(('tp_subsidiary_id', '=', False))
                 elif isinstance(unit_scope, int):
                     dom.append(('tp_subsidiary_id', '=', unit_scope))
             records = self.env[model].with_context(active_test=False).search(dom, order=order)
             if model == 'hr.department':
-                return [{
+                entries = [{
                     'id': record.id,
-                    'name': record.tp_qualified_name() if unit_scope == 'all' else (record.complete_name or record.name),
+                    'filter_value': str(record.id),
+                    'name': record.complete_name or record.name,
                     'department_kind': record.tp_department_kind or 'standard',
                     'is_virtual': record.tp_department_kind == 'virtual',
+                    'is_subsidiary': False,
                     'subsidiary_id': record.tp_subsidiary_id.id or False,
                 } for record in records if record.active]
+                if unit_scope == 'all':
+                    subs = self.env['tp.subsidiary'].sudo(False).search(
+                        [('company_id', '=', self.env.company.id), ('active', '=', True)],
+                        order='sequence, id',
+                    )
+                    for sub in subs:
+                        entries.append({
+                            'id': -sub.id,
+                            'filter_value': f'sub:{sub.id}',
+                            'name': sub.name,
+                            'department_kind': 'standard',
+                            'is_virtual': False,
+                            'is_subsidiary': True,
+                            'subsidiary_id': sub.id,
+                        })
+                return entries
             return [{'id': record.id, 'name': record.name} for record in records]
         unit_tabs_info = self.env['tp.subsidiary'].tp_get_unit_scope_tabs(
             'hr.employee',
@@ -408,6 +490,11 @@ class HrWorkspace(models.AbstractModel):
     def action_employees(self, filters=None, extra_domain=None):
         employees, domain, _status = self._population(filters)
         unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
+        raw_sub = (filters or {}).get('subsidiary_id')
+        if raw_sub not in (None, False, '') and unit_scope == 'all':
+            parsed_sub, _ = self._parse_unit_scope(raw_sub)
+            if isinstance(parsed_sub, int):
+                unit_scope = parsed_sub
         if extra_domain is not None and not isinstance(extra_domain, list):
             raise ValidationError(self.env._('Bộ lọc danh sách không hợp lệ.'))
         action = self.env['ir.actions.actions']._for_xml_id('tp_hr_workspace.action_employees')

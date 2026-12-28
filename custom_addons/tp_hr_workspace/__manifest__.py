@@ -1,6 +1,6 @@
 {
     "name": "TPD Holding — TP HR",
-    "version": "20.0.2.0.0",
+    "version": "20.0.2.1.0",
     "license": "LGPL-3",
     "author": "Tan Phat JSC",
     "depends": ["tp_organization", "tp_project", "hr_skills", "hr_timesheet", "tp_web_home", "tp_web_login", "calendar", "mail_bot"],

@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T08:18:40.503769+00:00",
-  "last_change_id": "CHG-20261228-006",
-  "code_digest": "2d6dd3da618a529c44a19cb848522222e4db2cfdda1735a99debe272b2170b0f",
-  "code_file_count": 1075,
+  "updated_at": "2026-12-28T08:33:45.737760+00:00",
+  "last_change_id": "CHG-20261228-008",
+  "code_digest": "7999d31f9656ef387d0d1ccb2724ff537b1a90979667d4dd72b6fdd766d07430",
+  "code_file_count": 1076,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "1e173a9e430adff5833d357878d9948d401234625726117481c26cc37bf8c3d0",
-    "docs/CHANGELOG.md": "e582fc68f0b8c211b3ee6d89c648bb14038b7d85f42ea30f576fa882e5017d89",
+    "docs/PROJECT_STATUS.md": "ef8ee98835a71590cfeea01f2ce9cbd4b2d7f793dfac3cbc0505cfca2366ba4b",
+    "docs/CHANGELOG.md": "656c0aa721656ecc9900bb02b071a5ed837cf0e3fbfa0cf727af59ea5008a66f",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "doc-only release receipt for rel-20261228-002 (e020bb695): Odoo 35/35 PASS, Playwright 27/27 PASS, PROD https://tpdholding.vn verified live, SQL PRE==POST 100%, PROD_LOG_ERRORS=0"
+    "static py_compile/ruff/XML/node/diff-check OK; deploying DEV for Odoo tests + Playwright drag-drop & overview QA"
   ]
 }

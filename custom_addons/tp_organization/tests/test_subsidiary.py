@@ -129,12 +129,14 @@ class TestSubsidiaryOrg(TransactionCase):
         self.assertEqual(seeded['depts']['xn_kiln'].complete_name, 'Bộ phận Khoán sản phẩm / Tổ Đốt lò')
         self.assertEqual(sub_xn.director_employee_id, seeded['emps']['xn_dir'])
 
-        # TADIC -> Công nghệ, TACICO -> TACICO (preserving department IDs & dual-hat director)
+        # TADIC -> Công nghệ, TACICO -> TACICO (preserving department IDs & dual-hat director, clean names)
         self.assertEqual(seeded['depts']['tadic'].tp_subsidiary_id, sub_cn)
-        self.assertEqual(seeded['depts']['tadic'].name, 'Bộ phận Công nghệ')
+        self.assertEqual(seeded['depts']['tadic'].name, 'Công nghệ')
+        self.assertEqual(seeded['depts']['tadic'].tp_qualified_name(), 'Công nghệ')
         self.assertEqual(sub_cn.director_employee_id, seeded['emps']['cn_dir'])
         self.assertEqual(seeded['depts']['tacico'].tp_subsidiary_id, sub_tacico)
-        self.assertEqual(seeded['depts']['tacico'].name, 'Bộ phận TACICO')
+        self.assertEqual(seeded['depts']['tacico'].name, 'TACICO')
+        self.assertEqual(seeded['depts']['tacico'].tp_qualified_name(), 'TACICO')
         self.assertEqual(sub_tacico.director_employee_id, seeded['emps']['dual_mgr'])
 
         # Mother Company departments have ZERO subsidiary contamination
@@ -205,6 +207,12 @@ class TestSubsidiaryOrg(TransactionCase):
             sub_staff.create({'name': 'Hack Sub', 'code': 'HACK', 'company_id': self.company.id})
         with self.assertRaises(AccessError):
             sub_a.with_user(self.staff_user).write({'name': 'Renamed'})
+
+        # Verify mother short display name ('Tấn Phát' for main company)
+        main_co = self.env.ref('base.main_company', raise_if_not_found=False)
+        if main_co and main_co.exists():
+            from odoo.addons.tp_organization.models.subsidiary import mother_company_short_name
+            self.assertEqual(mother_company_short_name(main_co), 'Tấn Phát')
 
         pub_rows = self.env['hr.employee.public'].with_user(self.staff_user).with_context(allowed_company_ids=[self.company.id]).search([
             ('id', 'in', [emp_m.id, emp_a.id]),

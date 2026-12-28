@@ -1,5 +1,11 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-008 — 2026-12-28 — `SUBSIDIARY-ORG-002`: Hiển thị đủ toàn bộ phòng ban + công ty con mặc định trên Danh sách nhân viên, rút gọn `Tấn Phát`, bảo toàn kéo thả sắp xếp, bỏ tiền tố thừa `Bộ phận Công nghệ`/`Bộ phận TACICO`, và gộp gọn Công ty con trên Tổng quan nhân sự (`tp_organization 20.0.3.1.0`, `tp_hr_workspace 20.0.2.1.0`, `tp_hr_attendance 20.0.6.1.1`)
+
+- **Danh sách nhân viên & Kéo thả sắp xếp (`tp_hr_workspace 20.0.2.1.0`):** chuyển mặc định *Danh sách nhân viên*, *Danh bạ*, *Hồ sơ cần bổ sung*, *Lưu trữ*, *Chưa có tài khoản* sang *Toàn hệ sinh thái* (`domain = []`, tab *Toàn hệ sinh thái* đầu tiên), đặt cột `Mã nhân viên | Họ và tên | Đơn vị` gọn gàng, bảo toàn 100% kéo thả sắp xếp nhân viên & thứ tự phòng ban trên mọi chế độ, chặn lặp nhãn `Công nghệ · Công nghệ` trên tiêu đề nhóm.
+- **Nhãn gọn `Tấn Phát` & tên sạch `Công nghệ` / `TACICO` (`tp_organization 20.0.3.1.0`, `tp_hr_attendance 20.0.6.1.1`):** thêm `mother_company_short_name()` trả về `Tấn Phát` cho badge/tab/dropdown; migration idempotent `20.0.3.1.0/post-migrate.py` chuẩn hóa phòng `Bộ phận Công nghệ` → `Công nghệ` và `Bộ phận TACICO` → `TACICO` (chấm dứt hiển thị lặp `"Công nghệ · Bộ phận Công nghệ"` trên Chấm công/Lịch họp/Thông báo).
+- **Tổng quan nhân sự (`hr_workspace.py`, `workspace_directory.py`, `overview.{js,xml,scss}`):** mặc định hiển thị *Toàn hệ sinh thái* với mỗi Công ty con gộp thành 1 đơn vị duy nhất (`XN22.12`, `Công nghệ`, `TACICO`) bên cạnh các phòng ban Tấn Phát — không xé lẻ *Tổ Bốc xếp* / *PX Sản xuất* / *Bộ phận Văn phòng*; bấm vào Công ty con mở ngay danh sách nhân sự của công ty con đó.
+
 ## CHG-20261228-006 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`) & Production `rel-20261228-002` (`e020bb695`) lên `https://tpdholding.vn` cho `SUBSIDIARY-ORG-001` (chỉ tài liệu)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade ứng dụng).

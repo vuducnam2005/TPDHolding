@@ -149,7 +149,7 @@
 .o_tp_hr_unit_badge {
     display: inline-flex;
     align-items: center;
-    padding: 2px 9px;
+    padding: 2px 8px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
@@ -168,5 +168,15 @@
         background: #eff6ff;
         color: #1d4ed8;
         border-color: #bfdbfe;
+    }
+}
+
+.o_tp_hr_table .o_list_table {
+    th[data-name="tp_unit_display_name"],
+    td[name="tp_unit_display_name"] {
+        width: 108px;
+        min-width: 96px;
+        max-width: 128px;
+        white-space: nowrap;
     }
 }

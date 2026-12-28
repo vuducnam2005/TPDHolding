@@ -100,6 +100,8 @@
     .o_tp_hr_donut path.is-highlighted {filter:brightness(1.12);}
     .o_tp_hr_donut path:focus-visible {stroke:var(--hr-navy);stroke-width:3px;}
     .o_tp_hr_legend button > span:nth-child(2) {overflow-wrap:anywhere;}
+    .o_tp_hr_legend_label {display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;}
+    .o_tp_hr_sub_badge {display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;flex-shrink:0;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;}
     .o_tp_hr_legend strong,.o_tp_hr_legend small {text-align:right;font-variant-numeric:tabular-nums;}
     .o_tp_hr_legend button.is-highlighted {background:var(--hr-soft);}
     .o_tp_hr_bar_axis {display:flex;justify-content:space-between;margin:0 28px 9px 42%;padding-left:10px;color:var(--hr-muted);font-size:12px;font-variant-numeric:tabular-nums;}

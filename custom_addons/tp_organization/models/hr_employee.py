@@ -15,6 +15,7 @@ from .code_format import (
     legacy_number,
 )
 from .roster_parser import employee_code, source_code
+from .subsidiary import mother_company_short_name
 
 _ROSTER_WRITE = object()
 # Internal permissions (HR-CORRECTION-008). Sentinel objects cannot be sent
@@ -68,7 +69,7 @@ class HrEmployee(models.Model):
             if employee.tp_subsidiary_id:
                 employee.tp_unit_display_name = employee.tp_subsidiary_id.name
             else:
-                employee.tp_unit_display_name = (employee.company_id.name if employee.company_id else self.env.company.name) or ''
+                employee.tp_unit_display_name = mother_company_short_name(employee.company_id or self.env.company)
 
     @api.onchange('department_id')
     def _onchange_tp_department_subsidiary(self):
@@ -454,7 +455,7 @@ class HrEmployeePublic(models.Model):
             if employee.tp_subsidiary_id:
                 employee.tp_unit_display_name = employee.tp_subsidiary_id.name
             else:
-                employee.tp_unit_display_name = (employee.company_id.name if employee.company_id else self.env.company.name) or ''
+                employee.tp_unit_display_name = mother_company_short_name(employee.company_id or self.env.company)
 
 
 class HrVersion(models.Model):

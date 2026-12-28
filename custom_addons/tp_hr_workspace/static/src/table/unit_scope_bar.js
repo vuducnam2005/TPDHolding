@@ -14,8 +14,11 @@ export class TpHrUnitScopeBar extends Component {
         if (raw === "all") {
             return "all";
         }
-        if (raw === null || raw === undefined || raw === false || raw === "" || raw === "mother") {
+        if (raw === "mother" || raw === false) {
             return "mother";
+        }
+        if (raw === null || raw === undefined || raw === "") {
+            return this.tabs[0]?.key ? String(this.tabs[0].key) : "mother";
         }
         return String(raw);
     }

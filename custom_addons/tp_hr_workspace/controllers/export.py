@@ -6,7 +6,7 @@ from odoo.http import Controller, request, route
 
 class HrExportController(Controller):
     @route('/tp_hr/export', type='http', auth='user', methods=['GET', 'POST'])
-    def export_hr(self, unit_scope='', department_id='', job_id='', status='active', employment_kind='', missing_basic='', **_params):
+    def export_hr(self, unit_scope='', subsidiary_id='', department_id='', job_id='', status='active', employment_kind='', missing_basic='', **_params):
         try:
             if 'options' in _params:
                 if not isinstance(_params['options'], str) or len(_params['options']) > 1_000_000:
@@ -14,7 +14,7 @@ class HrExportController(Controller):
                 content = request.env['tp.hr.workspace']._build_xlsx(options=json.loads(_params['options']))
             else:
                 content = request.env['tp.hr.workspace']._build_xlsx({
-                    'unit_scope': unit_scope,
+                    'unit_scope': unit_scope, 'subsidiary_id': subsidiary_id,
                     'department_id': department_id, 'job_id': job_id, 'status': status,
                     'employment_kind': employment_kind, 'missing_basic': missing_basic,
                 })

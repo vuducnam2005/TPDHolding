@@ -37,9 +37,9 @@
                 <field name="is_user" column_invisible="True"/>
                 <field name="tp_subsidiary_id" column_invisible="True"/>
                 <field name="department_id" string="Đơn vị / Phòng ban" optional="show"/>
-                <field name="tp_unit_display_name" string="Đơn vị" widget="tp_hr_unit_badge" optional="show"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
                 <field name="name" string="Họ và tên" widget="tp_hr_identity"/>
+                <field name="tp_unit_display_name" string="Đơn vị" widget="tp_hr_unit_badge" optional="show"/>
                 <field name="job_id" string="Chức vụ" optional="show"/>
                 <field name="work_email" string="Email công việc" widget="email" optional="show"/>
                 <field name="work_phone" string="Điện thoại công việc" widget="phone" optional="show"/>
@@ -204,8 +204,8 @@
             (0, 0, {'view_mode': 'list', 'view_id': ref('directory_list')}),
             (0, 0, {'view_mode': 'form', 'view_id': ref('directory_form')})]"/>
         <field name="search_view_id" ref="directory_search"/>
-        <field name="domain">[('tp_subsidiary_id', '=', False)]</field>
-        <field name="context">{'tp_filter_profile': 'directory', 'tp_unit_scope': 'mother'}</field>
+        <field name="domain">[]</field>
+        <field name="context">{'tp_filter_profile': 'directory', 'tp_unit_scope': 'all'}</field>
         <field name="help" type="html"><p>Chưa có nhân viên đang làm việc trong đơn vị được xem.</p></field>
     </record>
 
