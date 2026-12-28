@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-016 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`, `4e5a99dc0`) & Production `rel-20261228-004` (`5e8b3054a`) lên `https://tpdholding.vn` cho `GOOGLE-CALENDAR-AUTO-SYNC-001` (đồng bộ tài liệu trên `dev`, khớp biên nhận `00e9fe8cd` trên `main`)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (không rebuild/restart/upgrade ứng dụng).
+- **Biên nhận (`2026-12-28T09:07:19Z`):** DEV `4e5a99dc0` đạt `34/34` Odoo backend tests PASS (`TestGoogleCalendarSync` `6/6` + `tp_personal_tools` `28/28`), `database.is_neutralized=True`, bundle CSS/JS `200`; Production (`https://tpdholding.vn`, `rel-20261228-004 / 5e8b3054ae6101e0eee07876351ab94db37a3771`, `USER-STANDING-20261208-TPD-AUTO`) backup `C:\TANPHAT-backups\prod-env\20261228T160701` (`11,004,337` B, `dump_sha256=9854121D…A1F853D`, `filestore_sha256=CEBD142C…937E625C`, `pause=15.75s`), mount `:ro` `C:\TANPHAT-prod\secrets\google_calendar_oauth.json` (`vuducnamff2005@gmail.com`, `In production`, `calendar.events`), `verify_public_urls.py` `100% PASS`, CSS `1704780` & JS `cd423e8` `HTTP 200` đủ marker, `PROD_LOG_ERRORS=0`, kiểm chứng sống Google API v3 Tạo (`43.7 ms` UI / `1.51 s` sync) → Cập nhật (`1.61 s`) → Hủy (`1.56 s`, `google_status=cancelled`, `guestsCanSeeOtherGuests=False`, `guestsCanInviteOthers=False`, `Asia/Ho_Chi_Minh`, nhắc `30p/10p`, `0` `mail_mail`, đã dọn sạch), SQL `PRE == POST` khớp 100%, hạ tầng bảo vệ (`tp-9router`, `tp-device-gateway`, laptop `9router`, `vmms`) nguyên vẹn.
+
 ## CHG-20261228-015 — 2026-12-28 — `HR-COMPACT-HEADER-001`: Thu gọn thanh đầu trang, gộp bộ lọc 1 hàng ngang & thu gọn thanh chuyển đơn vị trên màn hình bảng Nhân sự (`tp_hr_workspace 20.0.2.1.2`)
 
 - Thu gọn đệm `.o_control_panel`, chiều cao điều khiển bộ lọc (`30px`), gộp 6 ô lọc + nút `Áp dụng`/`Xóa bộ lọc`/`▾` (chuyển nhãn dài `Lọc / Nhóm / Ưa thích` thành tooltip + `visually-hidden`) + pill số nhóm trên 1 hàng ngang gọn ở desktop (`1280px`–`1920px`), và thu gọn thanh `TpHrUnitScopeBar` (`28px` tab, đệm `4px 14px`) để giải phóng hơn `100px` chiều cao hiển thị danh sách nhân sự; giữ nguyên bố cục mobile `<= 767.98px`.
