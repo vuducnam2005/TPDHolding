@@ -58,7 +58,10 @@ class TestSubsidiaryWorkspace(TransactionCase):
             cr.execute('SELECT setval(%s, %s, %s)', ['ir_sequence_%03d' % sequence_id, last_value, is_called])
 
     def _env_for(self, user):
-        return self.env(user=user).with_context(allowed_company_ids=[self.company.id])
+        return self.env(
+            user=user,
+            context=dict(self.env.context, allowed_company_ids=[self.company.id]),
+        )
 
     def test_01_unit_scope_separation_overview_and_tabs(self):
         env_hr = self._env_for(self.hr_mgr)

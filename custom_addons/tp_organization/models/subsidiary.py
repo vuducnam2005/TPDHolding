@@ -300,10 +300,10 @@ class TpSubsidiary(models.Model):
     def tp_get_unit_scope_tabs(self, model_name='hr.employee', mode='active'):
         """Return Mother Company + active Subsidiaries + All Ecosystem tabs with live role-scoped counts."""
         user = self.env.user
-        if not user or not user.active or user.share:
+        if not self.env.su and (not user or not user.active or user.share):
             raise AccessError(self.env._('Bạn không có quyền xem cơ cấu đơn vị.'))
         company = self.env.company
-        is_hr = user.has_group('hr.group_hr_user')
+        is_hr = self.env.su or user.has_group('hr.group_hr_user')
         subsidiaries = self.sudo(False).search(
             [('company_id', '=', company.id), ('active', '=', True)],
             order='sequence, id',
@@ -405,10 +405,10 @@ class TpSubsidiary(models.Model):
     def tp_get_subsidiaries_hub_data(self, include_archived=False, search=''):
         """Authoritative payload for Tổ chức › Công ty con (/app/nhan-su/cong-ty-con)."""
         user = self.env.user
-        if not user or not user.active or user.share:
+        if not self.env.su and (not user or not user.active or user.share):
             raise AccessError(self.env._('Bạn không có quyền truy cập danh mục Công ty con.'))
         company = self.env.company
-        is_hr = user.has_group('hr.group_hr_user')
+        is_hr = self.env.su or user.has_group('hr.group_hr_user')
         can_manage = self._tp_can_manage_subsidiary(user)
         show_archived = bool(include_archived) and can_manage
 
@@ -729,11 +729,16 @@ class TpSubsidiary(models.Model):
         # 0. Restore accidental Mother Company rename (e.g. if res.company #1 was overwritten to 'XN22.12')
         sub_name_tokens = {'xn22.12', 'tadic', 'tacico', 'cong nghe'}
         if _fold_vi(target_company.name) in sub_name_tokens:
-            _logger.info(
-                'SUBSIDIARY-ORG-001: Restoring res.company(%s).name from "%s" to "%s"',
-                target_company.id, target_company.name, DEFAULT_MOTHER_COMPANY_NAME,
-            )
-            target_company.write({'name': DEFAULT_MOTHER_COMPANY_NAME})
+            name_taken = Companies.search([
+                ('id', '!=', target_company.id),
+                ('name', '=', DEFAULT_MOTHER_COMPANY_NAME),
+            ], limit=1)
+            if not name_taken:
+                _logger.info(
+                    'SUBSIDIARY-ORG-001: Restoring res.company(%s).name from "%s" to "%s"',
+                    target_company.id, target_company.name, DEFAULT_MOTHER_COMPANY_NAME,
+                )
+                target_company.write({'name': DEFAULT_MOTHER_COMPANY_NAME})
 
         Sub = self.sudo().with_context(active_test=False)
 

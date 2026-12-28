@@ -15,7 +15,7 @@ class TestSubsidiaryOrg(TransactionCase):
         cls.addClassCleanup(cls._restore_employee_sequence, sequence.id, *state)
         employee_model._tp_reset_code_sequence(employee_model._tp_code_floor())
 
-        cls.company = cls.env['res.company'].create({'name': 'XN22.12'})
+        cls.company = cls.env['res.company'].create({'name': 'Công ty Mẹ Test Subsidiary'})
         cls.hr_manager = cls.env['res.users'].create({
             'name': 'Sub Test HR Manager',
             'login': 'suborg.hrmgr.test',
@@ -103,10 +103,16 @@ class TestSubsidiaryOrg(TransactionCase):
         pre_codes = {e.id: e.tp_employee_code for e in pre_emps}
         self.assertEqual(len(pre_emps), 7)
 
-        # First migration pass
+        # First migration pass (also verify accidental Mother Company rename recovery when name is free)
         res1 = Sub._tp_run_subsidiary_migration(company=self.company)
         self.assertEqual(res1['status'], 'ok')
-        self.assertEqual(self.company.name, 'Công ty cổ phần Tấn Phát')
+
+        # Verify company #1 restoration when a company is named 'XN22.12' and default name is unoccupied
+        main_co = self.env.ref('base.main_company', raise_if_not_found=False)
+        if main_co and main_co.exists():
+            main_co.sudo().write({'name': 'XN22.12'})
+            Sub._tp_run_subsidiary_migration(company=main_co)
+            self.assertEqual(main_co.sudo().name, 'Công ty cổ phần Tấn Phát')
 
         subs = Sub.search([('company_id', '=', self.company.id), ('active', '=', True)], order='sequence, id')
         self.assertEqual(subs.mapped('code'), ['XN22.12', 'CONG_NGHE', 'TACICO'])
