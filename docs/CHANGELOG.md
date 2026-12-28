@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-009 — 2026-12-28 — `RBAC-AUDIT-001-REMEDIATION`: Vá 4 điểm hồi quy sau khi chạy 198 Odoo unit tests trên DEV (`tp_admin_delegation`, `tp_request`, `tp_hr_attendance`, `tp_partner`)
+
+- Tách khối `DelegatedAccountPartner` xuống sau `DelegatedAccountUser` để giữ nguyên `res.users.tp_get_my_profile` & `_tp_set_account_lock`; hỗ trợ kết hợp hợp lệ Nghỉ phép nửa ngày buổi sáng với Xin đi muộn ca chiều (`>= 12:00`); giữ mask `gateway=None` cho `Admin nghiệp vụ` trên `tp_sources_overview` (trong khi vẫn khóa action `/app/cham-cong/quan-tri` & `tp_enti_image_logs` cho `Admin hệ thống`); sửa helper đọc menu rỗng trong `test_partner_directory.py`.
+
 ## CHG-20261228-008 — 2026-12-28 — `SUBSIDIARY-ORG-002`: Hiển thị đủ toàn bộ phòng ban + công ty con mặc định trên Danh sách nhân viên, rút gọn `Tấn Phát`, bảo toàn kéo thả sắp xếp, bỏ tiền tố thừa `Bộ phận Công nghệ`/`Bộ phận TACICO`, và gộp gọn Công ty con trên Tổng quan nhân sự (`tp_organization 20.0.3.1.0`, `tp_hr_workspace 20.0.2.1.0`, `tp_hr_attendance 20.0.6.1.1`)
 
 - **Danh sách nhân viên & Kéo thả sắp xếp (`tp_hr_workspace 20.0.2.1.0`):** chuyển mặc định *Danh sách nhân viên*, *Danh bạ*, *Hồ sơ cần bổ sung*, *Lưu trữ*, *Chưa có tài khoản* sang *Toàn hệ sinh thái* (`domain = []`, tab *Toàn hệ sinh thái* đầu tiên), đặt cột `Mã nhân viên | Họ và tên | Đơn vị` gọn gàng, bảo toàn 100% kéo thả sắp xếp nhân viên & thứ tự phòng ban trên mọi chế độ, chặn lặp nhãn `Công nghệ · Công nghệ` trên tiêu đề nhóm.

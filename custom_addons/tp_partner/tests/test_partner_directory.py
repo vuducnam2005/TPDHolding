@@ -194,7 +194,7 @@ class TestPartnerDirectory(PartnerCommon):
 
         def visible(user):
             menus = self.env["ir.ui.menu"].with_user(user).search([("id", "child_of", root.id)])
-            return set(menus._filter_visible_menus().mapped(lambda m: m.get_external_id()[m.id]))
+            return {m.get_external_id()[m.id] for m in menus._filter_visible_menus()}
 
         non_crm, viewer, editor, leader, admin = (
             visible(self.non_crm_staff), visible(self.viewer), visible(self.editor), visible(self.leader), visible(self.env.ref("base.user_admin"))

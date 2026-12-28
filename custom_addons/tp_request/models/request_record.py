@@ -1149,7 +1149,7 @@ class TpRequest(models.Model):
                     'message': late_calc['error'],
                 })
             else:
-                dup_err = self._tp_check_late_overlap(emp, self.late_date)
+                dup_err = self._tp_check_late_overlap(emp, self.late_date, expected_time=late_calc.get('expected_time') or self.late_expected_time)
                 if dup_err:
                     errors.append({'id': 'req_late_date', 'label': 'Trùng đơn đi muộn', 'location': loc_lbl,
                                    'message': dup_err})
@@ -1168,7 +1168,7 @@ class TpRequest(models.Model):
                     'message': early_calc['error'],
                 })
             else:
-                dup_err = self._tp_check_early_overlap(emp, self.early_date)
+                dup_err = self._tp_check_early_overlap(emp, self.early_date, expected_time=early_calc.get('expected_time') or self.early_expected_time)
                 if dup_err:
                     errors.append({'id': 'req_early_date', 'label': 'Trùng đơn về sớm', 'location': loc_lbl,
                                    'message': dup_err})
@@ -4886,7 +4886,9 @@ class TpRequest(models.Model):
                         })
                     else:
                         checker = rec if rec else self.new({'company_id': comp.id, 'requester_user_id': self.env.uid})
-                        dup_err = checker._tp_check_late_overlap(emp_now, d_late, exclude_id=rec.id if rec else 0)
+                        dup_err = checker._tp_check_late_overlap(
+                            emp_now, d_late, expected_time=lcalc.get('expected_time') or exp_raw, exclude_id=rec.id if rec else 0,
+                        )
                         if dup_err:
                             field_errors.append({'id': 'req_late_date', 'label': 'Trùng đơn đi muộn', 'location': loc_lbl,
                                                  'message': dup_err})
@@ -4914,7 +4916,9 @@ class TpRequest(models.Model):
                         })
                     else:
                         checker = rec if rec else self.new({'company_id': comp.id, 'requester_user_id': self.env.uid})
-                        dup_err = checker._tp_check_early_overlap(emp_now, d_early, exclude_id=rec.id if rec else 0)
+                        dup_err = checker._tp_check_early_overlap(
+                            emp_now, d_early, expected_time=ecalc.get('expected_time') or exp_raw, exclude_id=rec.id if rec else 0,
+                        )
                         if dup_err:
                             field_errors.append({'id': 'req_early_date', 'label': 'Trùng đơn về sớm', 'location': loc_lbl,
                                                  'message': dup_err})

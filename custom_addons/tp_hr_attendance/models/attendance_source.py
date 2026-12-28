@@ -348,8 +348,7 @@ class AttendanceSource(models.Model):
         Existing backend rights and canonical attendance calculations remain authoritative.
         """
         company = self.env.company
-        if not is_original_admin(self.env, company):
-            raise AccessError(self.env._('Quản trị chấm công và cấu hình kết nối máy chỉ dành cho Admin hệ thống.'))
+        require_manage(self.env, company)
         Day = self.env['tp.hr.attendance.day']
         sources = self.sudo().search([('company_id', '=', company.id)])
         Event = self.env['tp.hr.attendance.event'].sudo()

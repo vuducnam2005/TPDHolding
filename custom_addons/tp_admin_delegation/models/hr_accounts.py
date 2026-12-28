@@ -114,6 +114,58 @@ class DelegatedAccountUser(models.Model):
             )}
         return result
 
+    @api.model
+    def tp_get_my_profile(self):
+        result = super().tp_get_my_profile()
+        if result.get('has_employee'):
+            capabilities = self.get_tp_admin_capabilities()
+            level_map = {
+                'main': ORIGINAL_ADMIN_LABEL,
+                'delegated': GRANTED_ADMIN_LABEL,
+                'business': BUSINESS_USER_LABEL,
+            }
+            result['header']['admin_level'] = level_map[capabilities['level']]
+            result['header']['admin_tier'] = capabilities['admin_tier']
+            result['header']['admin_scope'] = (
+                capabilities['scope'] or 'Theo vai trò và phân công nghiệp vụ hiện hành.'
+            )
+        return result
+
+    def _tp_assert_delegated_account_target(self, lock=True):
+        raise AccessError(self.env._('Mô hình ủy quyền theo phòng ban đã ngừng sử dụng.'))
+
+    def _tp_set_account_lock(self, locked, reason):
+        self.ensure_one()
+        assert_can_manage_account_targets(self.env, self)
+        with self.env.cr.savepoint():
+            self.env.cr.execute('SELECT id FROM res_users WHERE id=%s FOR UPDATE', [self.id])
+            self.invalidate_recordset(['active', 'tp_hr_locked', 'tp_lock_revision'])
+            before = {key: self[key] for key in ('active', 'tp_hr_locked', 'tp_lock_revision')}
+            result = super(
+                DelegatedAccountUser,
+                self.with_context(_tp_skip_profile_audit=_SKIP_PROFILE_AUDIT),
+            )._tp_set_account_lock(locked, reason)
+            actor = self.env['res.users'].sudo().browse(account_actor_uid(self.env))
+            employees = self.env['hr.employee'].sudo().with_context(active_test=False).search([
+                ('user_id', '=', self.id),
+            ])
+            employee = employees[:1]
+            self.env['tp.hr.employee.audit']._tp_record([{
+                'action': 'account_lock' if locked else 'account_unlock',
+                'employee_ref': employee.id or 0, 'employee_name': employee.name or '',
+                'employee_code': employee.tp_employee_code or '',
+                'company_id': (employee.company_id or self.company_id).id,
+                'actor_id': actor.id, 'actor_name': actor.name,
+                'account_ref': self.id, 'account_login': self.login,
+                'account_action': 'locked' if locked else 'kept', 'reason': reason.strip(),
+                'snapshot': {'before': before, 'after': {
+                    key: self[key] for key in before
+                }},
+            }])
+            if locked and 'tp.request' in self.env:
+                self.env['tp.request'].sudo()._tp_handle_locked_approver(self, reason=reason.strip())
+        return result
+
 
 class DelegatedAccountPartner(models.Model):
     _inherit = 'res.partner'
@@ -173,58 +225,6 @@ class DelegatedAccountPartner(models.Model):
             result['models'] = {**result['models'], self._name: (
                 set(result['models'].get(self._name, ())) | {'tp_account_profile_readonly'}
             )}
-        return result
-
-    @api.model
-    def tp_get_my_profile(self):
-        result = super().tp_get_my_profile()
-        if result.get('has_employee'):
-            capabilities = self.get_tp_admin_capabilities()
-            level_map = {
-                'main': ORIGINAL_ADMIN_LABEL,
-                'delegated': GRANTED_ADMIN_LABEL,
-                'business': BUSINESS_USER_LABEL,
-            }
-            result['header']['admin_level'] = level_map[capabilities['level']]
-            result['header']['admin_tier'] = capabilities['admin_tier']
-            result['header']['admin_scope'] = (
-                capabilities['scope'] or 'Theo vai trò và phân công nghiệp vụ hiện hành.'
-            )
-        return result
-
-    def _tp_assert_delegated_account_target(self, lock=True):
-        raise AccessError(self.env._('Mô hình ủy quyền theo phòng ban đã ngừng sử dụng.'))
-
-    def _tp_set_account_lock(self, locked, reason):
-        self.ensure_one()
-        assert_can_manage_account_targets(self.env, self)
-        with self.env.cr.savepoint():
-            self.env.cr.execute('SELECT id FROM res_users WHERE id=%s FOR UPDATE', [self.id])
-            self.invalidate_recordset(['active', 'tp_hr_locked', 'tp_lock_revision'])
-            before = {key: self[key] for key in ('active', 'tp_hr_locked', 'tp_lock_revision')}
-            result = super(
-                DelegatedAccountUser,
-                self.with_context(_tp_skip_profile_audit=_SKIP_PROFILE_AUDIT),
-            )._tp_set_account_lock(locked, reason)
-            actor = self.env['res.users'].sudo().browse(account_actor_uid(self.env))
-            employees = self.env['hr.employee'].sudo().with_context(active_test=False).search([
-                ('user_id', '=', self.id),
-            ])
-            employee = employees[:1]
-            self.env['tp.hr.employee.audit']._tp_record([{
-                'action': 'account_lock' if locked else 'account_unlock',
-                'employee_ref': employee.id or 0, 'employee_name': employee.name or '',
-                'employee_code': employee.tp_employee_code or '',
-                'company_id': (employee.company_id or self.company_id).id,
-                'actor_id': actor.id, 'actor_name': actor.name,
-                'account_ref': self.id, 'account_login': self.login,
-                'account_action': 'locked' if locked else 'kept', 'reason': reason.strip(),
-                'snapshot': {'before': before, 'after': {
-                    key: self[key] for key in before
-                }},
-            }])
-            if locked and 'tp.request' in self.env:
-                self.env['tp.request'].sudo()._tp_handle_locked_approver(self, reason=reason.strip())
         return result
 
 

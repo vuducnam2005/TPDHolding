@@ -110,7 +110,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 out.add(rec.swap_to_date)
         return out
 
-    def _tp_check_cross_attendance_conflict(self, employee, target_dates, handler_kind, leave_unit='full_day', exclude_id=None):
+    def _tp_check_cross_attendance_conflict(
+        self, employee, target_dates, handler_kind, leave_unit='full_day', expected_time=None, exclude_id=None,
+    ):
         """Block contradictory cross-type attendance requests on the same employee & date (BUG-014)."""
         if not employee or not target_dates:
             return ''
@@ -143,6 +145,17 @@ class TpRequestAttendanceLeaveLate(models.Model):
         }
         unit_labels = dict(LEAVE_UNITS)
 
+        def _half_conflicts_with_punctuality(half_unit, punct_kind, hhmm):
+            mins, _ = parse_hhmm_strict(hhmm or '')
+            if mins is None:
+                # Without a concrete target time yet (e.g. initial modal open), only flag default-session clash
+                return False
+            if half_unit == 'half_morning':
+                return mins < 12 * 60
+            if half_unit == 'half_afternoon':
+                return mins >= 12 * 60
+            return True
+
         for other in existing:
             if other.handler_kind == handler_kind:
                 continue  # Same-type overlap is checked by dedicated same-type helpers
@@ -154,18 +167,19 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 u = leave_unit or 'full_day'
                 if u == 'full_day':
                     conflict = True
-                elif u == 'half_morning' and other.handler_kind == 'late_arrival':
-                    conflict = True
-                elif u == 'half_afternoon' and other.handler_kind == 'early_leave':
-                    conflict = True
+                elif other.handler_kind == 'late_arrival':
+                    conflict = _half_conflicts_with_punctuality(u, 'late_arrival', other.late_expected_time)
+                elif other.handler_kind == 'early_leave':
+                    conflict = _half_conflicts_with_punctuality(u, 'early_leave', other.early_expected_time)
             elif other.handler_kind == 'leave_request':
                 ou = other.leave_unit or 'full_day'
                 if ou == 'full_day':
                     conflict = True
-                elif ou == 'half_morning' and handler_kind == 'late_arrival':
-                    conflict = True
-                elif ou == 'half_afternoon' and handler_kind == 'early_leave':
-                    conflict = True
+                elif handler_kind in ('late_arrival', 'early_leave'):
+                    eff_hhmm = expected_time
+                    if not eff_hhmm:
+                        eff_hhmm = self.late_expected_time if handler_kind == 'late_arrival' else self.early_expected_time
+                    conflict = _half_conflicts_with_punctuality(ou, handler_kind, eff_hhmm)
             elif 'business_trip' in (handler_kind, other.handler_kind) and {
                 handler_kind, other.handler_kind,
             } <= {'business_trip', 'late_arrival', 'early_leave'}:
@@ -242,7 +256,7 @@ class TpRequestAttendanceLeaveLate(models.Model):
             employee, target_dates, 'leave_request', leave_unit=leave_unit, exclude_id=ex_id,
         )
 
-    def _tp_check_late_overlap(self, employee, late_date, exclude_id=None):
+    def _tp_check_late_overlap(self, employee, late_date, expected_time=None, exclude_id=None):
         """Block duplicate pending/approved late-arrival requests on the same date."""
         if not employee or not late_date:
             return ''
@@ -268,10 +282,10 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 state=st_lbl,
             )
         return self._tp_check_cross_attendance_conflict(
-            employee, {late_date}, 'late_arrival', exclude_id=ex_id,
+            employee, {late_date}, 'late_arrival', expected_time=expected_time, exclude_id=ex_id,
         )
 
-    def _tp_check_early_overlap(self, employee, early_date, exclude_id=None):
+    def _tp_check_early_overlap(self, employee, early_date, expected_time=None, exclude_id=None):
         """Block duplicate pending/approved early-leave requests on the same date."""
         if not employee or not early_date:
             return ''
@@ -297,7 +311,7 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 state=st_lbl,
             )
         return self._tp_check_cross_attendance_conflict(
-            employee, {early_date}, 'early_leave', exclude_id=ex_id,
+            employee, {early_date}, 'early_leave', expected_time=expected_time, exclude_id=ex_id,
         )
 
     def _tp_check_business_trip_overlap(self, employee, date_from, date_to, exclude_id=None):
@@ -923,7 +937,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
         )
         route = preview.get('route') or {}
         checker = self.new({'company_id': company.id, 'requester_user_id': user.id})
-        overlap_error = checker._tp_check_late_overlap(emp, d_late, exclude_id=int(request_id or 0))
+        overlap_error = checker._tp_check_late_overlap(
+            emp, d_late, expected_time=calc.get('expected_time') or expected_time or '', exclude_id=int(request_id or 0),
+        )
 
         return {
             'type_id': rtype.id if rtype else False,
@@ -1159,7 +1175,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
         if handler_kind == 'late_arrival':
             d_late = fields.Date.from_string(params['late_date']) if params.get('late_date') else None
             calc = compute_late_arrival_details(self.env, emp, company, d_late, params.get('late_expected_time') or '', exclude_request_id=req_id or None) if d_late else {'ok': False, 'error': ''}
-            ov = checker._tp_check_late_overlap(emp, d_late, exclude_id=req_id) if d_late else ''
+            ov = checker._tp_check_late_overlap(
+                emp, d_late, expected_time=calc.get('expected_time') or params.get('late_expected_time') or '', exclude_id=req_id,
+            ) if d_late else ''
             return {
                 'ok': bool(calc.get('ok') and not ov),
                 'calculation': {
@@ -1178,7 +1196,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
         if handler_kind == 'early_leave':
             d_early = fields.Date.from_string(params['early_date']) if params.get('early_date') else None
             calc = compute_early_leave_details(self.env, emp, company, d_early, params.get('early_expected_time') or '', exclude_request_id=req_id or None) if d_early else {'ok': False, 'error': ''}
-            ov = checker._tp_check_early_overlap(emp, d_early, exclude_id=req_id) if d_early else ''
+            ov = checker._tp_check_early_overlap(
+                emp, d_early, expected_time=calc.get('expected_time') or params.get('early_expected_time') or '', exclude_id=req_id,
+            ) if d_early else ''
             return {
                 'ok': bool(calc.get('ok') and not ov),
                 'calculation': {
