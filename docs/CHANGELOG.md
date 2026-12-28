@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-006 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`) & Production `rel-20261228-002` (`e020bb695`) lên `https://tpdholding.vn` cho `SUBSIDIARY-ORG-001` (chỉ tài liệu)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart/upgrade ứng dụng).
+- **Biên nhận (`2026-12-28T08:10:29Z`):** DEV (`127.0.0.1:8079`, `dev-e020bb69`) làm mới 1:1 Production, migration idempotent 2×, Odoo `35/35 PASS` (`0 failed, 0 errors`), Playwright 5 khung hình `27/27 PASS` (Admin/HR + Nhân viên thường, `0` lỗi, đã thu hồi sạch 2 tài khoản QA tạm); Production (`https://tpdholding.vn`, `rel-20261228-002 / e020bb695491171827010584ce2e8ee95349ce63`, `USER-STANDING-20261208-TPD-AUTO`) sao lưu `C:\TANPHAT-backups\prod-env\20261228T151002` (`10,972,570` B, `dump_sha256=04625B5F…DFC9F80`, `filestore_sha256=54370A97…9C8F704`, `pause=23.97s`), image `tanphat-one-prod:rel-20261228-002`, `verify_public_urls.py` `100% PASS`, bundle công khai CSS `4d62535` & JS `2dfb591` `HTTP 200` đủ marker, `PROD_LOG_ERRORS=0`, đối soát SQL `PRE → POST` khớp 100% (`83/83` nhân sự & mã `TP...`: `34` Tấn Phát + `44` `XN22.12` + `4` `Công nghệ` + `1` `TACICO`; `15` phòng active + `1` vỏ `XN22.12` lưu trữ; `2,076` ngày công; `57` yêu cầu), hạ tầng bảo vệ (`tp-9router`, `tp-device-gateway`, laptop `9router`, `vmms`) nguyên vẹn. Chi tiết: `docs/demo/SUBSIDIARY_ORG_001_ACCEPTANCE.md`.
+
 ## CHG-20261228-005 — 2026-12-28 — `SUBSIDIARY-ORG-001`: Thay `Number()`/`String()` trong QWeb OWL 3 (`subsidiaries.xml`, `board.xml`, `dashboard.xml`) & ghi nhận 35/35 Odoo backend tests PASS
 
 - Sửa biểu thức QWeb không gọi trực tiếp hàm toàn cục JS (`Number()`, `String()`) trên hộp thoại `SubsidiaryQuickCreateDialog`, `AttendanceBoard` và `AttendanceDashboard`; xác nhận 35/35 bài kiểm thử backend Odoo (`tp_organization`, `tp_hr_workspace`, `tp_branding`) đạt `0 failed, 0 errors` trên bản sao 1:1 Production tại DEV.
