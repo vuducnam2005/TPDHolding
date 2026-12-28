@@ -16,7 +16,8 @@ EMPLOYEE_EXPORT_COLUMNS = [
     ('department_id', 'Phòng ban', 30), ('job_id', 'Chức vụ', 25),
     ('tp_employment_kind', 'Loại hình lao động', 20), ('mobile_phone', 'Số điện thoại', 19),
     ('work_email', 'Email công việc', 32), ('tp_user_login', 'Tên đăng nhập', 23),
-    ('tp_account_status', 'Tình trạng tài khoản', 21), ('active', 'Tình trạng hồ sơ', 20),
+    ('tp_account_status', 'Tình trạng tài khoản', 21), ('tp_unit_display_name', 'Đơn vị', 24),
+    ('active', 'Tình trạng hồ sơ', 20),
     ('work_phone', 'Điện thoại công việc', 20), ('company_id', 'Công ty', 30),
     ('tp_department_kind', 'Loại phòng ban', 18),
     ('job_title', 'Chức danh mô tả', 25), ('tp_source_title', 'Chức vụ nguồn', 25),
@@ -77,15 +78,39 @@ class HrWorkspace(models.AbstractModel):
         return domain + (extra_domain or [])
 
     @api.model
+    def _parse_unit_scope(self, raw_scope):
+        """Parse optional unit_scope ('mother' | 'all' | positive subsidiary id)."""
+        if raw_scope in (None, False, '', 'all'):
+            return 'all', False
+        if raw_scope == 'mother':
+            return 'mother', False
+        try:
+            if isinstance(raw_scope, bool) or str(int(raw_scope)) != str(raw_scope) or int(raw_scope) <= 0:
+                raise ValueError  # noqa: TRY301
+            sub_id = int(raw_scope)
+        except (ValueError, TypeError) as exc:
+            raise ValidationError(self.env._('Đơn vị / Công ty con không hợp lệ.')) from exc
+        sub = self.env['tp.subsidiary'].sudo(False).with_context(active_test=False).browse(sub_id).exists()
+        sub.check_access('read')
+        if not sub or sub.company_id != self.env.company:
+            raise AccessError(self.env._('Công ty con nằm ngoài công ty đang xem.'))
+        return sub.id, sub
+
+    @api.model
     def _population(self, filters=None):
         employees, scope = self._tp_population_source()
         filters = filters or {}
-        if not isinstance(filters, dict) or set(filters) - {'department_id', 'department_kind', 'job_id', 'status', 'employment_kind', 'missing_basic'}:
+        if not isinstance(filters, dict) or set(filters) - {'unit_scope', 'department_id', 'department_kind', 'job_id', 'status', 'employment_kind', 'missing_basic'}:
             raise ValidationError(self.env._('Bộ lọc HR không hợp lệ.'))
         status = filters.get('status') or 'active'
         if status not in ('active', 'archived', 'all'):
             raise ValidationError(self.env._('Trạng thái hồ sơ không hợp lệ.'))
         domain = [('company_id', '=', self.env.company.id)] + scope
+        unit_scope, _sub = self._parse_unit_scope(filters.get('unit_scope'))
+        if unit_scope == 'mother':
+            domain.append(('tp_subsidiary_id', '=', False))
+        elif isinstance(unit_scope, int):
+            domain.append(('tp_subsidiary_id', '=', unit_scope))
         if status != 'all':
             domain.append(('active', '=', status == 'active'))
         for field, model, label in [('department_id', 'hr.department', 'Đơn vị'), ('job_id', 'hr.job', 'Chức vụ')]:
@@ -123,10 +148,16 @@ class HrWorkspace(models.AbstractModel):
     @api.model
     def get_overview(self, filters=None):
         employees, domain, _status = self._population(filters)
+        unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
         total = employees.search_count(domain)
         groups = employees._read_group(domain, ['department_id'], ['__count'])
         departments = [
-            {'id': department.id or 0, 'name': (department.complete_name or department.name) if department else 'Chưa khai báo đơn vị',
+            {'id': department.id or 0,
+             'name': (
+                 department.tp_qualified_name()
+                 if (department and unit_scope == 'all')
+                 else ((department.complete_name or department.name) if department else 'Chưa khai báo đơn vị')
+             ),
              'department_kind': department.tp_department_kind if department else 'standard',
              'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
              'tp_sequence': department.tp_sequence if department else 999999,
@@ -153,15 +184,26 @@ class HrWorkspace(models.AbstractModel):
 
         def catalog(model):
             order = 'tp_sequence, id' if model == 'hr.department' else 'name, id'
-            records = self.env[model].with_context(active_test=False).search(catalog_scope, order=order)
+            dom = list(catalog_scope)
+            if model == 'hr.department':
+                if unit_scope == 'mother':
+                    dom.append(('tp_subsidiary_id', '=', False))
+                elif isinstance(unit_scope, int):
+                    dom.append(('tp_subsidiary_id', '=', unit_scope))
+            records = self.env[model].with_context(active_test=False).search(dom, order=order)
             if model == 'hr.department':
                 return [{
                     'id': record.id,
-                    'name': record.complete_name or record.name,
+                    'name': record.tp_qualified_name() if unit_scope == 'all' else (record.complete_name or record.name),
                     'department_kind': record.tp_department_kind or 'standard',
                     'is_virtual': record.tp_department_kind == 'virtual',
-                } for record in records]
+                    'subsidiary_id': record.tp_subsidiary_id.id or False,
+                } for record in records if record.active]
             return [{'id': record.id, 'name': record.name} for record in records]
+        unit_tabs_info = self.env['tp.subsidiary'].tp_get_unit_scope_tabs(
+            'hr.employee',
+            mode=_status if _status in ('active', 'archived', 'all') else 'active',
+        )
         cutoff_dt = fields.Datetime.to_string(fields.Datetime.now() - timedelta(days=30))
         # Preserve row scope from _population without applying status filter to global company summary counters
         _emp_src, scope_only = self._tp_population_source()
@@ -185,6 +227,8 @@ class HrWorkspace(models.AbstractModel):
 
         return {
             'total': total, 'units': sum(bool(row['id']) for row in departments),
+            'unit_scope': unit_scope,
+            'unit_tabs': unit_tabs_info['tabs'],
             'departments': departments, 'missing_basic': missing, 'complete_basic': total - missing,
             'linked': linked, 'pending': total - linked, 'domain': domain,
             'company_active_total': company_active_total,
@@ -225,6 +269,10 @@ class HrWorkspace(models.AbstractModel):
         ])
         org_payload = {
             'department_count': dept_count,
+            'subsidiary_count': self.env['tp.subsidiary'].sudo(False).search_count([
+                ('company_id', '=', company.id),
+                ('active', '=', True),
+            ]),
             'shared_work_address': company.tp_shared_work_address or '',
         }
         if is_hr:
@@ -359,11 +407,14 @@ class HrWorkspace(models.AbstractModel):
     @api.model
     def action_employees(self, filters=None, extra_domain=None):
         employees, domain, _status = self._population(filters)
+        unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
         if extra_domain is not None and not isinstance(extra_domain, list):
             raise ValidationError(self.env._('Bộ lọc danh sách không hợp lệ.'))
         action = self.env['ir.actions.actions']._for_xml_id('tp_hr_workspace.action_employees')
         action.update(domain=self._tp_action_domain(employees, domain, extra_domain), context={
             'active_test': False, 'tp_hr_leaf': 'tp_hr_workspace.menu_employees',
+            'tp_unit_scope': unit_scope,
+            'default_tp_subsidiary_id': unit_scope if isinstance(unit_scope, int) else False,
             'tp_hr_missing': [tuple(item) if isinstance(item, list) else item for item in (extra_domain or [])] == employees._tp_missing_domain(),
         })
         return action
@@ -457,7 +508,7 @@ class HrWorkspace(models.AbstractModel):
         records, scope, filter_label = self._employee_export_records(options)
         columns = [col for col in EMPLOYEE_EXPORT_COLUMNS if col[0] in records._fields
                    and records._has_field_access(records._fields[col[0]], 'read')]
-        main_columns = [col for col in columns if col[0] in {col[0] for col in EMPLOYEE_EXPORT_COLUMNS[:9]}]
+        main_columns = [col for col in columns if col[0] in {col[0] for col in EMPLOYEE_EXPORT_COLUMNS[:10]}]
         stream = io.BytesIO()
         book = xlsxwriter.Workbook(stream, {'in_memory': True, 'strings_to_formulas': False, 'strings_to_urls': False})
         book.set_properties({'title': 'TPD Holding — DANH SÁCH NHÂN VIÊN', 'author': 'TPD Holding'})
@@ -540,9 +591,13 @@ class HrWorkspace(models.AbstractModel):
         main = new_sheet('Danh sách nhân viên', main_columns, True)
         row = 6
         number = 0
+        multi_units = len(set(records.mapped(lambda r: r.tp_subsidiary_id.id or 0))) > 1
         for department, members in groupby(rows, key=lambda item: item[0].department_id):
             members = list(members)
-            dept_label = (department.complete_name or department.name) if department else 'Chưa khai báo phòng ban'
+            if department:
+                dept_label = department.tp_qualified_name() if multi_units else (department.complete_name or department.name)
+            else:
+                dept_label = 'Chưa khai báo phòng ban'
             if department and department.tp_department_kind == 'virtual':
                 dept_label = f'{dept_label} (Phòng ảo)'
             main.merge_range(row, 0, row, len(main_columns),

@@ -9,6 +9,7 @@
             <search string="Danh sách nhân viên">
                 <field name="name" string="Mã hoặc tên" filter_domain="['|', ('name', 'ilike', self), ('tp_employee_code', 'ilike', self)]"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
+                <field name="tp_subsidiary_id" string="Công ty con"/>
                 <field name="department_id" string="Phòng ban" operator="child_of"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>
@@ -34,7 +35,9 @@
             <list string="Danh sách nhân viên" js_class="tp_hr_table" limit="20" groups_limit="20" expand="1" create="0" edit="0" delete="0" import="0" export_xlsx="0" default_order="sequence, id">
                 <field name="sequence" column_invisible="True"/>
                 <field name="is_user" column_invisible="True"/>
+                <field name="tp_subsidiary_id" column_invisible="True"/>
                 <field name="department_id" string="Đơn vị / Phòng ban" optional="show"/>
+                <field name="tp_unit_display_name" string="Đơn vị" widget="tp_hr_unit_badge" optional="show"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
                 <field name="name" string="Họ và tên" widget="tp_hr_identity"/>
                 <field name="job_id" string="Chức vụ" optional="show"/>
@@ -118,6 +121,11 @@
                                     <i class="oi" data-icon="person" aria-hidden="true"/>
                                     <field name="tp_employee_code" readonly="1"/>
                                 </span>
+                                <field name="tp_subsidiary_id" invisible="1"/>
+                                <span class="o_tp_hr_badge_sub" invisible="not tp_subsidiary_id">
+                                    <i class="oi" data-icon="domain" aria-hidden="true"/>
+                                    <field name="tp_subsidiary_id" readonly="1" options="{'no_open': True}"/>
+                                </span>
                                 <span>
                                     <svg class="o_tp_hr_line_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9Z M2 13l10 6 10-6 M2 17l10 6 10-6"/></svg>
                                     <field name="department_id" readonly="1" options="{'no_open': True}"/>
@@ -144,6 +152,7 @@
                                 <section class="o_tp_hr_card">
                                     <h2 class="o_tp_hr_card_title"><i class="oi" data-icon="work" aria-hidden="true"/>Thông tin công việc</h2>
                                     <group>
+                                        <field name="tp_unit_display_name" string="Đơn vị" readonly="1"/>
                                         <field name="department_id" string="Phòng ban" readonly="1" options="{'no_open': True}"/>
                                         <field name="job_id" string="Chức vụ nhân sự" readonly="1" options="{'no_open': True}"/>
                                         <field name="parent_id" string="Quản lý trực tiếp" widget="many2one_avatar_employee" readonly="1" options="{'no_open': True}"/>
@@ -195,7 +204,8 @@
             (0, 0, {'view_mode': 'list', 'view_id': ref('directory_list')}),
             (0, 0, {'view_mode': 'form', 'view_id': ref('directory_form')})]"/>
         <field name="search_view_id" ref="directory_search"/>
-        <field name="context">{'tp_filter_profile': 'directory'}</field>
+        <field name="domain">[('tp_subsidiary_id', '=', False)]</field>
+        <field name="context">{'tp_filter_profile': 'directory', 'tp_unit_scope': 'mother'}</field>
         <field name="help" type="html"><p>Chưa có nhân viên đang làm việc trong đơn vị được xem.</p></field>
     </record>
 

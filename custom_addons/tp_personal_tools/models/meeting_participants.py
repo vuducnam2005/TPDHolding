@@ -45,6 +45,14 @@ def _emp_avatar_url(emp):
     return f"/web/image/hr.employee/{emp.id}/avatar_128"
 
 
+def _dept_display_label(dept):
+    if not dept:
+        return ""
+    if hasattr(dept, "tp_qualified_name"):
+        return dept.tp_qualified_name() or dept.name or ""
+    return dept.name or ""
+
+
 def _normalize_selection(raw_selection, company_id):
     sel = dict(raw_selection or {}) if isinstance(raw_selection, dict) else {}
     raw_mode = str(sel.get("mode") or "").strip().lower()
@@ -346,7 +354,7 @@ class CalendarEventMeetingParticipants(models.Model):
             "name": emp.name or "",
             "employee_code": emp.tp_employee_code or "",
             "department_id": emp.department_id.id if emp.department_id else 0,
-            "department_name": emp.department_id.name if emp.department_id else "Chưa xếp phòng ban",
+            "department_name": _dept_display_label(emp.department_id) if emp.department_id else "Chưa xếp phòng ban",
             "job_title": emp.job_title or (emp.job_id.name if emp.job_id else ""),
             "has_account": has_account,
             "avatar_url": _emp_avatar_url(emp),
@@ -402,12 +410,14 @@ class CalendarEventMeetingParticipants(models.Model):
             counts = {dept.id: count for dept, count in grouped if dept}
             items = []
             for d in depts:
-                if q_fold and q_fold not in _fold_vi(d.name) and q_fold not in _fold_vi(getattr(d, "tp_code", "")):
+                label = _dept_display_label(d)
+                if q_fold and q_fold not in _fold_vi(label) and q_fold not in _fold_vi(d.name) and q_fold not in _fold_vi(getattr(d, "tp_code", "")):
                     continue
                 items.append({
                     "id": d.id,
-                    "name": d.name or "",
+                    "name": label,
                     "code": getattr(d, "tp_code", "") or "",
+                    "subsidiary_name": d.tp_subsidiary_id.name if getattr(d, "tp_subsidiary_id", False) else "",
                     "employee_count": int(counts.get(d.id, 0)),
                     "company_id": company.id,
                 })
@@ -425,7 +435,7 @@ class CalendarEventMeetingParticipants(models.Model):
                     e for e in extra
                     if q_fold in _fold_vi(e.name)
                     or q_fold in _fold_vi(e.tp_employee_code)
-                    or q_fold in _fold_vi(e.department_id.name if e.department_id else "")
+                    or q_fold in _fold_vi(_dept_display_label(e.department_id))
                 ]
                 seen = set(candidates.ids)
                 for e in matched:
@@ -509,7 +519,7 @@ class CalendarEventMeetingParticipants(models.Model):
             dept_parts = []
             for d in selected_depts:
                 cnt = len(dept_emps.filtered(lambda e, did=d.id: e.department_id.id == did))
-                dept_parts.append(f"{d.name} · {cnt} người")
+                dept_parts.append(f"{_dept_display_label(d)} · {cnt} người")
             if dept_parts and selected_individuals:
                 scope_label = f"{', '.join(dept_parts)} + {len(selected_individuals)} cá nhân · {len(employees)} người"
             elif dept_parts:
@@ -527,7 +537,7 @@ class CalendarEventMeetingParticipants(models.Model):
         if selected_depts:
             for d in selected_depts:
                 cnt = len(employees.filtered(lambda e, did=d.id: e.department_id.id == did))
-                dept_summaries.append({"id": d.id, "name": d.name, "employee_count": cnt})
+                dept_summaries.append({"id": d.id, "name": _dept_display_label(d), "employee_count": cnt})
 
         serialized_individuals = [self._tp_serialize_participant_employee(e) for e in selected_individuals]
 
@@ -645,7 +655,7 @@ class CalendarEventMeetingParticipants(models.Model):
         dept_summaries = []
         for d in depts:
             cnt = len(snap_emps.filtered(lambda e, did=d.id: e.department_id.id == did))
-            dept_summaries.append({"id": d.id, "name": d.name, "employee_count": cnt})
+            dept_summaries.append({"id": d.id, "name": _dept_display_label(d), "employee_count": cnt})
 
         total = len(snap_emps)
         if mode == "company":

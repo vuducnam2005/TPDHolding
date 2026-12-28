@@ -47,6 +47,22 @@ export class HrEmployeeFilterBar extends TpTableFilterBar {
             ? { ...c, recordSuggestions: true } : c);
     }
 
+    m2oSearchDomain(criterion) {
+        const base = super.m2oSearchDomain(criterion);
+        if (criterion.relation === "hr.department") {
+            const ctx = this.env.searchModel?.globalContext || this.actionContext || {};
+            const rawScope = this.props.controller?.activeUnitScope ?? ctx.tp_unit_scope;
+            if (rawScope === "mother") {
+                return [...base, ["tp_subsidiary_id", "=", false]];
+            }
+            const subId = Number(rawScope);
+            if (Number.isInteger(subId) && subId > 0) {
+                return [...base, ["tp_subsidiary_id", "=", subId]];
+            }
+        }
+        return base;
+    }
+
     nameValue(criterion) {
         const value = this.state.pending[criterion.key];
         return value?.label ?? value ?? "";

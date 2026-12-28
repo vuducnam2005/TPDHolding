@@ -196,6 +196,10 @@ class HrDepartmentOrder(models.Model):
                 d.id for d in depts if getattr(d, 'tp_department_kind', 'standard') == 'virtual'
             ],
             'company_by_id': {str(d.id): (d.company_id.id or 0) for d in depts},
+            'subsidiary_name_by_id': {
+                str(d.id): d.tp_subsidiary_id.name
+                for d in depts if getattr(d, 'tp_subsidiary_id', False)
+            },
         }
 
     @api.model

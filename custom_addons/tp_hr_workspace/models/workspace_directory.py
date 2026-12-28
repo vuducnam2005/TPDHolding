@@ -10,7 +10,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, ValidationError
 
 HR_GROUP = 'hr.group_hr_user'
-_PUBLIC_FILTER_KEYS = frozenset({'department_id', 'department_kind', 'job_id'})
+_PUBLIC_FILTER_KEYS = frozenset({'unit_scope', 'department_id', 'department_kind', 'job_id'})
 _PUBLIC_EXTRA_FIELDS = frozenset({'department_id', 'tp_department_kind', 'job_id'})
 
 
@@ -53,6 +53,11 @@ class HrWorkspaceDirectory(models.AbstractModel):
         public_employees = self.env['hr.employee.public'].sudo(False)
         public_employees.check_access('read')
         domain = [('company_id', '=', self.env.company.id), ('active', '=', True)]
+        unit_scope, _sub = self._parse_unit_scope(filters.get('unit_scope'))
+        if unit_scope == 'mother':
+            domain.append(('tp_subsidiary_id', '=', False))
+        elif isinstance(unit_scope, int):
+            domain.append(('tp_subsidiary_id', '=', unit_scope))
         for field_name, model_name, label in (
             ('department_id', 'hr.department', 'Đơn vị'),
             ('job_id', 'hr.job', 'Chức vụ'),
@@ -77,17 +82,24 @@ class HrWorkspaceDirectory(models.AbstractModel):
     def get_public_overview(self, filters=None):
         """Return only permitted public headcount & org structure metrics (no accounts/contracts/private data)."""
         employees, domain = self._public_population(filters)
+        unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
         total = employees.search_count(domain)
         groups = employees._read_group(domain, ['department_id'], ['__count'])
-        dept_records = self.env['hr.department'].sudo(False).search(
-            [('company_id', 'in', [False, self.env.company.id]), ('active', '=', True)],
-            order='tp_sequence, id',
-        )
+        dept_dom = [('company_id', 'in', [False, self.env.company.id]), ('active', '=', True)]
+        if unit_scope == 'mother':
+            dept_dom.append(('tp_subsidiary_id', '=', False))
+        elif isinstance(unit_scope, int):
+            dept_dom.append(('tp_subsidiary_id', '=', unit_scope))
+        dept_records = self.env['hr.department'].sudo(False).search(dept_dom, order='tp_sequence, id')
         dept_rank = {dept.id: (dept.tp_sequence, dept.id) for dept in dept_records}
         departments = [
             {
                 'id': department.id or 0,
-                'name': (department.complete_name or department.name) if department else 'Chưa khai báo đơn vị',
+                'name': (
+                    department.tp_qualified_name()
+                    if (department and unit_scope == 'all')
+                    else ((department.complete_name or department.name) if department else 'Chưa khai báo đơn vị')
+                ),
                 'department_kind': department.tp_department_kind if department else 'standard',
                 'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
                 'count': count,
@@ -118,8 +130,11 @@ class HrWorkspaceDirectory(models.AbstractModel):
             [('company_id', 'in', [False, self.env.company.id]), ('active', '=', True)],
             order='name, id',
         )
+        unit_tabs_info = self.env['tp.subsidiary'].tp_get_unit_scope_tabs('hr.employee.public', mode='active')
         return {
             'readonly': True,
+            'unit_scope': unit_scope,
+            'unit_tabs': unit_tabs_info['tabs'],
             'total': total,
             'company_active_total': total,
             'units': sum(bool(row['id']) for row in departments),
@@ -127,7 +142,7 @@ class HrWorkspaceDirectory(models.AbstractModel):
             'jobs': jobs,
             'catalog_departments': [{
                 'id': d.id,
-                'name': d.complete_name or d.name,
+                'name': d.tp_qualified_name() if unit_scope == 'all' else (d.complete_name or d.name),
                 'department_kind': d.tp_department_kind or 'standard',
                 'is_virtual': d.tp_department_kind == 'virtual',
             } for d in dept_records],
@@ -166,12 +181,14 @@ class HrWorkspaceDirectory(models.AbstractModel):
                         raise AccessError(self.env._('%s nằm ngoài công ty đang xem.', label))
                     op = 'child_of' if (field_name == 'department_id' and rec.with_context(active_test=False).child_ids) else '='
                     validated_extra.append((field_name, op, rec_id))
+        unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
         action = self.env['ir.actions.actions']._for_xml_id('tp_hr_workspace.action_directory')
         action.update(
             domain=domain + validated_extra,
             context={
                 'tp_filter_profile': 'directory',
                 'tp_hr_leaf': 'tp_hr_workspace.menu_directory',
+                'tp_unit_scope': unit_scope,
             },
         )
         return action

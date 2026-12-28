@@ -16,6 +16,13 @@ registry.category("tp_nav_adapters").add("tp_hr_workspace", {
         ) {
             return ["tp_hr_workspace.menu_hierarchy"];
         }
+        if (
+            action?.xml_id === "tp_hr_workspace.action_subsidiaries_hub" ||
+            action?.tag === "tp_hr_workspace.subsidiaries_hub" ||
+            action?.xml_id === "tp_hr_workspace.action_subsidiary_records"
+        ) {
+            return ["tp_hr_workspace.menu_subsidiaries"];
+        }
         const model = controllerModel || action?.res_model || "";
         return HR_MODEL_TO_LEAF_XMLIDS[model] || [];
     },

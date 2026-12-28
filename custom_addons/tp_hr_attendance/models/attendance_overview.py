@@ -307,12 +307,55 @@ class AttendanceDayOverview(models.Model):
         return mode, anchor, start, end, today
 
     @api.model
-    def _tp_people(self, company, department_id=0, term='', start=None, end=None):
+    def _tp_parse_unit_scope(self, company, raw_scope):
+        """Parse optional unit_scope (''/'all' = whole ecosystem, 'mother' = mother company, '<sub_id>' = subsidiary)."""
+        if raw_scope in (None, False, '', 'all'):
+            return '', False
+        if raw_scope == 'mother':
+            return 'mother', False
+        if 'tp.subsidiary' not in self.env:
+            return '', False
+        try:
+            sub_id = int(raw_scope)
+        except (TypeError, ValueError):
+            return '', False
+        if sub_id <= 0:
+            return '', False
+        sub = self.env['tp.subsidiary'].sudo(False).with_context(active_test=False).browse(sub_id).exists()
+        if not sub or sub.company_id != company:
+            return '', False
+        return str(sub.id), sub
+
+    @api.model
+    def _tp_unit_options(self, company):
+        """Unit dropdown options for Attendance board/overview."""
+        options = [
+            {'key': '', 'label': 'Tất cả hệ sinh thái'},
+            {'key': 'mother', 'label': company.name or 'Công ty cổ phần Tấn Phát'},
+        ]
+        if 'tp.subsidiary' in self.env:
+            subs = self.env['tp.subsidiary'].sudo(False).search(
+                [('company_id', '=', company.id), ('active', '=', True)],
+                order='sequence, id',
+            )
+            for sub in subs:
+                options.append({'key': str(sub.id), 'label': sub.name})
+        return options
+
+    @api.model
+    def _tp_people(self, company, department_id=0, term='', start=None, end=None, unit_scope=''):
         """Active HR employees of the company in scope (the KPI denominator), in the HR drag order (department
         order, then employee order inside it); with a range, archived people who still have day data in it are
         appended for the sheet (flagged ``archived``)."""
         Public = self.env['hr.employee.public']
+        scope_key, active_sub = self._tp_parse_unit_scope(company, unit_scope)
+        has_sub_field = 'tp_subsidiary_id' in Public._fields
         domain = [('company_id', '=', company.id)]
+        if has_sub_field:
+            if scope_key == 'mother':
+                domain.append(('tp_subsidiary_id', '=', False))
+            elif active_sub:
+                domain.append(('tp_subsidiary_id', '=', active_sub.id))
         if department_id:
             domain.append(('department_id', 'child_of', department_id))
         if term:
@@ -336,7 +379,14 @@ class AttendanceDayOverview(models.Model):
             avatar_ver[emp.id] = av
         people = {}
         for emp in found.sorted(lambda record: rank.get(record.id, (True, 0, 0, 0, record.id))):
-            dept_name = (emp.department_id.name or '').strip() if emp.department_id else ''
+            dept = emp.department_id
+            if dept:
+                if not scope_key and hasattr(dept, 'tp_qualified_name'):
+                    dept_name = (dept.tp_qualified_name() or '').strip()
+                else:
+                    dept_name = (dept.complete_name or dept.name or '').strip()
+            else:
+                dept_name = ''
             job_name = (emp.job_id.name or '').strip() if emp.job_id else ''
             job_title = (emp.job_title or '').strip()
             has_av = emp.id in real_avatar_ids
@@ -350,14 +400,24 @@ class AttendanceDayOverview(models.Model):
         if start and end:
             day_domain = [('company_id', '=', company.id), ('work_date', '>=', start), ('work_date', '<=', end),
                           ('employee_id', 'not in', list(people))]
+            if has_sub_field:
+                if scope_key == 'mother':
+                    day_domain.append(('employee_id.tp_subsidiary_id', '=', False))
+                elif active_sub:
+                    day_domain.append(('employee_id.tp_subsidiary_id', '=', active_sub.id))
             if department_id:
                 day_domain.append(('department_id', 'child_of', department_id))
             if term:
                 day_domain += ['|', ('employee_name', 'ilike', term), ('employee_code', 'ilike', term)]
             for day in self.search(day_domain, order='employee_code, employee_name, id'):
+                d = day.department_id
+                d_label = (
+                    (d.tp_qualified_name() if (not scope_key and hasattr(d, 'tp_qualified_name')) else (d.complete_name or d.name))
+                    if d else ''
+                )
                 people.setdefault(day.employee_id.id, {
                     'id': day.employee_id.id, 'code': day.employee_code or '', 'name': day.employee_name or '',
-                    'department': day.department_id.name or '', 'department_id': day.department_id.id or False,
+                    'department': d_label or '', 'department_id': day.department_id.id or False,
                     'job': '', 'position': '', 'archived': True})
         return people
 
@@ -1194,15 +1254,21 @@ class AttendanceDayOverview(models.Model):
     def _tp_departments(self, company):
         departments = self.env['hr.department'].search([('company_id', 'in', [company.id, False])], order='tp_sequence, id')
         has_kind = 'tp_department_kind' in self.env['hr.department']._fields
-        return [{
-            'id': dept.id,
-            'name': (
-                f'{dept.complete_name or dept.name} (Phòng ảo)'
-                if (has_kind and dept.tp_department_kind == 'virtual')
-                else (dept.complete_name or dept.name)
-            ),
-            'is_virtual': bool(has_kind and dept.tp_department_kind == 'virtual'),
-        } for dept in departments]
+        has_sub = 'tp_subsidiary_id' in self.env['hr.department']._fields
+        items = []
+        for dept in departments:
+            is_virtual = bool(has_kind and dept.tp_department_kind == 'virtual')
+            suffix = ' (Phòng ảo)' if is_virtual else ''
+            local_base = dept.complete_name or dept.name
+            qual_base = dept.tp_qualified_name() if hasattr(dept, 'tp_qualified_name') else local_base
+            items.append({
+                'id': dept.id,
+                'name': f'{qual_base}{suffix}',
+                'local_name': f'{local_base}{suffix}',
+                'subsidiary_id': (dept.tp_subsidiary_id.id or False) if has_sub else False,
+                'is_virtual': is_virtual,
+            })
+        return items
 
     @api.model
     def _tp_flags(self, company):
@@ -1388,9 +1454,10 @@ class AttendanceDayOverview(models.Model):
         clock, local_dt, now_utc = self._tp_server_clock(company)
         mode, _anchor, start, end, today = self._tp_period(params, OVERVIEW_MODES, today=local_dt.date())
         department_id = int(params.get('department_id') or 0)
+        unit_scope = params.get('unit_scope') or ''
         term = (params.get('search') or '').strip()
         group = params.get('group') if params.get('group') in GROUP_KEYS else 'working'
-        people = self._tp_people(company, department_id, term)
+        people = self._tp_people(company, department_id, term, unit_scope=unit_scope)
         ids = list(people)
         day = self._tp_parse_date(params.get('class_date'))
         att_ctx = self.with_context(_tp_att_now_local=local_dt)
@@ -1462,10 +1529,11 @@ class AttendanceDayOverview(models.Model):
         mode, anchor, start, end, today = self._tp_period(params, OVERVIEW_MODES, today=local_dt.date())
         follow_current = bool(params.get('follow_current')) and mode != 'range'
         department_id = int(params.get('department_id') or 0)
+        unit_scope, _active_sub = self._tp_parse_unit_scope(company, params.get('unit_scope'))
         term = (params.get('search') or '').strip()
         status = params.get('status') or params.get('drill') or 'attention'
         status = status if status in TABLE_FILTERS else 'attention'
-        people = self._tp_people(company, department_id, term)
+        people = self._tp_people(company, department_id, term, unit_scope=unit_scope)
         ids = list(people)
         trend_start, trend_end = (week_of(anchor) if mode == 'day' else (start, end))
         span_start, span_end = min(start, trend_start), max(end, trend_end)
@@ -1554,11 +1622,12 @@ class AttendanceDayOverview(models.Model):
             'period_label': period_title(mode, start, end), 'unit': unit,
             'trend_label': (f'Tuần {range_label(trend_start, trend_end)}' if per_day else period_title(mode, start, end)),
             'future': start > today, 'includes_today': start <= today <= end,
-            'department_id': department_id, 'search': term, 'status': status,
+            'department_id': department_id, 'unit_scope': unit_scope, 'search': term, 'status': status,
             'kpis': kpis, 'statuses': statuses, 'trend': trend, 'groups': groups,
             'recent': recent, 'recent_info': recent_info,
             'rows': page_rows, 'labels': LABELS, 'has_leave_source': has_leave,
             'source': strip, 'departments': self._tp_departments(company),
+            'units': self._tp_unit_options(company),
             'can_admin_edit': can_admin_edit,
         }, **pager, **self._tp_flags(company))
 
@@ -1599,12 +1668,14 @@ class AttendanceDayOverview(models.Model):
         company = self.env.company
         mode, anchor, start, end, today = self._tp_period(params)
         department_id = int(params.get('department_id') or 0)
+        unit_scope, _active_sub = self._tp_parse_unit_scope(company, params.get('unit_scope'))
         term = (params.get('search') or '').strip()
         state_filter = (params.get('state') or '').strip()
-        people = self._tp_people(company, department_id, term, start, end)
+        people = self._tp_people(company, department_id, term, start, end, unit_scope=unit_scope)
         ordered = list(people.values())
         result = {'mode': mode, 'date': anchor.isoformat(), 'start': start.isoformat(), 'end': end.isoformat(), 'today': today.isoformat(),
                   'labels': LABELS, 'departments': self._tp_departments(company),
+                  'units': self._tp_unit_options(company), 'unit_scope': unit_scope,
                   'source': self._tp_source_strip(company, today), 'state': state_filter}
         result.update(self._tp_flags(company))
         cells, has_leave = self._tp_presence(company, people, start, end, today)
@@ -2086,8 +2157,9 @@ class AttendanceDayOverview(models.Model):
         company = self.env.company
         mode, _anchor, start, end, today = self._tp_period(params)
         department_id = int(params.get('department_id') or 0)
+        unit_scope = params.get('unit_scope') or ''
         term = (params.get('search') or '').strip()
-        people = self._tp_people(company, department_id, term, start, end)
+        people = self._tp_people(company, department_id, term, start, end, unit_scope=unit_scope)
         departments = self.env['hr.department'].browse(
             {person['department_id'] for person in people.values() if person['department_id']})
         if not departments and department_id:

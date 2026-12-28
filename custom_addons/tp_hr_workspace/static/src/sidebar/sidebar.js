@@ -44,6 +44,7 @@ const BODY_CLASSES = [
 export const HR_MODEL_TO_LEAF_XMLIDS = {
     "hr.job": ["tp_hr_workspace.menu_jobs"],
     "hr.department": ["tp_hr_workspace.menu_departments"],
+    "tp.subsidiary": ["tp_hr_workspace.menu_subsidiaries"],
     "hr.work.location": ["tp_hr_workspace.menu_locations"],
     "hr.employee.category": ["tp_hr_workspace.menu_categories"],
     "hr.skill.type": ["tp_hr_workspace.menu_categories"],

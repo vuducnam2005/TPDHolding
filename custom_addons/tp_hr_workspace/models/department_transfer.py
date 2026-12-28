@@ -232,7 +232,10 @@ class TransferWizard(models.TransientModel):
         employee = self._transfer_validate()
         snapshot = self._transfer_snapshot(employee)
         sources = self._transfer_sources(employee)
-        text = f'PHÒNG BAN: {employee.current_version_id.department_id.name or "Chưa khai báo"} → {self.target_department_id.name}.\n'
+        old_dept_rec = employee.current_version_id.department_id
+        old_label = old_dept_rec.tp_qualified_name() if old_dept_rec else 'Chưa khai báo'
+        new_label = self.target_department_id.tp_qualified_name()
+        text = f'PHÒNG BAN: {old_label} → {new_label}.\n'
         text += f'Tài khoản: {employee.user_id.login if employee.user_id else "Chưa có tài khoản — không tự tạo"}.\n'
         text += 'THU HỒI: mọi HEAD cũ, quyền quản lý/tiền/tệp từ HEAD; không giữ chức trưởng phòng tự động.\n'
         role_label = dict(self._fields['target_role']._description_selection(self.env))[self.target_role]
@@ -321,6 +324,9 @@ class TransferWizard(models.TransientModel):
             else:
                 employee.create_version({'date_version': today, **values})
             employee._compute_current_version_id()
+            target_sub_id = self.target_department_id.tp_subsidiary_id.id or False
+            if (employee.sudo().tp_subsidiary_id.id or False) != target_sub_id:
+                employee.sudo().write({'tp_subsidiary_id': target_sub_id})
             next_seq = self.env['hr.employee']._tp_next_department_sequence(
                 employee.company_id.id,
                 self.target_department_id.id,

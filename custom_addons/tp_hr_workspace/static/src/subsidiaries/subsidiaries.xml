@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="tp_hr_workspace.SubsidiaryQuickCreateDialog">
+        <Dialog title="'Thêm công ty con mới'" size="'lg'">
+            <div class="tp-sub-modal">
+                <InlineErrors errors="this.state.errors" server="this.state.serverError" attempt="this.state.attempt"/>
+                <div class="tp-sub-modal-grid">
+                    <div class="tp-sub-field">
+                        <label for="sub_name">Tên công ty con <span class="text-danger">*</span></label>
+                        <input id="sub_name"
+                               type="text"
+                               class="form-control"
+                               placeholder="VD: XN22.12, Công nghệ, TACICO..."
+                               t-att-value="this.state.name"
+                               t-on-input="(ev) => this.onNameInput(ev)"/>
+                    </div>
+                    <div class="tp-sub-field">
+                        <label for="sub_code">Mã đơn vị <span class="text-danger">*</span></label>
+                        <input id="sub_code"
+                               type="text"
+                               class="form-control"
+                               placeholder="VD: XN22.12, CONG_NGHE, TACICO"
+                               t-att-value="this.state.code"
+                               t-on-input="(ev) => this.onCodeInput(ev)"/>
+                    </div>
+                    <div class="tp-sub-field tp-sub-field-wide">
+                        <label for="sub_legal_name">Tên pháp lý đầy đủ</label>
+                        <input id="sub_legal_name"
+                               type="text"
+                               class="form-control"
+                               placeholder="Tên đầy đủ trên giấy phép đăng ký kinh doanh (tùy chọn)"
+                               t-att-value="this.state.legal_name"
+                               t-on-input="(ev) => this.state.legal_name = ev.target.value"/>
+                    </div>
+                    <div class="tp-sub-field">
+                        <label for="sub_tax_code">Mã số thuế</label>
+                        <input id="sub_tax_code"
+                               type="text"
+                               class="form-control"
+                               placeholder="Mã số thuế (tùy chọn)"
+                               t-att-value="this.state.tax_code"
+                               t-on-input="(ev) => this.state.tax_code = ev.target.value"/>
+                    </div>
+                    <div class="tp-sub-field">
+                        <label for="sub_director">Giám đốc / Người đứng đầu</label>
+                        <select id="sub_director"
+                                class="form-select"
+                                t-att-value="this.state.director_employee_id"
+                                t-on-change="(ev) => this.state.director_employee_id = ev.target.value">
+                            <option value="">Chưa gán Giám đốc</option>
+                            <option t-foreach="this.state.directors" t-as="emp" t-key="emp.id" t-att-value="emp.id">
+                                <t t-out="emp.name"/><t t-if="emp.code"> (<t t-out="emp.code"/>)</t><t t-if="emp.job_title"> — <t t-out="emp.job_title"/></t>
+                            </option>
+                        </select>
+                    </div>
+                    <div class="tp-sub-field tp-sub-field-wide">
+                        <label for="sub_address">Địa chỉ trụ sở / nhà máy / xí nghiệp</label>
+                        <input id="sub_address"
+                               type="text"
+                               class="form-control"
+                               placeholder="Địa chỉ hoạt động của công ty con"
+                               t-att-value="this.state.address"
+                               t-on-input="(ev) => this.state.address = ev.target.value"/>
+                    </div>
+                    <div class="tp-sub-field">
+                        <label for="sub_phone">Số điện thoại</label>
+                        <input id="sub_phone"
+                               type="tel"
+                               class="form-control"
+                               placeholder="Số điện thoại liên hệ"
+                               t-att-value="this.state.phone"
+                               t-on-input="(ev) => this.state.phone = ev.target.value"/>
+                    </div>
+                    <div class="tp-sub-field">
+                        <label for="sub_email">Email liên hệ</label>
+                        <input id="sub_email"
+                               type="email"
+                               class="form-control"
+                               placeholder="Email liên hệ"
+                               t-att-value="this.state.email"
+                               t-on-input="(ev) => this.state.email = ev.target.value"/>
+                    </div>
+                    <div class="tp-sub-field tp-sub-field-wide">
+                        <label>Màu nhận diện trên thẻ &amp; nhãn đơn vị</label>
+                        <div class="tp-sub-palette-row">
+                            <button t-foreach="this.palettes"
+                                    t-as="pal"
+                                    t-key="pal.color"
+                                    type="button"
+                                    class="tp-sub-palette-btn"
+                                    t-att-class="{'is-selected': Number(this.state.color) === pal.color}"
+                                    t-att-title="pal.label"
+                                    t-on-click="() => this.state.color = pal.color">
+                                <span class="tp-sub-palette-dot" t-att-style="'background:' + pal.accent"/>
+                                <span t-out="pal.label"/>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="tp-sub-field tp-sub-field-wide">
+                        <label for="sub_notes">Mô tả lĩnh vực hoạt động / Ghi chú</label>
+                        <textarea id="sub_notes"
+                                  class="form-control"
+                                  rows="2"
+                                  placeholder="Mô tả ngắn về lĩnh vực kinh doanh hoặc sản xuất..."
+                                  t-att-value="this.state.notes"
+                                  t-on-input="(ev) => this.state.notes = ev.target.value"/>
+                    </div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary" t-att-disabled="this.state.saving" t-on-click="() => this.save()">
+                    <t t-out="this.state.saving ? 'Đang tạo…' : 'Tạo công ty con'"/>
+                </button>
+                <button type="button" class="btn btn-secondary" t-att-disabled="this.state.saving" t-on-click="this.props.close">Hủy</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="tp_hr_workspace.SubsidiariesHub">
+        <div class="o_tp_sub_hub" aria-label="Quản lý Công ty con TPD Holding" t-att-aria-busy="this.state.loading ? 'true' : 'false'">
+            <header class="tp-sub-header">
+                <div class="tp-sub-header-copy">
+                    <span class="tp-sub-eyebrow">Hệ sinh thái TPD Holding</span>
+                    <h1>Công ty con &amp; Đơn vị thành viên</h1>
+                    <p class="tp-sub-subtitle">
+                        Quản lý tách bạch cơ cấu phòng ban, nhân sự và sơ đồ tổ chức của từng công ty con; giữ liên thông dải mã nhân viên TP và luồng chấm công toàn hệ sinh thái.
+                    </p>
+                </div>
+                <div class="tp-sub-header-actions">
+                    <button t-if="this.state.data?.permissions?.can_manage"
+                            type="button"
+                            class="btn btn-primary tp-sub-btn-nowrap"
+                            t-on-click="() => this.openCreateDialog()">
+                        <i class="oi me-1" data-icon="add" aria-hidden="true"/>Thêm công ty con
+                    </button>
+                    <button type="button"
+                            class="btn btn-outline-secondary tp-sub-btn-nowrap"
+                            t-att-disabled="this.state.loading"
+                            t-on-click="() => this.load()">
+                        <i class="oi me-1" data-icon="refresh" aria-hidden="true"/>Làm mới
+                    </button>
+                </div>
+            </header>
+
+            <InlineErrors errors="[]" server="this.state.serverError" attempt="this.state.attempt"/>
+
+            <div t-if="this.state.loading and !this.state.data" class="tp-sub-state" role="status">
+                Đang tải cơ cấu hệ sinh thái TPD Holding…
+            </div>
+
+            <t t-elif="this.state.data">
+                <!-- Ecosystem Overview: Mother Company + KPI Strip -->
+                <section class="tp-sub-ecosystem-band" aria-label="Tổng quan hệ sinh thái">
+                    <article class="tp-sub-mother-card">
+                        <div class="tp-sub-mother-head">
+                            <div class="tp-sub-mother-icon" aria-hidden="true">
+                                <i class="oi" data-icon="account_balance"/>
+                            </div>
+                            <div class="tp-sub-mother-meta">
+                                <span class="tp-sub-role-pill is-mother">Công ty mẹ</span>
+                                <h2 t-out="this.state.data.company.name"/>
+                                <p t-if="this.state.data.company.shared_work_address"
+                                   class="tp-sub-mother-addr"
+                                   t-out="this.state.data.company.shared_work_address"/>
+                            </div>
+                        </div>
+                        <div class="tp-sub-mother-stats">
+                            <div class="tp-sub-stat-box">
+                                <strong t-out="this.state.data.company.department_count"/>
+                                <span>Phòng ban nội bộ</span>
+                            </div>
+                            <div class="tp-sub-stat-box">
+                                <strong t-out="this.state.data.company.employee_count"/>
+                                <span>Nhân sự Công ty mẹ</span>
+                            </div>
+                        </div>
+                        <div class="tp-sub-mother-links">
+                            <button type="button" class="btn btn-sm btn-outline-primary tp-sub-btn-nowrap"
+                                    t-on-click="() => this.openUnitEmployees('mother')">
+                                <i class="oi me-1" data-icon="group" aria-hidden="true"/>Nhân sự
+                            </button>
+                            <button t-if="this.state.data.permissions.can_view_departments"
+                                    type="button" class="btn btn-sm btn-outline-secondary tp-sub-btn-nowrap"
+                                    t-on-click="() => this.openUnitDepartments('mother')">
+                                <i class="oi me-1" data-icon="account_tree" aria-hidden="true"/>Phòng ban
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary tp-sub-btn-nowrap"
+                                    t-on-click="() => this.openUnitOrgChart('mother')">
+                                <i class="oi me-1" data-icon="hub" aria-hidden="true"/>Sơ đồ tổ chức
+                            </button>
+                        </div>
+                    </article>
+
+                    <div class="tp-sub-kpi-grid">
+                        <div class="tp-sub-kpi-card">
+                            <span class="tp-sub-kpi-label">Công ty con hoạt động</span>
+                            <strong class="tp-sub-kpi-val is-primary" t-out="this.state.data.summary.subsidiary_count"/>
+                            <small>Đơn vị thành viên tách bạch</small>
+                        </div>
+                        <div class="tp-sub-kpi-card">
+                            <span class="tp-sub-kpi-label">Nhân sự khối Công ty con</span>
+                            <strong class="tp-sub-kpi-val" t-out="this.state.data.summary.subsidiary_employee_count"/>
+                            <small><t t-out="this.state.data.summary.subsidiary_department_count"/> phòng ban / phân xưởng</small>
+                        </div>
+                        <button type="button" class="tp-sub-kpi-card is-clickable" t-on-click="() => this.openUnitEmployees('all')">
+                            <span class="tp-sub-kpi-label">Toàn hệ sinh thái TPD Holding</span>
+                            <strong class="tp-sub-kpi-val is-accent" t-out="this.state.data.summary.ecosystem_employee_count"/>
+                            <small><t t-out="this.state.data.summary.ecosystem_department_count"/> đơn vị · Xem tất cả →</small>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Toolbar -->
+                <section class="tp-sub-toolbar" aria-label="Tìm kiếm và chế độ hiển thị công ty con">
+                    <div class="tp-sub-search-wrap">
+                        <i class="oi" data-icon="search" aria-hidden="true"/>
+                        <input type="search"
+                               class="form-control"
+                               placeholder="Tìm theo tên công ty con, mã đơn vị, giám đốc, địa chỉ…"
+                               aria-label="Tìm công ty con"
+                               t-att-value="this.state.search"
+                               t-on-input="(ev) => this.onSearchInput(ev)"/>
+                        <button t-if="this.state.search" type="button" class="tp-sub-search-clear" aria-label="Xóa tìm kiếm" t-on-click="() => this.clearSearch()">×</button>
+                    </div>
+                    <div class="tp-sub-toolbar-right">
+                        <label t-if="this.state.data.permissions.can_manage" class="tp-sub-toggle-arch">
+                            <input type="checkbox" t-att-checked="this.state.includeArchived" t-on-change="() => this.toggleArchived()"/>
+                            <span>Hiển thị ngưng hoạt động</span>
+                        </label>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Chế độ xem">
+                            <button type="button"
+                                    class="btn tp-sub-btn-nowrap"
+                                    t-att-class="this.state.viewMode === 'cards' ? 'btn-primary' : 'btn-outline-secondary'"
+                                    t-on-click="() => this.setViewMode('cards')">
+                                <i class="oi me-1" data-icon="grid_view" aria-hidden="true"/>Thẻ
+                            </button>
+                            <button type="button"
+                                    class="btn tp-sub-btn-nowrap"
+                                    t-att-class="this.state.viewMode === 'table' ? 'btn-primary' : 'btn-outline-secondary'"
+                                    t-on-click="() => this.setViewMode('table')">
+                                <i class="oi me-1" data-icon="table_rows" aria-hidden="true"/>Bảng
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Empty State -->
+                <div t-if="!this.state.data.subsidiaries.length" class="tp-sub-empty">
+                    <i class="oi" data-icon="domain" aria-hidden="true"/>
+                    <h2 t-out="this.state.search ? 'Không tìm thấy công ty con phù hợp' : 'Chưa có công ty con nào'"/>
+                    <p t-out="this.state.search ? 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.' : 'Thêm công ty con để tách bạch phòng ban và nhân sự với Công ty mẹ.'"/>
+                    <button t-if="this.state.search" type="button" class="btn btn-outline-primary" t-on-click="() => this.clearSearch()">Xóa tìm kiếm</button>
+                    <button t-elif="this.state.data.permissions.can_manage" type="button" class="btn btn-primary" t-on-click="() => this.openCreateDialog()">+ Thêm công ty con</button>
+                </div>
+
+                <!-- Card Grid Mode -->
+                <div t-elif="this.state.viewMode === 'cards'" class="tp-sub-card-grid">
+                    <article t-foreach="this.state.data.subsidiaries"
+                             t-as="sub"
+                             t-key="sub.id"
+                             class="tp-sub-card"
+                             t-att-class="{'is-archived': !sub.active}"
+                             t-att-style="'--tp-sub-accent:' + this.paletteOf(sub).accent + ';--tp-sub-soft:' + this.paletteOf(sub).soft + ';--tp-sub-border:' + this.paletteOf(sub).border">
+                        <div class="tp-sub-card-accent" aria-hidden="true"/>
+                        <div class="tp-sub-card-body">
+                            <div class="tp-sub-card-top">
+                                <div class="tp-sub-card-badges">
+                                    <span class="tp-sub-role-pill is-sub">Công ty con</span>
+                                    <span class="tp-sub-code-chip" t-out="sub.code"/>
+                                    <span t-if="!sub.active" class="tp-sub-status-pill is-off">Ngưng hoạt động</span>
+                                </div>
+                                <h2 class="tp-sub-card-name" t-out="sub.name"/>
+                                <p t-if="sub.legal_name" class="tp-sub-card-legal" t-out="sub.legal_name"/>
+                                <p t-if="sub.address or sub.tax_code" class="tp-sub-card-meta">
+                                    <span t-if="sub.tax_code">MST: <t t-out="sub.tax_code"/></span>
+                                    <span t-if="sub.tax_code and sub.address" aria-hidden="true"> · </span>
+                                    <span t-if="sub.address" t-out="sub.address"/>
+                                </p>
+                            </div>
+
+                            <!-- Director Block -->
+                            <div class="tp-sub-director-box">
+                                <span class="tp-sub-box-label">Giám đốc / Người đứng đầu</span>
+                                <div t-if="sub.director" class="tp-sub-director-row">
+                                    <div class="tp-sub-avatar">
+                                        <img t-if="sub.director.has_avatar" t-att-src="this.directorAvatarUrl(sub.director)" t-att-alt="sub.director.name" loading="lazy"/>
+                                        <span t-else="" t-out="sub.director.initials"/>
+                                    </div>
+                                    <div class="tp-sub-director-info">
+                                        <div class="tp-sub-director-name-line">
+                                            <strong t-out="sub.director.name"/>
+                                            <span t-if="sub.director.is_dual_hat" class="tp-sub-dual-chip">Kiêm nhiệm</span>
+                                        </div>
+                                        <span class="tp-sub-director-title" t-out="sub.director.job_title or 'Người phụ trách đơn vị'"/>
+                                    </div>
+                                </div>
+                                <div t-else="" class="tp-sub-director-empty">
+                                    <i class="oi" data-icon="person_outline" aria-hidden="true"/>
+                                    <span>Chưa gán Giám đốc</span>
+                                </div>
+                            </div>
+
+                            <!-- Stats Row -->
+                            <div class="tp-sub-card-metrics">
+                                <div class="tp-sub-metric">
+                                    <strong t-out="sub.department_count"/>
+                                    <span>Phòng ban / Bộ phận</span>
+                                </div>
+                                <div class="tp-sub-metric">
+                                    <strong t-out="sub.employee_count"/>
+                                    <span>Nhân sự</span>
+                                </div>
+                            </div>
+
+                            <!-- Department Preview Chips -->
+                            <div t-if="sub.departments_preview.length" class="tp-sub-dept-chips">
+                                <span t-foreach="sub.departments_preview.slice(0, 4)" t-as="d" t-key="d.id" class="tp-sub-dept-chip" t-out="d.name"/>
+                                <span t-if="sub.department_count > 4" class="tp-sub-dept-chip is-more">+<t t-out="sub.department_count - 4"/> bộ phận</span>
+                            </div>
+                        </div>
+
+                        <footer class="tp-sub-card-footer">
+                            <button type="button" class="btn btn-sm btn-primary tp-sub-btn-nowrap"
+                                    t-on-click="() => this.openUnitEmployees(sub.id)">
+                                <i class="oi me-1" data-icon="group" aria-hidden="true"/>Nhân sự
+                            </button>
+                            <button t-if="this.state.data.permissions.can_view_departments"
+                                    type="button" class="btn btn-sm btn-outline-primary tp-sub-btn-nowrap"
+                                    t-on-click="() => this.openUnitDepartments(sub.id)">
+                                <i class="oi me-1" data-icon="account_tree" aria-hidden="true"/>Phòng ban
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary tp-sub-btn-nowrap"
+                                    t-on-click="() => this.openUnitOrgChart(sub.id)">
+                                <i class="oi me-1" data-icon="hub" aria-hidden="true"/>Sơ đồ
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary tp-sub-btn-nowrap"
+                                    t-on-click="() => this.openSubsidiaryForm(sub.id)">
+                                <i class="oi me-1" data-icon="edit" aria-hidden="true"/>
+                                <t t-out="this.state.data.permissions.can_manage ? 'Chi tiết / Sửa' : 'Chi tiết'"/>
+                            </button>
+                            <button t-if="this.state.data.permissions.can_manage"
+                                    type="button"
+                                    class="btn btn-sm btn-link tp-sub-arch-btn tp-sub-btn-nowrap"
+                                    t-att-disabled="this.state.busySubId === sub.id"
+                                    t-on-click="() => this.toggleSubsidiaryActive(sub)">
+                                <t t-out="sub.active ? 'Ngưng hoạt động' : 'Khôi phục'"/>
+                            </button>
+                        </footer>
+                    </article>
+                </div>
+
+                <!-- Table Mode -->
+                <div t-else="" class="tp-sub-table-wrap" role="region" aria-label="Bảng danh sách công ty con">
+                    <table class="tp-sub-table">
+                        <thead>
+                            <tr>
+                                <th class="col-stt">STT</th>
+                                <th class="col-name">Công ty con</th>
+                                <th class="col-code">Mã đơn vị</th>
+                                <th class="col-dir">Giám đốc / Người đứng đầu</th>
+                                <th class="col-num">Phòng ban</th>
+                                <th class="col-num">Nhân sự</th>
+                                <th class="col-status">Trạng thái</th>
+                                <th class="col-actions">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="this.state.data.subsidiaries" t-as="sub" t-key="sub.id" t-att-class="{'is-archived': !sub.active}">
+                                <td class="col-stt" t-out="sub_index + 1"/>
+                                <td class="col-name">
+                                    <div class="tp-sub-tbl-name">
+                                        <span class="tp-sub-tbl-dot" t-att-style="'background:' + this.paletteOf(sub).accent"/>
+                                        <div>
+                                            <strong t-out="sub.name"/>
+                                            <small t-if="sub.legal_name" class="d-block text-muted" t-out="sub.legal_name"/>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="col-code"><span class="tp-sub-code-chip" t-out="sub.code"/></td>
+                                <td class="col-dir">
+                                    <t t-if="sub.director">
+                                        <strong t-out="sub.director.name"/>
+                                        <small t-if="sub.director.job_title" class="d-block text-muted" t-out="sub.director.job_title"/>
+                                    </t>
+                                    <span t-else="" class="text-muted">Chưa gán Giám đốc</span>
+                                </td>
+                                <td class="col-num"><strong t-out="sub.department_count"/></td>
+                                <td class="col-num"><strong t-out="sub.employee_count"/></td>
+                                <td class="col-status">
+                                    <span t-att-class="'tp-sub-status-pill ' + (sub.active ? 'is-on' : 'is-off')"
+                                          t-out="sub.active ? 'Đang hoạt động' : 'Ngưng hoạt động'"/>
+                                </td>
+                                <td class="col-actions">
+                                    <div class="tp-sub-tbl-actions">
+                                        <button type="button" class="btn btn-sm btn-outline-primary tp-sub-btn-nowrap" t-on-click="() => this.openUnitEmployees(sub.id)">Nhân sự</button>
+                                        <button t-if="this.state.data.permissions.can_view_departments" type="button" class="btn btn-sm btn-outline-secondary tp-sub-btn-nowrap" t-on-click="() => this.openUnitDepartments(sub.id)">Phòng ban</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary tp-sub-btn-nowrap" t-on-click="() => this.openUnitOrgChart(sub.id)">Sơ đồ</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary tp-sub-btn-nowrap" t-on-click="() => this.openSubsidiaryForm(sub.id)">Chi tiết</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

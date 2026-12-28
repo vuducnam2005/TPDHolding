@@ -35,6 +35,19 @@ class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
     tp_employee_code = fields.Char(string='Mã nhân viên', copy=False, index=True, tracking=True)
+    tp_subsidiary_id = fields.Many2one(
+        'tp.subsidiary',
+        string='Công ty con',
+        ondelete='restrict',
+        index=True,
+        check_company=True,
+        tracking=True,
+        help='Để trống nếu nhân sự thuộc Công ty mẹ (Công ty CP Tấn Phát). Tự động đồng bộ theo phòng ban.',
+    )
+    tp_unit_display_name = fields.Char(
+        string='Đơn vị',
+        compute='_compute_tp_unit_display_name',
+    )
     tp_department_kind = fields.Selection(
         related='department_id.tp_department_kind',
         string='Loại phòng ban',
@@ -48,6 +61,32 @@ class HrEmployee(models.Model):
 
     _tp_code_unique = models.Constraint('UNIQUE(company_id, tp_employee_code)', 'Mã nhân viên TP đã được sử dụng (bao gồm cả hồ sơ lưu trữ).')
     _tp_source_unique = models.Constraint('UNIQUE(company_id, tp_source_code)', 'Mã định danh nguồn đã được sử dụng trong công ty này.')
+
+    @api.depends('tp_subsidiary_id', 'tp_subsidiary_id.name', 'company_id', 'company_id.name')
+    def _compute_tp_unit_display_name(self):
+        for employee in self:
+            if employee.tp_subsidiary_id:
+                employee.tp_unit_display_name = employee.tp_subsidiary_id.name
+            else:
+                employee.tp_unit_display_name = (employee.company_id.name if employee.company_id else self.env.company.name) or ''
+
+    @api.onchange('department_id')
+    def _onchange_tp_department_subsidiary(self):
+        if self.department_id:
+            self.tp_subsidiary_id = self.department_id.tp_subsidiary_id
+
+    @api.onchange('tp_subsidiary_id')
+    def _onchange_tp_subsidiary_clear_department(self):
+        if self.department_id and self.department_id.tp_subsidiary_id != self.tp_subsidiary_id:
+            self.department_id = False
+
+    @api.constrains('department_id', 'tp_subsidiary_id')
+    def _check_tp_employee_subsidiary(self):
+        for employee in self:
+            if employee.department_id and employee.department_id.tp_subsidiary_id != employee.tp_subsidiary_id:
+                raise ValidationError(self.env._(
+                    'Công ty con của nhân viên phải trùng khớp với đơn vị của phòng ban đang trực thuộc.',
+                ))
 
     @api.constrains('tp_employee_code')
     def _check_tp_employee_code(self):
@@ -183,6 +222,12 @@ class HrEmployee(models.Model):
                 vals['tp_employee_code'] = self._tp_allocate_code(company_id)
             else:
                 self._tp_check_code_not_retired(vals['tp_employee_code'])
+            if vals.get('department_id'):
+                dept = self.env['hr.department'].sudo().browse(int(vals['department_id'])).exists()
+                if dept:
+                    dept_sub_id = dept.tp_subsidiary_id.id or False
+                    if 'tp_subsidiary_id' not in vals or vals.get('tp_subsidiary_id') in (None, False):
+                        vals['tp_subsidiary_id'] = dept_sub_id
         employees = super().create(vals_list)
         explicit = [number for number in map(code_number, employees.mapped('tp_employee_code')) if number]
         if explicit:
@@ -215,6 +260,10 @@ class HrEmployee(models.Model):
             if key in vals and not (correction and key == 'tp_employee_code'):
                 if any(employee[key] and vals[key] != employee[key] for employee in self.sudo()):
                     raise UserError(self.env._('Mã nhân viên/mã nguồn đã cấp không được sửa trực tiếp. Việc sửa mã phải qua migration có đối chiếu và nhật ký.'))
+        if 'department_id' in vals and 'tp_subsidiary_id' not in vals and vals.get('department_id'):
+            dept = self.env['hr.department'].sudo().browse(int(vals['department_id'])).exists()
+            if dept:
+                vals = dict(vals, tp_subsidiary_id=dept.tp_subsidiary_id.id or False)
         res = super().write(vals)
         if mgr_notify_fields and 'bus.bus' in self.env:
             new_users = (
@@ -388,21 +437,53 @@ class HrEmployeePublic(models.Model):
     _inherit = 'hr.employee.public'
 
     tp_employee_code = fields.Char(string='TP Employee Code', readonly=True)
+    tp_subsidiary_id = fields.Many2one('tp.subsidiary', string='Công ty con', readonly=True)
+    tp_unit_display_name = fields.Char(
+        string='Đơn vị',
+        compute='_compute_tp_unit_display_name',
+    )
     tp_department_kind = fields.Selection(
         related='department_id.tp_department_kind',
         string='Loại phòng ban',
         readonly=True,
     )
 
+    @api.depends('tp_subsidiary_id', 'tp_subsidiary_id.name', 'company_id', 'company_id.name')
+    def _compute_tp_unit_display_name(self):
+        for employee in self:
+            if employee.tp_subsidiary_id:
+                employee.tp_unit_display_name = employee.tp_subsidiary_id.name
+            else:
+                employee.tp_unit_display_name = (employee.company_id.name if employee.company_id else self.env.company.name) or ''
+
 
 class HrVersion(models.Model):
     _inherit = 'hr.version'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        for ver in records:
+            emp = ver.sudo().employee_id
+            if emp and emp.current_version_id == ver and ver.department_id:
+                expected_sub_id = ver.department_id.tp_subsidiary_id.id or False
+                if (emp.tp_subsidiary_id.id or False) != expected_sub_id:
+                    emp.write({'tp_subsidiary_id': expected_sub_id})
+        return records
 
     def write(self, vals):
         if 'department_id' in vals:
             for company_id in sorted(set(self.mapped('company_id').ids)):
                 self.env.cr.execute('SELECT pg_advisory_xact_lock(%s, %s)', [761101, company_id])
-        return super().write(vals)
+        res = super().write(vals)
+        if 'department_id' in vals:
+            for ver in self:
+                emp = ver.sudo().employee_id
+                if emp and emp.current_version_id == ver and ver.department_id:
+                    expected_sub_id = ver.department_id.tp_subsidiary_id.id or False
+                    if (emp.tp_subsidiary_id.id or False) != expected_sub_id:
+                        emp.write({'tp_subsidiary_id': expected_sub_id})
+        return res
 
     tp_personal_defaults_confirmed = fields.Boolean(string='Đã xác nhận tình trạng gia đình', default=False, groups='hr.group_hr_user')
     tp_wage_confirmed = fields.Boolean(string='Đã xác nhận mức lương', default=False, groups='hr.group_hr_manager')

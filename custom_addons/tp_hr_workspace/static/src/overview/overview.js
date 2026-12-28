@@ -4,6 +4,7 @@ import { session } from "@web/session";
 import { useService } from "@web/core/utils/hooks";
 import { isNavFeatureReleased, navRelease } from "@tp_web_home/navigation/nav_catalog";
 import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
+import { TpHrUnitScopeBar } from "../table/unit_scope_bar";
 export const HR_COLORS = ['#287fc0','#17a99a','#8a68cc','#dc9930','#d2657b','#659a3e','#5369c3','#c47836','#3a9ebc','#a964a1','#899d34','#587f9e','#c34c69','#368c71'];
 export function departmentColor(id, catalog = []) {
     if (!id) return '#8493a5';
@@ -36,11 +37,15 @@ export function chartSegments(rows, total, catalog = []) {
 }
 export class HrOverview extends Component {
     static template = "tp_hr_workspace.Overview";
-    static components = { MobileFilterToggle };
+    static components = { MobileFilterToggle, TpHrUnitScopeBar };
     setup() {
         this.tpScope = useScope();
         this.orm = useService("orm"); this.action = useService("action");
-        this.state = proxy({loading: true, error: "", data: null, department: "", job: "", status: "active", employment: "", catalog: [], jobs: [], search: "", page: 1, pageSize: 100, highlight: null, tooltip: null});
+        const initScope =
+            this.props?.action?.params?.unit_scope ??
+            this.props?.action?.context?.tp_unit_scope ??
+            "mother";
+        this.state = proxy({loading: true, error: "", data: null, unitScope: initScope, department: "", job: "", status: "active", employment: "", catalog: [], jobs: [], search: "", page: 1, pageSize: 100, highlight: null, tooltip: null});
         this.request = 0; this.loadedFilters = null;
         this._unsubBus = [];
         onWillStart(() => this.load());
@@ -76,11 +81,12 @@ export class HrOverview extends Component {
     get filters() {
         if (this.isReadonly) {
             return {
+                unit_scope: this.state.unitScope,
                 department_id: Number(this.state.department) || false,
                 job_id: Number(this.state.job) || false,
             };
         }
-        return {department_id: Number(this.state.department) || false, job_id: Number(this.state.job) || false, status: this.state.status, employment_kind: this.state.employment};
+        return {unit_scope: this.state.unitScope, department_id: Number(this.state.department) || false, job_id: Number(this.state.job) || false, status: this.state.status, employment_kind: this.state.employment};
     }
     get ready() { return !this.state.loading && !this.state.error && Boolean(this.state.data); }
     get segments() { return chartSegments(this.state.data?.departments || [], this.state.data?.total || 0, this.state.catalog); }
@@ -120,6 +126,22 @@ export class HrOverview extends Component {
             this.state.error = error.data?.name === 'odoo.exceptions.AccessError' ? 'Bạn không có quyền xem tổng quan nhân sự.' : 'Không tải được tổng quan. Vui lòng thử lại.';
         } finally { if (!this.tpScope.isDestroyed() && request === this.request) this.state.loading = false; }
     }
+    async selectUnitScope(tabKey) {
+        let nextScope = "mother";
+        if (tabKey === "all") {
+            nextScope = "all";
+        } else if (tabKey !== "mother") {
+            const parsed = Number(tabKey);
+            if (Number.isInteger(parsed) && parsed > 0) {
+                nextScope = parsed;
+            }
+        }
+        if (String(nextScope) === String(this.state.unitScope)) return;
+        this.state.unitScope = nextScope;
+        this.state.department = "";
+        this.state.page = 1;
+        await this.load();
+    }
     async changeFilter(ev, key) { this.state[key] = ev.target.value; await this.load(); }
     resetFilters() { Object.assign(this.state, {department:'',job:'',status:'active',employment:'',search:'',page:1}); return this.load(); }
     searchTable(ev) { this.state.search = ev.target.value; this.state.page = 1; }
@@ -136,7 +158,9 @@ export class HrOverview extends Component {
         if (act) return this.action.doAction(act);
     }
     openOrgChart() {
-        return this.action.doAction("tp_hr_workspace.action_org_chart");
+        return this.action.doAction("tp_hr_workspace.action_org_chart", {
+            additionalContext: { tp_unit_scope: this.state.unitScope },
+        });
     }
     openOrgHub() {
         return this.action.doAction("tp_web_home.action_nav_hr_admin_organization");
@@ -195,12 +219,26 @@ export class HrOverview extends Component {
     openSummary() { document.getElementById('hr-department-summary')?.scrollIntoView({block:'start'}); }
     createEmployee() {
         if (!this.ready || this.isReadonly || !this.state.data.can_create) return;
-        return this.action.doAction({type: "ir.actions.act_window", name: "Thêm nhân viên", res_model: "hr.employee", views: [[this.state.data.employee_form_id || false,"form"]], target: "current"});
+        const subId = typeof this.state.unitScope === "number" ? this.state.unitScope : false;
+        return this.action.doAction({
+            type: "ir.actions.act_window",
+            name: "Thêm nhân viên",
+            res_model: "hr.employee",
+            views: [[this.state.data.employee_form_id || false, "form"]],
+            target: "current",
+            context: { default_tp_subsidiary_id: subId },
+        });
     }
     exportFile() {
         if (!this.ready || this.isReadonly) return;
         const filters = this.loadedFilters;
-        window.location.assign('/tp_hr/export?' + new URLSearchParams({department_id: filters.department_id || '', job_id: filters.job_id || '', status: filters.status, employment_kind: filters.employment_kind || ""}));
+        window.location.assign('/tp_hr/export?' + new URLSearchParams({
+            unit_scope: filters.unit_scope || '',
+            department_id: filters.department_id || '',
+            job_id: filters.job_id || '',
+            status: filters.status,
+            employment_kind: filters.employment_kind || "",
+        }));
     }
     get hasAiAssistant() {
         return Boolean(this.env.services?.tp_ai_assistant);

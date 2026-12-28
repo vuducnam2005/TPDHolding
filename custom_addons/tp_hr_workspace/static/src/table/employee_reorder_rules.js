@@ -52,6 +52,9 @@ export function isDepartmentCompleteDomain(domain) {
         if (field === "company_id" && (op === "=" || op === "in")) {
             continue;
         }
+        if (field === "tp_subsidiary_id" && (op === "=" || op === "in")) {
+            continue;
+        }
         if (field === "active" && op === "=" && val === true) {
             continue;
         }

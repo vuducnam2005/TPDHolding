@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T05:36:58.588651+00:00",
-  "last_change_id": "CHG-20261228-002",
-  "code_digest": "67b646608f8e733786458c75f38ac1bdf1b8d3bfc630cab70b9b776a31af89a3",
-  "code_file_count": 1065,
+  "updated_at": "2026-12-28T07:16:09.483346+00:00",
+  "last_change_id": "CHG-20261228-003",
+  "code_digest": "f71e2ba996d2a7ddace4e36018b2a2d236a0bc0f02d1304a0f1f7db4db1cdc78",
+  "code_file_count": 1075,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "509b165a3fe8922a0cf01cb9cc8664600e99980e209407c482f3067f8ef9a4ca",
-    "docs/CHANGELOG.md": "ea3f12117b4ee4111f7c71a304b39fd0323af607aea29df579194cfebda04111",
+    "docs/PROJECT_STATUS.md": "f2605f0e960f4167c6c1e0d3281dbf837fdeac116004bca767c2c5422c34ede3",
+    "docs/CHANGELOG.md": "8b30ef61f94659f0a1cca8002fe283e168a75b8cefe9970f1f49423f31148a6a",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "docs-only receipt for DEV (4fba2b53) and Prod rel-20261228-001 (https://tpdholding.vn): verify_public_urls PASS, bundles HTTP 200 with markers, SQL PRE==POST, PROD_LOG_ERRORS=0"
+    "static py_compile 29/29, ruff 0 new, XML 12/12, node 16/16, brand parity 169, JS reorder unit OK; DEV tests & Playwright next"
   ]
 }

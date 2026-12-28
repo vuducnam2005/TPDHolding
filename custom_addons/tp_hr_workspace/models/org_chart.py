@@ -130,14 +130,43 @@ class TpHrOrgChart(models.AbstractModel):
         folded_search = _fold_vi(search_term)
         only_anomalies = bool(filters.get('only_anomalies'))
 
-        # Public-safe read domain strictly scoped to active company records.
+        raw_unit_scope = filters.get('unit_scope')
+        active_sub = self.env['tp.subsidiary']
+        if raw_unit_scope == 'all':
+            unit_scope = 'all'
+        elif raw_unit_scope in (None, False, '', 'mother'):
+            unit_scope = 'mother'
+        else:
+            try:
+                sub_id = int(raw_unit_scope)
+            except (TypeError, ValueError):
+                sub_id = 0
+            if sub_id > 0:
+                active_sub = self.env['tp.subsidiary'].sudo(False).with_context(active_test=False).browse(sub_id).exists()
+                if active_sub and active_sub.company_id == company:
+                    unit_scope = active_sub.id
+                else:
+                    active_sub = self.env['tp.subsidiary']
+                    unit_scope = 'mother'
+            else:
+                unit_scope = 'mother'
+
+        # Public-safe read domain strictly scoped to active company + selected unit scope.
         emp_domain = [('company_id', '=', company.id), ('active', '=', True)]
+        dept_domain = [('company_id', 'in', [False, company.id])]
+        if unit_scope == 'mother':
+            emp_domain.append(('tp_subsidiary_id', '=', False))
+            dept_domain.append(('tp_subsidiary_id', '=', False))
+        elif active_sub:
+            emp_domain.append(('tp_subsidiary_id', '=', active_sub.id))
+            dept_domain.append(('tp_subsidiary_id', '=', active_sub.id))
+
         employees = self.env[source_model].sudo(False).with_context(active_test=True).search(
             emp_domain,
             order='sequence, name, id',
         )
         departments = self.env['hr.department'].sudo(False).with_context(active_test=True).search(
-            [('company_id', 'in', [False, company.id])],
+            dept_domain,
             order='tp_sequence, id',
         )
 
@@ -282,12 +311,22 @@ class TpHrOrgChart(models.AbstractModel):
             did = emp.department_id.id if emp.department_id and emp.department_id.id in dept_map else False
             job_name = emp.job_id.name if emp.job_id else ''
             job_title = (emp.job_title or '').strip() or job_name or ''
-            is_chair = _is_chairman_title(job_name, job_title)
-            is_exec = (not is_chair) and (
-                (did in exec_dept_ids)
-                or ('tong giam doc' in _fold_vi(job_title))
-                or ('tong giam doc' in _fold_vi(job_name))
-            )
+            is_chair = (not active_sub) and _is_chairman_title(job_name, job_title)
+            if active_sub:
+                folded_j = f'{_fold_vi(job_title)} {_fold_vi(job_name)}'.strip()
+                is_sub_dir = (
+                    (active_sub.sudo().director_employee_id.id == emp.id)
+                    or ('giam doc' in folded_j)
+                )
+                is_exec = is_sub_dir
+            else:
+                # In mother or ecosystem view, only mother-company executives sit in Mother Executive Board.
+                is_mother_emp = not emp.tp_subsidiary_id
+                is_exec = (not is_chair) and is_mother_emp and (
+                    (did in exec_dept_ids)
+                    or ('tong giam doc' in _fold_vi(job_title))
+                    or ('tong giam doc' in _fold_vi(job_name))
+                )
             if is_chair:
                 chairman_ids.append(emp.id)
             elif is_exec:
@@ -398,6 +437,8 @@ class TpHrOrgChart(models.AbstractModel):
                 'department_id': did or False,
                 'department_name': (dept.complete_name or dept.name) if dept else 'Chưa khai báo phòng ban',
                 'department_kind': dept.tp_department_kind if dept else 'standard',
+                'subsidiary_id': emp.tp_subsidiary_id.id or False,
+                'unit_name': emp.tp_subsidiary_id.name if emp.tp_subsidiary_id else (company.name or ''),
                 'parent_id': valid_parent_id,
                 'parent_name': valid_parent_name,
                 'direct_report_count': len(direct_reports_map.get(eid, [])),
@@ -471,7 +512,7 @@ class TpHrOrgChart(models.AbstractModel):
                         'hr.department', dept.id,
                     )
 
-        if not chairman_ids:
+        if not chairman_ids and not active_sub:
             anomalies.insert(0, {
                 'code': 'missing_chairman',
                 'severity': 'warning',
@@ -604,6 +645,41 @@ class TpHrOrgChart(models.AbstractModel):
             and (not only_anomalies or bool(emp_nodes[eid]['flags']))
         ]
 
+        # If viewing a single subsidiary whose director is dual-hat from Mother Company, show them in Subsidiary Leadership
+        if active_sub:
+            dir_emp = active_sub.sudo().director_employee_id
+            if dir_emp and dir_emp.active and dir_emp.company_id == company and dir_emp.id not in emp_nodes:
+                has_av = bool(dir_emp.avatar_128)
+                av_ver = dir_emp._tp_get_avatar_version() if hasattr(dir_emp, '_tp_get_avatar_version') else ''
+                dir_title = (dir_emp.job_title or '').strip() or (dir_emp.job_id.name if dir_emp.job_id else '') or 'Giám đốc'
+                dir_node = {
+                    'id': dir_emp.id,
+                    'name': dir_emp.name,
+                    'initials': _initials_for_name(dir_emp.name),
+                    'avatar_url': f'/web/image/{source_model}/{dir_emp.id}/avatar_128?unique={av_ver}' if has_av else '',
+                    'avatar_version': av_ver if has_av else '',
+                    'has_avatar': has_av,
+                    'job_title': dir_title,
+                    'job_name': dir_emp.job_id.name if dir_emp.job_id else '',
+                    'unit_role': 'executive',
+                    'unit_role_label': 'Giám đốc / Người phụ trách',
+                    'department_id': dir_emp.department_id.id if dir_emp.department_id else False,
+                    'department_name': dir_emp.department_id.name if dir_emp.department_id else (company.name or ''),
+                    'department_kind': 'standard',
+                    'subsidiary_id': dir_emp.tp_subsidiary_id.id or False,
+                    'unit_name': dir_emp.tp_subsidiary_id.name if dir_emp.tp_subsidiary_id else (company.name or ''),
+                    'parent_id': False,
+                    'parent_name': '',
+                    'direct_report_count': 0,
+                    'managed_departments': [],
+                    'is_dual_hat': True,
+                    'is_self': bool(self_emp_id and dir_emp.id == self_emp_id),
+                    'can_open_profile': True,
+                    'flags': [],
+                }
+                if (not folded_search or _matches_node(dir_node)) and not only_anomalies:
+                    executive_nodes.insert(0, dir_node)
+
         # Build Department Unit Cards & Nested Department Structure
         unit_list = []
         for dept in departments:
@@ -642,6 +718,8 @@ class TpHrOrgChart(models.AbstractModel):
                 'code': dept.tp_code or '',
                 'kind': dept.tp_department_kind or 'standard',
                 'is_virtual': dept.tp_department_kind == 'virtual',
+                'subsidiary_id': dept.tp_subsidiary_id.id or False,
+                'subsidiary_name': dept.tp_subsidiary_id.name if dept.tp_subsidiary_id else '',
                 'parent_id': parent_dept.id if parent_dept and dept.id not in dept_cycle_ids else False,
                 'parent_name': (parent_dept.complete_name or parent_dept.name) if parent_dept else '',
                 'head_node': head_node,
@@ -663,12 +741,52 @@ class TpHrOrgChart(models.AbstractModel):
         dept_options = [
             {
                 'id': d.id,
-                'name': d.complete_name or d.name,
+                'name': d.tp_qualified_name() if unit_scope == 'all' else (d.complete_name or d.name),
                 'is_virtual': d.tp_department_kind == 'virtual',
             }
             for d in departments
             if d.id not in exec_dept_ids
         ]
+
+        # Build grouped Mother vs Subsidiary blocks for Toàn hệ sinh thái ('all') view
+        mother_units = [u for u in unit_list if not u['subsidiary_id']]
+        subsidiary_groups = []
+        if unit_scope == 'all':
+            active_subs = self.env['tp.subsidiary'].sudo(False).search(
+                [('company_id', '=', company.id), ('active', '=', True)],
+                order='sequence, id',
+            )
+            units_by_sub = defaultdict(list)
+            for u in unit_list:
+                if u['subsidiary_id']:
+                    units_by_sub[u['subsidiary_id']].append(u)
+            for sub in active_subs:
+                sub_units = units_by_sub.get(sub.id, [])
+                if (folded_search or dept_id_filter or only_anomalies) and not sub_units:
+                    continue
+                sub_emp_count = sum(1 for n in emp_nodes.values() if n['subsidiary_id'] == sub.id)
+                dir_emp = sub.sudo().director_employee_id
+                dir_node = emp_nodes.get(dir_emp.id) if (dir_emp and dir_emp.id in emp_nodes) else False
+                subsidiary_groups.append({
+                    'id': sub.id,
+                    'name': sub.name,
+                    'code': sub.code,
+                    'color': sub.color or 4,
+                    'director_node': dir_node,
+                    'employee_count': sub_emp_count,
+                    'department_count': len(sub_units),
+                    'units': sub_units,
+                })
+
+        unit_tabs_info = self.env['tp.subsidiary'].tp_get_unit_scope_tabs(source_model, mode='active')
+        active_unit = {
+            'scope': unit_scope,
+            'kind': 'subsidiary' if active_sub else ('all' if unit_scope == 'all' else 'mother'),
+            'id': active_sub.id if active_sub else False,
+            'name': active_sub.name if active_sub else ('Toàn hệ sinh thái TPD Holding' if unit_scope == 'all' else (company.name or '')),
+            'code': active_sub.code if active_sub else ('ALL' if unit_scope == 'all' else 'MOTHER'),
+            'legal_name': active_sub.legal_name or '' if active_sub else '',
+        }
 
         return {
             'company': {
@@ -676,6 +794,9 @@ class TpHrOrgChart(models.AbstractModel):
                 'name': company.name,
                 'shared_work_address': company.tp_shared_work_address or '',
             },
+            'unit_scope': unit_scope,
+            'unit_tabs': unit_tabs_info['tabs'],
+            'active_unit': active_unit,
             'permissions': {
                 'is_hr': is_hr,
                 'can_manage_org': can_manage_org,
@@ -693,6 +814,8 @@ class TpHrOrgChart(models.AbstractModel):
             'chairman_nodes': chairman_nodes,
             'executive_nodes': executive_nodes,
             'units': unit_list,
+            'mother_units': mother_units,
+            'subsidiary_groups': subsidiary_groups,
             'unassigned_trees': unassigned_forest,
             'anomalies': anomalies,
             'departments': dept_options,

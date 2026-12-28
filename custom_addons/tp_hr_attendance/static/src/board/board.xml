@@ -45,10 +45,15 @@
             <button type="button" class="o_tp_att_icon_btn" t-att-disabled="!this.data" t-on-click="() => this.step(1)" title="Kỳ sau" aria-label="Kỳ sau"><i class="oi" data-icon="chevron_forward" aria-hidden="true"/></button>
             <button type="button" class="btn btn-light" t-on-click="this.goToday">Hôm nay</button>
         </div>
+        <label t-if="(this.data?.units or []).length > 2" class="o_tp_att_field"><span>Đơn vị</span>
+            <select t-on-change="(ev) => this.onDraftUnitChange(ev)" aria-label="Lọc đơn vị Công ty mẹ hoặc Công ty con">
+                <option t-foreach="this.data.units" t-as="unit" t-key="unit.key" t-att-value="unit.key" t-att-selected="String(unit.key) === String(this.state.draftUnitScope or '')" t-out="unit.label"/>
+            </select>
+        </label>
         <label class="o_tp_att_field"><span>Phòng ban</span>
             <select t-on-change="(ev) => this.state.draftDepartment = ev.target.value" aria-label="Lọc phòng ban">
                 <option value="" t-att-selected="!this.state.draftDepartment">Tất cả phòng ban</option>
-                <option t-foreach="this.data?.departments or []" t-as="dept" t-key="dept.id" t-att-value="dept.id" t-att-selected="('' + dept.id) === ('' + this.state.draftDepartment)" t-out="dept.name"/>
+                <option t-foreach="this.visibleDepartments" t-as="dept" t-key="dept.id" t-att-value="dept.id" t-att-selected="('' + dept.id) === ('' + this.state.draftDepartment)" t-out="dept.displayName"/>
             </select>
         </label>
         <label class="o_tp_att_field o_tp_att_search"><span>Nhân viên</span>

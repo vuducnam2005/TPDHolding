@@ -7,3 +7,7 @@ hr_import_line_company,HR import line company,tp.hr.import.line,,crud,"[('compan
 employee_audit_admin,Employee deletion and code audit,tp.hr.employee.audit,base.group_system,r,
 employee_audit_company,Employee audit company,tp.hr.employee.audit,,r,"[('company_id', 'in', company_ids)]"
 work_location_company,Work location company,hr.work.location,,crud,"[('company_id', 'in', [False] + company_ids)]"
+subsidiary_internal_read,Subsidiary internal read,tp.subsidiary,base.group_user,r,
+subsidiary_hr_manager,Subsidiary HR manager,tp.subsidiary,hr.group_hr_manager,crud,
+subsidiary_system_admin,Subsidiary system admin,tp.subsidiary,base.group_system,crud,
+subsidiary_company_rule,Subsidiary company scope,tp.subsidiary,,crud,"[('company_id', 'in', company_ids)]"

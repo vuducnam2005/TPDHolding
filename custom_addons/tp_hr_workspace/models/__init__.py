@@ -14,6 +14,7 @@ from . import (
     mail_bot_silencer,
     my_profile,
     org_chart,
+    subsidiary_ui,
     workspace_directory,
     workspace_scope,
 )

@@ -9,6 +9,7 @@
             <search string="Nhân viên thiếu thông tin">
                 <field name="name" string="Họ tên"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
+                <field name="tp_subsidiary_id" string="Công ty con"/>
                 <field name="department_id" string="Phòng ban"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>
@@ -34,6 +35,7 @@
             <search string="Nhân viên đã nghỉ / lưu trữ">
                 <field name="name" string="Họ tên"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
+                <field name="tp_subsidiary_id" string="Công ty con"/>
                 <field name="department_id" string="Phòng ban"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>
@@ -59,6 +61,7 @@
             <search string="Nhân viên chưa có tài khoản">
                 <field name="name" string="Họ tên"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
+                <field name="tp_subsidiary_id" string="Công ty con"/>
                 <field name="department_id" string="Phòng ban"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>
@@ -239,15 +242,18 @@
     <!-- Bind specialized search views & profiles to HR actions -->
     <record id="tp_hr_workspace.action_missing" model="ir.actions.act_window">
         <field name="search_view_id" ref="missing_employee_search"/>
-        <field name="context">{'tp_hr_missing': True, 'tp_filter_profile': 'missing'}</field>
+        <field name="domain">[('tp_missing_basic', '!=', False), ('tp_subsidiary_id', '=', False)]</field>
+        <field name="context">{'tp_hr_missing': True, 'tp_filter_profile': 'missing', 'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field>
     </record>
     <record id="tp_hr_workspace.action_archived" model="ir.actions.act_window">
         <field name="search_view_id" ref="archived_employee_search"/>
-        <field name="context">{'active_test': False, 'tp_filter_profile': 'archived'}</field>
+        <field name="domain">[('active', '=', False), ('tp_subsidiary_id', '=', False)]</field>
+        <field name="context">{'active_test': False, 'tp_filter_profile': 'archived', 'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field>
     </record>
     <record id="tp_hr_workspace.action_pending" model="ir.actions.act_window">
         <field name="search_view_id" ref="pending_employee_search"/>
-        <field name="context">{'tp_filter_profile': 'pending'}</field>
+        <field name="domain">[('user_id', '=', False), ('tp_subsidiary_id', '=', False)]</field>
+        <field name="context">{'tp_filter_profile': 'pending', 'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field>
     </record>
     <record id="tp_hr_workspace.action_locations" model="ir.actions.act_window">
         <field name="search_view_id" ref="hr_work_location_search"/>

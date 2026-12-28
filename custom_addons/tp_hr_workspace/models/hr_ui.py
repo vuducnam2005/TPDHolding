@@ -31,10 +31,21 @@ def open_employees(record, field):
     record.ensure_one()
     record.check_access('read')
     action = record.env['ir.actions.actions']._for_xml_id('tp_hr_workspace.action_employees')
-    action.update(domain=employee_domain(record, field), context={
-        'active_test': False, 'default_' + field: [(6, 0, record.ids)] if field == 'category_ids' else record.id,
+    domain = employee_domain(record, field)
+    ctx = {
+        'active_test': False,
+        'default_' + field: [(6, 0, record.ids)] if field == 'category_ids' else record.id,
         'tp_hr_leaf': 'tp_hr_workspace.menu_employees',
-    })
+    }
+    if field == 'department_id':
+        sub_id = record.tp_subsidiary_id.id or False
+        domain = [('tp_subsidiary_id', '=', sub_id), *domain]
+        ctx['tp_unit_scope'] = sub_id if sub_id else 'mother'
+        ctx['default_tp_subsidiary_id'] = sub_id
+    else:
+        ctx['tp_unit_scope'] = 'all'
+        ctx['default_tp_subsidiary_id'] = False
+    action.update(domain=domain, context=ctx)
     return action
 
 

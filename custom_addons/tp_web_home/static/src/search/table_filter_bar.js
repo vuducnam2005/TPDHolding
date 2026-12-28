@@ -277,6 +277,20 @@ export class TpTableFilterBar extends Component {
         }
     }
 
+    m2oSearchDomain(criterion) {
+        let searchDomain = [];
+        if (Array.isArray(criterion.relationDomain)) {
+            searchDomain = [...criterion.relationDomain];
+        } else if (typeof criterion.relationDomain === "string" && criterion.relationDomain.trim()) {
+            try {
+                searchDomain = new Domain(criterion.relationDomain).toList();
+            } catch {
+                searchDomain = [];
+            }
+        }
+        return searchDomain;
+    }
+
     m2oSources(criterion) {
         return [
             {
@@ -287,16 +301,7 @@ export class TpTableFilterBar extends Component {
                         keepLast = new KeepLast();
                         this.keepLastMap.set(criterion.key, keepLast);
                     }
-                    let searchDomain = [];
-                    if (Array.isArray(criterion.relationDomain)) {
-                        searchDomain = criterion.relationDomain;
-                    } else if (typeof criterion.relationDomain === "string" && criterion.relationDomain.trim()) {
-                        try {
-                            searchDomain = new Domain(criterion.relationDomain).toList();
-                        } catch {
-                            searchDomain = [];
-                        }
-                    }
+                    const searchDomain = this.m2oSearchDomain(criterion);
                     try {
                         const rows = await keepLast.add(
                             this.orm.call(criterion.relation, "name_search", [], {

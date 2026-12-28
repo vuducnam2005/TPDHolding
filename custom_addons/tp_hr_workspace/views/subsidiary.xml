@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="subsidiary_list" model="ir.ui.view">
+        <field name="name">tp.subsidiary.list</field>
+        <field name="model">tp.subsidiary</field>
+        <field name="arch" type="xml">
+            <list string="Công ty con" js_class="tp_hr_table" limit="20" default_order="sequence, id">
+                <field name="sequence" widget="handle"/>
+                <field name="color" column_invisible="True"/>
+                <field name="name" string="Tên công ty con" widget="tp_hr_identity"/>
+                <field name="code" string="Mã đơn vị"/>
+                <field name="director_display_name" string="Giám đốc / Người đứng đầu"/>
+                <field name="department_count" string="Số phòng ban"/>
+                <field name="employee_count" string="Số nhân sự"/>
+                <field name="tax_code" string="Mã số thuế" optional="hide"/>
+                <field name="address" string="Địa chỉ" optional="show"/>
+                <field name="active" string="Trạng thái" widget="tp_hr_active" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="subsidiary_search" model="ir.ui.view">
+        <field name="name">tp.subsidiary.search</field>
+        <field name="model">tp.subsidiary</field>
+        <field name="arch" type="xml">
+            <search string="Công ty con">
+                <field name="name" string="Tên hoặc mã" filter_domain="['|', '|', ('name', 'ilike', self), ('code', 'ilike', self), ('legal_name', 'ilike', self)]"/>
+                <field name="code" string="Mã đơn vị"/>
+                <field name="legal_name" string="Tên pháp lý"/>
+                <field name="tax_code" string="Mã số thuế"/>
+                <field name="address" string="Địa chỉ"/>
+                <filter name="active_only" string="Đang hoạt động" domain="[('active', '=', True)]"/>
+                <filter name="archived" string="Ngưng hoạt động" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="subsidiary_form" model="ir.ui.view">
+        <field name="name">tp.subsidiary.form</field>
+        <field name="model">tp.subsidiary</field>
+        <field name="priority">5</field>
+        <field name="arch" type="xml">
+            <form string="Công ty con" class="o_tp_hr_catalog_form" js_class="tp_hr_catalog">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_departments" type="object" class="oe_stat_button" icon="account_tree" groups="hr.group_hr_user">
+                            <field name="department_count" widget="statinfo" string="Phòng ban"/>
+                        </button>
+                        <button name="action_open_employees" type="object" class="oe_stat_button" icon="group">
+                            <field name="employee_count" widget="statinfo" string="Nhân sự"/>
+                        </button>
+                        <button name="action_open_org_chart" type="object" class="oe_stat_button" icon="hub">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Sơ đồ tổ chức</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Ngưng hoạt động" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <span class="o_tp_hr_form_kind"><i class="oi" data-icon="domain" aria-hidden="true"/>Công ty con / Đơn vị thành viên</span>
+                        <h1><field name="name" placeholder="Tên công ty con (VD: XN22.12, Công nghệ, TACICO)"/></h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin định danh &amp; Pháp lý">
+                            <field name="code" string="Mã đơn vị" placeholder="VD: XN22.12, CONG_NGHE, TACICO"/>
+                            <field name="legal_name" string="Tên pháp lý đầy đủ" placeholder="Tên trên giấy phép đăng ký kinh doanh"/>
+                            <field name="tax_code" string="Mã số thuế" placeholder="Mã số thuế (nếu có)"/>
+                            <field name="address" string="Địa chỉ trụ sở / nhà máy" placeholder="Địa chỉ hoạt động"/>
+                            <field name="phone" string="Điện thoại" widget="phone"/>
+                            <field name="email" string="Email liên hệ" widget="email"/>
+                        </group>
+                        <group string="Quản trị &amp; Nhận diện">
+                            <field name="director_employee_id" string="Giám đốc / Người đứng đầu" widget="many2one_avatar_employee" groups="hr.group_hr_user" context="{'form_view_ref': 'tp_hr_workspace.employee_form'}" placeholder="Chọn người đứng đầu"/>
+                            <field name="director_display_name" string="Giám đốc / Người đứng đầu" readonly="1" groups="!hr.group_hr_user"/>
+                            <field name="company_id" string="Công ty mẹ" readonly="1"/>
+                            <field name="sequence" string="Thứ tự hiển thị"/>
+                            <field name="color" string="Màu nhận diện" widget="color_picker"/>
+                            <field name="active" string="Đang hoạt động" widget="boolean_toggle"/>
+                            <p colspan="2" class="o_tp_hr_context_note">Phòng ban và nhân sự thuộc công ty con được quản lý tách bạch với Công ty mẹ nhưng vẫn dùng chung dải mã nhân viên TP... và đồng bộ chấm công TPD Holding.</p>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="departments" string="Phòng ban / Bộ phận trực thuộc">
+                            <p class="o_tp_hr_context_note" invisible="department_ids">Chưa có phòng ban hoặc phân xưởng trực thuộc công ty con này.</p>
+                            <field name="department_ids" widget="tp_hr_relation" readonly="1" invisible="not department_ids" domain="[('active', '=', True)]" context="{'form_view_ref': 'tp_hr_workspace.department_form', 'tp_hr_relation': True}">
+                                <list create="false" delete="false" limit="20">
+                                    <field name="name" string="Phòng ban / Bộ phận"/>
+                                    <field name="tp_department_kind" string="Loại phòng ban" widget="badge" decoration-info="tp_department_kind == 'virtual'" decoration-muted="tp_department_kind == 'standard'"/>
+                                    <field name="parent_id" string="Đơn vị cấp trên"/>
+                                    <field name="tp_manager_label" string="Người quản lý" groups="hr.group_hr_user"/>
+                                    <field name="tp_visible_employee_count" string="Số nhân sự" widget="tp_hr_count" groups="hr.group_hr_user"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="employees" string="Nhân sự trực thuộc" groups="hr.group_hr_user">
+                            <p class="o_tp_hr_context_note" invisible="employee_ids">Chưa có nhân sự trực thuộc công ty con này.</p>
+                            <field name="employee_ids" widget="tp_hr_relation" readonly="1" invisible="not employee_ids" domain="[('active', '=', True)]" context="{'form_view_ref': 'tp_hr_workspace.employee_form', 'tp_hr_relation': True}">
+                                <list create="false" delete="false" limit="20">
+                                    <field name="tp_employee_code" string="Mã nhân viên"/>
+                                    <field name="name" string="Họ và tên"/>
+                                    <field name="department_id" string="Phòng ban / Bộ phận"/>
+                                    <field name="job_id" string="Chức vụ"/>
+                                    <field name="mobile_phone" string="Số điện thoại"/>
+                                    <field name="tp_account_status" string="Tài khoản" widget="badge" decoration-success="tp_account_status == 'active'" decoration-muted="tp_account_status == 'unlinked'" decoration-danger="tp_account_status == 'disabled'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="notes" string="Mô tả &amp; Ghi chú">
+                            <field name="notes" placeholder="Lĩnh vực hoạt động, chức năng nhiệm vụ hoặc ghi chú quản trị của công ty con..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_subsidiaries_hub" model="ir.actions.client">
+        <field name="name">Công ty con</field>
+        <field name="tag">tp_hr_workspace.subsidiaries_hub</field>
+        <field name="path">cong-ty-con</field>
+    </record>
+
+    <record id="action_subsidiary_records" model="ir.actions.act_window">
+        <field name="name">Hồ sơ công ty con</field>
+        <field name="res_model">tp.subsidiary</field>
+        <field name="path">danh-muc-cong-ty-con</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="subsidiary_list"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('subsidiary_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('subsidiary_form')})]"/>
+        <field name="search_view_id" ref="subsidiary_search"/>
+    </record>
+
+    <menuitem id="menu_subsidiaries"
+              name="Công ty con"
+              parent="menu_group_organization"
+              action="action_subsidiaries_hub"
+              sequence="8"
+              groups="base.group_user"/>
+</odoo>

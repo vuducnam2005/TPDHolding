@@ -1,11 +1,14 @@
-import { Component, onMounted, onWillStart, onWillUnmount, proxy, signal } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, proxy, signal, useScope } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { TpHrUnitScopeBar } from "../table/unit_scope_bar";
 
 export class TpHrOrgChart extends Component {
     static template = "tp_hr_workspace.OrgChart";
+    static components = { TpHrUnitScopeBar };
 
     setup() {
+        this.tpScope = useScope();
         this.orm = useService("orm");
         this.action = useService("action");
         this.tpIdentity = useService("tp_identity");
@@ -15,10 +18,15 @@ export class TpHrOrgChart extends Component {
         this.canvasRef = signal(null);
 
         const isMobileInit = typeof window !== "undefined" && window.innerWidth <= 767;
+        const initScope =
+            this.props?.action?.params?.unit_scope ??
+            this.props?.action?.context?.tp_unit_scope ??
+            "mother";
         this.state = proxy({
             loading: true,
             error: "",
             data: null,
+            unitScope: initScope,
             search: "",
             departmentId: "",
             onlyAnomalies: false,
@@ -26,6 +34,7 @@ export class TpHrOrgChart extends Component {
             zoom: 1,
             collapsedUnits: {},
             collapsedNodes: {},
+            collapsedSubGroups: {},
             selectedNode: null,
             showAnomalies: false,
             panning: false,
@@ -103,18 +112,22 @@ export class TpHrOrgChart extends Component {
     }
 
     async loadData() {
+        if (this.tpScope.isDestroyed()) {
+            return;
+        }
         const seq = ++this._requestSeq;
         this.state.loading = true;
         this.state.error = "";
         try {
             const payload = await this.orm.call("tp.hr.org.chart", "get_org_chart_data", [
                 {
+                    unit_scope: this.state.unitScope,
                     department_id: Number(this.state.departmentId) || false,
                     search: this.state.search || "",
                     only_anomalies: Boolean(this.state.onlyAnomalies),
                 },
             ]);
-            if (seq !== this._requestSeq) {
+            if (this.tpScope.isDestroyed() || seq !== this._requestSeq) {
                 return;
             }
             this.state.data = payload;
@@ -123,15 +136,58 @@ export class TpHrOrgChart extends Component {
                 this.state.selectedNode = updated || null;
             }
         } catch (err) {
-            if (seq !== this._requestSeq) {
+            if (this.tpScope.isDestroyed() || seq !== this._requestSeq) {
                 return;
             }
             this.state.error = err?.data?.message || "Không thể tải dữ liệu sơ đồ tổ chức.";
         } finally {
-            if (seq === this._requestSeq) {
+            if (!this.tpScope.isDestroyed() && seq === this._requestSeq) {
                 this.state.loading = false;
             }
         }
+    }
+
+    selectUnitScope(tabKey) {
+        let nextScope = "mother";
+        if (tabKey === "all") {
+            nextScope = "all";
+        } else if (tabKey !== "mother") {
+            const parsed = Number(tabKey);
+            if (Number.isInteger(parsed) && parsed > 0) {
+                nextScope = parsed;
+            }
+        }
+        if (String(nextScope) === String(this.state.unitScope)) {
+            return;
+        }
+        this.state.unitScope = nextScope;
+        this.state.departmentId = "";
+        this.state.selectedNode = null;
+        this.state.collapsedUnits = {};
+        this.state.collapsedNodes = {};
+        this.state.collapsedSubGroups = {};
+        this.loadData();
+    }
+
+    isSubGroupCollapsed(subId) {
+        return Boolean(this.state.collapsedSubGroups[subId]);
+    }
+
+    toggleSubGroup(subId) {
+        this.state.collapsedSubGroups = {
+            ...this.state.collapsedSubGroups,
+            [subId]: !this.state.collapsedSubGroups[subId],
+        };
+    }
+
+    openSubsidiaryChart(subId) {
+        if (subId) {
+            this.selectUnitScope(String(subId));
+        }
+    }
+
+    get activeUnitKind() {
+        return this.state.data?.active_unit?.kind || "mother";
     }
 
     _findNodeById(empId) {
@@ -168,6 +224,11 @@ export class TpHrOrgChart extends Component {
             const found = searchTree(unit.trees);
             if (found) {
                 return found;
+            }
+        }
+        for (const sg of d.subsidiary_groups || []) {
+            if (sg.director_node && sg.director_node.id === empId) {
+                return sg.director_node;
             }
         }
         return searchTree(d.unassigned_trees);
@@ -268,11 +329,17 @@ export class TpHrOrgChart extends Component {
             units[u.id] = true;
         }
         this.state.collapsedUnits = units;
+        const subs = {};
+        for (const sg of this.state.data?.subsidiary_groups || []) {
+            subs[sg.id] = true;
+        }
+        this.state.collapsedSubGroups = subs;
     }
 
     expandAll() {
         this.state.collapsedUnits = {};
         this.state.collapsedNodes = {};
+        this.state.collapsedSubGroups = {};
     }
 
     zoomIn() {

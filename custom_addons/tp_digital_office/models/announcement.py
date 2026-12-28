@@ -43,6 +43,14 @@ from odoo.addons.tp_request.models.request_common import (
 
 STAGED_UPLOAD_RETENTION_DAYS = 3
 
+
+def _dept_display_label(dept):
+    if not dept:
+        return ''
+    if hasattr(dept, 'tp_qualified_name'):
+        return dept.tp_qualified_name() or dept.name or ''
+    return dept.name or ''
+
 CATEGORY_OPTIONS = [
     ('general', 'Thông báo chung'),
     ('policy', 'Quy định / Chính sách'),
@@ -702,7 +710,7 @@ class TpAnnouncement(models.Model):
                 emp = employee_for_user_in_company(self.env, u, company)
             dept = emp.department_id if emp and emp.department_id else False
             if dept and dept.name:
-                dept_names_matched.add(dept.name)
+                dept_names_matched.add(_dept_display_label(dept))
             if u.id in recipient_by_uid:
                 return
             recipient_by_uid[u.id] = {
@@ -712,7 +720,7 @@ class TpAnnouncement(models.Model):
                 'employee_code': getattr(emp, 'tp_employee_code', False) or '',
                 'employee_name': emp.name if emp else u.name,
                 'department_id': dept.id if dept else False,
-                'department_name': dept.name if dept else 'Chưa gắn phòng ban',
+                'department_name': _dept_display_label(dept) if dept else 'Chưa gắn phòng ban',
             }
 
         def _add_excluded_emp(emp, reason_code, reason_label):
@@ -723,7 +731,7 @@ class TpAnnouncement(models.Model):
                 'employee_id': emp.id,
                 'name': emp.name,
                 'employee_code': getattr(emp, 'tp_employee_code', False) or '',
-                'department_name': emp.department_id.name if emp.department_id else 'Chưa gắn phòng ban',
+                'department_name': _dept_display_label(emp.department_id) if emp.department_id else 'Chưa gắn phòng ban',
                 'reason_code': reason_code,
                 'reason_label': reason_label,
             })
@@ -1005,7 +1013,7 @@ class TpAnnouncement(models.Model):
         all_company_depts = Dept.search([('company_id', '=', company.id), ('active', '=', True)], order='name asc')
         for d in all_company_depts:
             if d.parent_id:
-                child_map[d.parent_id.id].append({'id': d.id, 'name': d.name})
+                child_map[d.parent_id.id].append({'id': d.id, 'name': _dept_display_label(d)})
 
         return {
             'authority': auth,
@@ -1015,12 +1023,13 @@ class TpAnnouncement(models.Model):
                 'name': user.name,
                 'employee_code': getattr(emp, 'tp_employee_code', False) or '',
                 'department_id': emp.department_id.id if emp and emp.department_id else False,
-                'department_name': emp.department_id.name if emp and emp.department_id else 'Ban điều hành / Chung',
+                'department_name': _dept_display_label(emp.department_id) if emp and emp.department_id else 'Ban điều hành / Chung',
             },
             'departments': [
                 {
                     'id': d.id,
-                    'name': d.name,
+                    'name': _dept_display_label(d),
+                    'subsidiary_name': d.tp_subsidiary_id.name if getattr(d, 'tp_subsidiary_id', False) else '',
                     'has_children': bool(child_map.get(d.id)),
                     'child_names': [c['name'] for c in child_map.get(d.id, [])],
                 }
@@ -1049,7 +1058,7 @@ class TpAnnouncement(models.Model):
         for u in candidates:
             emp = employee_for_user_in_company(self.env, u, company)
             ed_id = emp.department_id.id if emp and emp.department_id else False
-            ed_name = emp.department_id.name if emp and emp.department_id else 'Chưa gắn phòng ban'
+            ed_name = _dept_display_label(emp.department_id) if emp and emp.department_id else 'Chưa gắn phòng ban'
             emp_code = getattr(emp, 'tp_employee_code', False) or ''
             if restrict and (not ed_id or ed_id not in allowed_depts):
                 continue

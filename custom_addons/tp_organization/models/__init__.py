@@ -4,5 +4,6 @@ from . import (
     hr_department,
     hr_employee,
     hr_import,
+    subsidiary,
     work_location,
 )

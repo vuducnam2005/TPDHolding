@@ -44,6 +44,7 @@ export class AttendanceDashboard extends Component {
             date: "",
             from: range ? saved.from : "",
             to: range ? saved.to : "",
+            unitScope: saved.unitScope || "",
             department: saved.department || "",
             search: saved.search || "",
             status: saved.status || "attention",
@@ -179,7 +180,20 @@ export class AttendanceDashboard extends Component {
     }
     get hasFilters() {
         const state = this.state;
-        return Boolean(state.department || state.search || state.status !== "attention" || state.mode !== "day" || !state.followCurrent);
+        return Boolean(state.unitScope || state.department || state.search || state.status !== "attention" || state.mode !== "day" || !state.followCurrent);
+    }
+    get visibleDepartments() {
+        const all = this.data?.departments || [];
+        const scope = String(this.state.unitScope || "");
+        if (!scope) {
+            return all.map((d) => ({ ...d, displayName: d.name }));
+        }
+        if (scope === "mother") {
+            return all.filter((d) => !d.subsidiary_id).map((d) => ({ ...d, displayName: d.local_name || d.name }));
+        }
+        return all
+            .filter((d) => String(d.subsidiary_id || "") === scope)
+            .map((d) => ({ ...d, displayName: d.local_name || d.name }));
     }
     /** Derived strictly from backend máy chấm công/cron health — never from latest punch timestamp. */
     get sourceStatus() {
@@ -457,6 +471,7 @@ export class AttendanceDashboard extends Component {
             follow_current: follow,
             from: state.mode === "range" ? state.from : "",
             to: state.mode === "range" ? state.to : "",
+            unit_scope: state.unitScope,
             department_id: Number(state.department) || 0,
             search: state.search,
             status: state.status,
@@ -596,6 +611,7 @@ export class AttendanceDashboard extends Component {
                 mode: data.mode,
                 from: data.mode === "range" ? data.start : "",
                 to: data.mode === "range" ? data.end : "",
+                unitScope: this.state.unitScope,
                 department: this.state.department,
                 search: this.state.search,
                 status: data.status,
@@ -809,6 +825,22 @@ export class AttendanceDashboard extends Component {
         }
         return this.reset(next);
     }
+    onUnitScope(ev) {
+        const nextUnit = ev.target.value;
+        const changes = { unitScope: nextUnit };
+        if (this.state.department) {
+            const all = this.data?.departments || [];
+            const valid = !nextUnit
+                ? true
+                : nextUnit === "mother"
+                ? all.some((d) => String(d.id) === String(this.state.department) && !d.subsidiary_id)
+                : all.some((d) => String(d.id) === String(this.state.department) && String(d.subsidiary_id || "") === nextUnit);
+            if (!valid) {
+                changes.department = "";
+            }
+        }
+        return this.reset(changes);
+    }
     onDepartment(ev) {
         return this.reset({ department: ev.target.value });
     }
@@ -826,7 +858,7 @@ export class AttendanceDashboard extends Component {
     clearFilters() {
         browser.clearTimeout(this.timers.search);
         return this.reset({
-            mode: "day", followCurrent: true, date: "", from: "", to: "", department: "", search: "", status: "attention",
+            mode: "day", followCurrent: true, date: "", from: "", to: "", unitScope: "", department: "", search: "", status: "attention",
         });
     }
     openDay(day) {
@@ -848,6 +880,7 @@ export class AttendanceDashboard extends Component {
         const data = this.data;
         return {
             mode: data.mode, date: data.date, from: data.start, to: data.end,
+            unit_scope: this.state.unitScope,
             department_id: Number(this.state.department) || 0, search: this.state.search, class_date: data.groups.date,
         };
     }
@@ -946,6 +979,7 @@ export class AttendanceDashboard extends Component {
             date: data.date,
             from: data.start,
             to: data.end,
+            unit_scope: this.state.unitScope,
             department_id: Number(this.state.department) || 0,
             search: this.state.search,
         };

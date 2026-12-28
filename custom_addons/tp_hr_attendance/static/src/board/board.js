@@ -39,14 +39,17 @@ export class AttendanceBoard extends Component {
         const params = this.props.action?.params || {};
         const period = params.from && params.to ? { mode: "range", from: params.from, to: params.to } : {};
         const initDept = saved.department || "";
+        const initUnit = saved.unitScope || "";
         this.state = proxy({
             mode: ["day", "week", "month"].includes(saved.mode) ? saved.mode : "day",
             date: "",
             from: "",
             to: "",
+            draftUnitScope: initUnit,
             draftDepartment: initDept,
             draftSearch: "",
             draftState: "",
+            unitScope: initUnit,
             department: initDept,
             search: "",
             dayState: "",
@@ -102,8 +105,33 @@ export class AttendanceBoard extends Component {
         const hasLeave = Boolean(this.data?.has_leave_source);
         return DAY_STATES.filter(([key]) => key !== "leave" || hasLeave);
     }
+    get visibleDepartments() {
+        const all = this.data?.departments || [];
+        const scope = String(this.state.draftUnitScope || "");
+        if (!scope) {
+            return all.map((d) => ({ ...d, displayName: d.name }));
+        }
+        if (scope === "mother") {
+            return all.filter((d) => !d.subsidiary_id).map((d) => ({ ...d, displayName: d.local_name || d.name }));
+        }
+        return all
+            .filter((d) => String(d.subsidiary_id || "") === scope)
+            .map((d) => ({ ...d, displayName: d.local_name || d.name }));
+    }
+    onDraftUnitChange(ev) {
+        this.state.draftUnitScope = ev.target.value;
+        if (this.state.draftDepartment) {
+            const stillValid = this.visibleDepartments.some(
+                (d) => String(d.id) === String(this.state.draftDepartment)
+            );
+            if (!stillValid) {
+                this.state.draftDepartment = "";
+            }
+        }
+    }
     get hasPendingFilterDiff() {
         return (
+            String(this.state.draftUnitScope || "") !== String(this.state.unitScope || "") ||
             String(this.state.draftDepartment || "") !== String(this.state.department || "") ||
             this.state.draftSearch.trim() !== this.state.search ||
             this.state.draftState !== this.state.dayState
@@ -111,9 +139,13 @@ export class AttendanceBoard extends Component {
     }
     get appliedChips() {
         const chips = [];
+        if (this.state.unitScope) {
+            const unit = (this.data?.units || []).find((u) => String(u.key) === String(this.state.unitScope));
+            chips.push({ key: "unit", label: `Đơn vị: ${unit ? unit.label : this.state.unitScope}` });
+        }
         if (this.state.department) {
             const dept = (this.data?.departments || []).find((d) => String(d.id) === String(this.state.department));
-            chips.push({ key: "department", label: `Phòng: ${dept ? dept.name : this.state.department}` });
+            chips.push({ key: "department", label: `Phòng: ${dept ? (this.state.unitScope ? (dept.local_name || dept.name) : dept.name) : this.state.department}` });
         }
         if (this.state.search) {
             chips.push({ key: "search", label: `Tìm: ${this.state.search}` });
@@ -238,6 +270,7 @@ export class AttendanceBoard extends Component {
             date: this.state.date,
             from: this.state.from,
             to: this.state.to,
+            unit_scope: this.state.unitScope,
             department_id: Number(this.state.department) || 0,
             search: this.state.search,
             state: this.state.dayState,
@@ -278,7 +311,7 @@ export class AttendanceBoard extends Component {
             if (data.mode === "range") {
                 Object.assign(this.state, { from: data.start, to: data.end });
             }
-            writeStore(STORE_KEY, { mode: data.mode === "range" ? "day" : data.mode, department: this.state.department, pageSize: data.page_size });
+            writeStore(STORE_KEY, { mode: data.mode === "range" ? "day" : data.mode, unitScope: this.state.unitScope, department: this.state.department, pageSize: data.page_size });
             this.live.loaded();
         } catch (error) {
             if (request === this.request && !silent) {
@@ -340,6 +373,7 @@ export class AttendanceBoard extends Component {
     }
     applyFilters() {
         return this.reset({
+            unitScope: this.state.draftUnitScope,
             department: this.state.draftDepartment,
             search: this.state.draftSearch.trim(),
             dayState: this.state.draftState,
@@ -355,7 +389,9 @@ export class AttendanceBoard extends Component {
         }
     }
     removeChip(key) {
-        if (key === "department") {
+        if (key === "unit") {
+            Object.assign(this.state, { draftUnitScope: "", unitScope: "", draftDepartment: "", department: "" });
+        } else if (key === "department") {
             Object.assign(this.state, { draftDepartment: "", department: "" });
         } else if (key === "search") {
             Object.assign(this.state, { draftSearch: "", search: "" });
@@ -367,9 +403,11 @@ export class AttendanceBoard extends Component {
     }
     clearFilters() {
         return this.reset({
+            draftUnitScope: "",
             draftDepartment: "",
             draftSearch: "",
             draftState: "",
+            unitScope: "",
             department: "",
             search: "",
             dayState: "",

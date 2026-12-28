@@ -1,6 +1,7 @@
-import { Component, onMounted, onPatched, onWillStart, onWillUnmount, proxy, useProps } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillStart, onWillUnmount, proxy, toRaw, useProps, useScope } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { Dialog } from "@web/core/dialog/dialog";
+import { Domain } from "@web/core/domain";
 import { download } from "@web/core/network/download";
 import { rpcBus } from "@web/core/network/rpc";
 import { formatDateTime } from "@web/core/l10n/dates";
@@ -19,6 +20,7 @@ import { TpTableFilterBar } from "@tp_web_home/search/table_filter_bar";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { HrEmployeeFilterBar } from "./live_name_filter";
+import { TpHrUnitScopeBar } from "./unit_scope_bar";
 import { PAGE_SIZE_OPTIONS, readPageSize, tablePageKey, writePageSize } from "../prefs";
 import {
     REORDER_LOCK_GUIDANCE,
@@ -97,6 +99,113 @@ function isEmployeeListModel(resModel) {
     return resModel === "hr.employee" || resModel === "hr.employee.public";
 }
 
+function _readPrefixTree(tokens, startIndex) {
+    if (startIndex >= tokens.length) {
+        return { tree: null, next: startIndex };
+    }
+    const token = tokens[startIndex];
+    if (token === "&" || token === "|") {
+        const left = _readPrefixTree(tokens, startIndex + 1);
+        const right = _readPrefixTree(tokens, left.next);
+        return {
+            tree: { type: "bin", op: token, left: left.tree, right: right.tree },
+            next: right.next,
+        };
+    }
+    if (token === "!") {
+        const child = _readPrefixTree(tokens, startIndex + 1);
+        return { tree: { type: "not", child: child.tree }, next: child.next };
+    }
+    return { tree: { type: "leaf", value: token }, next: startIndex + 1 };
+}
+
+function _serializePrefixTree(node, out) {
+    if (!node) {
+        return;
+    }
+    if (node.type === "bin") {
+        out.push(node.op);
+        _serializePrefixTree(node.left, out);
+        _serializePrefixTree(node.right, out);
+    } else if (node.type === "not") {
+        out.push("!");
+        _serializePrefixTree(node.child, out);
+    } else {
+        out.push(node.value);
+    }
+}
+
+function stripSubsidiaryFromDomain(rawDomain) {
+    if (!Array.isArray(rawDomain) || !rawDomain.length) {
+        return [];
+    }
+    const trees = [];
+    let idx = 0;
+    while (idx < rawDomain.length) {
+        const parsed = _readPrefixTree(rawDomain, idx);
+        if (parsed.tree) {
+            trees.push(parsed.tree);
+        }
+        if (parsed.next <= idx) {
+            break;
+        }
+        idx = parsed.next;
+    }
+    const kept = [];
+    const collect = (node) => {
+        if (!node) {
+            return;
+        }
+        if (node.type === "bin" && node.op === "&") {
+            collect(node.left);
+            collect(node.right);
+            return;
+        }
+        if (node.type === "leaf" && Array.isArray(node.value) && node.value[0] === "tp_subsidiary_id") {
+            return;
+        }
+        const tokens = [];
+        _serializePrefixTree(node, tokens);
+        if (tokens.length) {
+            kept.push(tokens);
+        }
+    };
+    for (const tree of trees) {
+        collect(tree);
+    }
+    if (!kept.length) {
+        return [];
+    }
+    return Domain.and(kept).toList();
+}
+
+function parseUnitScopeFromDomain(rawDomain) {
+    if (!Array.isArray(rawDomain)) {
+        return null;
+    }
+    for (const token of rawDomain) {
+        if (Array.isArray(token) && token.length === 3 && token[0] === "tp_subsidiary_id" && token[1] === "=") {
+            if (token[2] === false || token[2] === null) {
+                return "mother";
+            }
+            const subId = Number(token[2]);
+            if (Number.isInteger(subId) && subId > 0) {
+                return subId;
+            }
+        }
+    }
+    return null;
+}
+
+function domainHasExplicitActiveFalse(rawDomain) {
+    if (!Array.isArray(rawDomain)) {
+        return false;
+    }
+    return rawDomain.some(
+        (token) => Array.isArray(token) && token.length === 3 && token[0] === "active" && token[1] === "=" && token[2] === false
+    );
+}
+
 export class HrListModel extends RelationalModel {
     _getNextConfig(currentConfig, params) {
         const nextConfig = super._getNextConfig(currentConfig, params);
@@ -172,6 +281,7 @@ export class HrListRenderer extends ListRenderer {
         this._tpDeptMetaCompanyId = null;
         this._tpDeptVirtualIds = new Set();
         this._tpDeptCompanyById = new Map();
+        this._tpDeptSubNameById = new Map();
         this._tpDeptMetaSig = "";
         this._tpDeptMetaInFlight = false;
         this.tpDeptLiveAnnouncement = "";
@@ -518,13 +628,42 @@ export class HrListRenderer extends ListRenderer {
         return super.hasSelectors;
     }
 
+    get activeUnitScope() {
+        const modelScope = toRaw(this.props.list?.model)?.__tpUnitScope;
+        if (modelScope !== undefined && modelScope !== null && modelScope !== "") {
+            return modelScope;
+        }
+        const ctxScope = this.props.list?.context?.tp_unit_scope;
+        if (ctxScope !== undefined && ctxScope !== null && ctxScope !== "") {
+            return ctxScope;
+        }
+        return "mother";
+    }
+
+    deptSubName(deptId) {
+        if (!deptId) {
+            return "";
+        }
+        const fromModel = toRaw(this.props.list?.model)?.__tpDeptSubNames?.[String(deptId)];
+        if (fromModel) {
+            return fromModel;
+        }
+        return this._tpDeptSubNameById?.get(deptId) || "";
+    }
+
     getActiveColumns() {
         const columns = super.getActiveColumns();
-        const filtered =
+        let filtered =
             isEmployeeListModel(this.props.list.resModel) &&
             this.props.list.groupBy?.includes("department_id")
                 ? columns.filter((column) => column.name !== "department_id")
                 : columns;
+        if (
+            ["hr.employee", "hr.employee.public", "hr.department"].includes(this.props.list.resModel) &&
+            this.activeUnitScope !== "all"
+        ) {
+            filtered = filtered.filter((column) => column.name !== "tp_unit_display_name");
+        }
         return filtered;
     }
 
@@ -710,6 +849,13 @@ export class HrListRenderer extends ListRenderer {
                     companyMap.set(Number(k), Number(v || 0));
                 }
                 this._tpDeptCompanyById = companyMap;
+                const subMap = new Map();
+                for (const [k, v] of Object.entries(meta.subsidiary_name_by_id || {})) {
+                    if (v) {
+                        subMap.set(Number(k), String(v));
+                    }
+                }
+                this._tpDeptSubNameById = subMap;
                 this._tpDeptMetaSig = this._computeDeptMetaSig();
                 render(this);
             }
@@ -1272,11 +1418,26 @@ export class HrListRenderer extends ListRenderer {
     }
 
     hrGroupLabel(group) {
-        return isEmployeeListModel(this.props.list.resModel) &&
+        if (
+            isEmployeeListModel(this.props.list.resModel) &&
             group?.groupByField?.name === "department_id" &&
             !group.value
-            ? "Chưa khai báo phòng ban"
-            : group?.displayName || (Array.isArray(group?.value) ? group.value[1] : "") || "";
+        ) {
+            return "Chưa khai báo phòng ban";
+        }
+        const baseLabel =
+            group?.displayName || (Array.isArray(group?.value) ? group.value[1] : "") || "";
+        if (
+            this.activeUnitScope === "all" &&
+            isEmployeeListModel(this.props.list.resModel) &&
+            group?.groupByField?.name === "department_id"
+        ) {
+            const subName = this.deptSubName(this.hrGroupDeptId(group));
+            if (subName && baseLabel && !baseLabel.startsWith(`${subName} · `)) {
+                return `${subName} · ${baseLabel}`;
+            }
+        }
+        return baseLabel;
     }
 }
 
@@ -1393,18 +1554,60 @@ const TABLE_CONTENT = {
 
 export class HrListController extends ListController {
     static template = "tp_hr_workspace.ListView";
-    static components = { ...ListController.components, HrTableTools, TpTableFilterBar, HrEmployeeFilterBar };
+    static components = {
+        ...ListController.components,
+        HrTableTools,
+        TpTableFilterBar,
+        HrEmployeeFilterBar,
+        TpHrUnitScopeBar,
+    };
 
     setup() {
         super.setup();
+        this.tpScope = useScope();
+        this.orm = useService("orm");
+        const rawDomain = this.env.searchModel?.globalDomain || this.props.domain || [];
+        this._tpBaseGlobalDomain = stripSubsidiaryFromDomain(rawDomain);
+        const ctxScope = this.props.context?.tp_unit_scope;
+        const domScope = parseUnitScopeFromDomain(rawDomain);
+        const initialScope =
+            ctxScope !== undefined && ctxScope !== null && ctxScope !== ""
+                ? ctxScope
+                : domScope !== null
+                ? domScope
+                : "mother";
+        this.unitScopeState = proxy({
+            tabs: [],
+            activeScope: initialScope,
+            loading: false,
+        });
+        this._unitTabSeq = 0;
+        if (this.showUnitScopeBar) {
+            const rawModel = toRaw(this.model);
+            if (rawModel) {
+                rawModel.__tpUnitScope = initialScope;
+            }
+            onWillStart(() => this.loadUnitScopeTabs());
+        }
         if (this.env.searchModel) {
             useBus(this.env.searchModel, "update", () => render(this));
         }
         this._unsubWorkBus = null;
         onMounted(() => {
             const busService = this.env.services?.bus_service;
-            if (busService && ["hr.employee", "hr.employee.public", "hr.work.location"].includes(this.props.resModel)) {
+            if (
+                busService &&
+                ["hr.employee", "hr.employee.public", "hr.department", "hr.work.location"].includes(
+                    this.props.resModel
+                )
+            ) {
                 this._unsubWorkBus = busService.subscribe("tp_organization/work_info_updated", async () => {
+                    if (this.tpScope.isDestroyed()) {
+                        return;
+                    }
+                    if (this.showUnitScopeBar) {
+                        await this.loadUnitScopeTabs();
+                    }
                     if (this.model?.root && !this.model.root.editedRecord) {
                         await this.model.load();
                     }
@@ -1413,10 +1616,165 @@ export class HrListController extends ListController {
             }
         });
         onWillUnmount(() => {
+            this._unitTabSeq++;
             if (typeof this._unsubWorkBus === "function") {
                 this._unsubWorkBus();
             }
         });
+    }
+
+    get showUnitScopeBar() {
+        return (
+            ["hr.employee", "hr.employee.public", "hr.department"].includes(this.props.resModel) &&
+            !this.env.inDialog &&
+            !this.props.context?.tp_hr_relation
+        );
+    }
+
+    get unitScopeMode() {
+        if (this.props.resModel === "hr.department" || this.props.resModel === "hr.employee.public") {
+            return "active";
+        }
+        if (this.props.context?.tp_hr_missing) {
+            return "missing";
+        }
+        if (this.props.context?.tp_hr_pending) {
+            return "pending";
+        }
+        if (
+            this.props.context?.active_test === false &&
+            domainHasExplicitActiveFalse(this._tpBaseGlobalDomain)
+        ) {
+            return "archived";
+        }
+        return "active";
+    }
+
+    get activeUnitScope() {
+        return this.unitScopeState?.activeScope ?? "mother";
+    }
+
+    get activeSubsidiaryId() {
+        const val = Number(this.activeUnitScope);
+        return Number.isInteger(val) && val > 0 ? val : 0;
+    }
+
+    async loadUnitScopeTabs() {
+        if (!this.showUnitScopeBar || this.tpScope.isDestroyed()) {
+            return;
+        }
+        const seq = ++this._unitTabSeq;
+        try {
+            const payload = await this.orm.call("tp.subsidiary", "tp_get_unit_scope_tabs", [
+                this.props.resModel,
+                this.unitScopeMode,
+            ]);
+            if (this.tpScope.isDestroyed() || seq !== this._unitTabSeq) {
+                return;
+            }
+            this.unitScopeState.tabs = payload?.tabs || [];
+            const rawModel = toRaw(this.model);
+            if (rawModel) {
+                rawModel.__tpDeptSubNames = payload?.dept_subsidiary_names || {};
+            }
+            render(this);
+        } catch {
+            // Keep list usable even if tab metadata fetch fails transiently.
+        }
+    }
+
+    async selectUnitScope(tabKey) {
+        if (!this.showUnitScopeBar || this.unitScopeState.loading) {
+            return;
+        }
+        let nextScope = "mother";
+        if (tabKey === "all") {
+            nextScope = "all";
+        } else if (tabKey !== "mother") {
+            const parsed = Number(tabKey);
+            if (Number.isInteger(parsed) && parsed > 0) {
+                nextScope = parsed;
+            }
+        }
+        if (String(nextScope) === String(this.unitScopeState.activeScope)) {
+            return;
+        }
+        this.unitScopeState.activeScope = nextScope;
+        this.unitScopeState.loading = true;
+        const rawModel = toRaw(this.model);
+        if (rawModel) {
+            rawModel.__tpUnitScope = nextScope;
+        }
+        const sm = this.env.searchModel;
+        const subClause =
+            nextScope === "all"
+                ? []
+                : [["tp_subsidiary_id", "=", nextScope === "mother" ? false : nextScope]];
+        const parts = [];
+        if (this._tpBaseGlobalDomain.length) {
+            parts.push(this._tpBaseGlobalDomain);
+        }
+        if (subClause.length) {
+            parts.push(subClause);
+        }
+        const nextDomain = parts.length ? Domain.and(parts).toList() : [];
+        const prevBlock = sm?.blockNotification;
+        try {
+            if (sm) {
+                sm.blockNotification = true;
+                sm.globalDomain = nextDomain;
+                sm.globalContext = {
+                    ...(sm.globalContext || {}),
+                    tp_unit_scope: nextScope,
+                    default_tp_subsidiary_id: typeof nextScope === "number" ? nextScope : false,
+                };
+                // Clear stale department/parent/subsidiary filter facets from the previous unit.
+                const staleGroups = new Set();
+                for (const q of sm.query || []) {
+                    const item = sm.searchItems?.[q.searchItemId];
+                    if (
+                        item &&
+                        (["department_id", "parent_id", "tp_subsidiary_id"].includes(item.fieldName) ||
+                            ["department", "parent", "subsidiary"].includes(item.tpFilterKey))
+                    ) {
+                        staleGroups.add(item.groupId);
+                    }
+                }
+                for (const gid of staleGroups) {
+                    sm.deactivateGroup(gid);
+                }
+                sm.blockNotification = Boolean(prevBlock);
+                await sm._notify();
+            }
+        } finally {
+            if (sm) {
+                sm.blockNotification = Boolean(prevBlock);
+            }
+            if (!this.tpScope.isDestroyed()) {
+                this.unitScopeState.loading = false;
+                render(this);
+            }
+        }
+    }
+
+    async onClickCreate() {
+        if (this.showUnitScopeBar && !this.editable && !this.env.inDialog && this.activeSubsidiaryId > 0) {
+            const formPair = (this.env.config?.views || []).find(([, type]) => type === "form");
+            const formViewId = formPair ? formPair[0] : false;
+            return this.actionService.doAction({
+                type: "ir.actions.act_window",
+                name: this.hrContent[2] || "Thêm mới",
+                res_model: this.props.resModel,
+                views: [[formViewId, "form"]],
+                target: "current",
+                context: {
+                    ...(this.env.searchModel?.context || this.props.context || {}),
+                    default_tp_subsidiary_id: this.activeSubsidiaryId,
+                    tp_unit_scope: this.activeSubsidiaryId,
+                },
+            });
+        }
+        return super.onClickCreate();
     }
 
     get showEmployeeExport() {
@@ -1430,15 +1788,23 @@ export class HrListController extends ListController {
     openEmployeeExport() {
         const root = this.model.root;
         const facets = this.env.searchModel?.facets || [];
+        const activeTab = (this.unitScopeState?.tabs || []).find(
+            (t) => String(t.key) === String(this.activeUnitScope)
+        );
+        const facetText = facets
+            .map((facet) =>
+                [facet.title, ...(facet.values || []).map((value) => value.label)].filter(Boolean).join(": ")
+            )
+            .join("; ");
+        const unitLabel = activeTab ? `Đơn vị: ${activeTab.name}` : "";
+        const filterLabel = [unitLabel, facetText].filter(Boolean).join(" · ") || "Phạm vi danh sách hiện hành";
         this.dialogService.add(HrEmployeeExportDialog, {
             options: {
                 domain: JSON.parse(JSON.stringify(this.env.searchModel?.domain || root.domain)),
                 active_test: (this.env.searchModel?.context || root.context)?.active_test !== false,
                 selected_ids: root.selection.map((record) => record.resId),
                 selection_all: Boolean(root.isDomainSelected),
-                filter_label: facets.map((facet) =>
-                    [facet.title, ...(facet.values || []).map((value) => value.label)].filter(Boolean).join(": ")
-                ).join("; ") || "Phạm vi danh sách hiện hành",
+                filter_label: filterLabel,
             },
         });
     }
@@ -1883,4 +2249,25 @@ export class HrAuditChangesCell extends Component {
 registry.category("fields").add("tp_hr_audit_changes", {
     component: HrAuditChangesCell,
     supportedTypes: ["text", "char"],
+});
+
+export class HrUnitBadgeCell extends Component {
+    static template = "tp_hr_workspace.UnitBadgeCell";
+    props = useProps(standardFieldProps);
+
+    get label() {
+        return this.props.record.data[this.props.name] || "";
+    }
+
+    get isSubsidiary() {
+        return Boolean(this.props.record.data?.tp_subsidiary_id);
+    }
+
+    get badgeClass() {
+        return `o_tp_hr_unit_badge ${this.isSubsidiary ? "is-subsidiary" : "is-mother"}`;
+    }
+}
+registry.category("fields").add("tp_hr_unit_badge", {
+    component: HrUnitBadgeCell,
+    supportedTypes: ["char"],
 });

@@ -20,7 +20,9 @@
             <list string="Danh sách nhân viên" js_class="tp_hr_table" limit="20" groups_limit="20" expand="1" delete="false" default_order="sequence, id">
  <field name="sequence" column_invisible="True"/>
  <field name="tp_avatar_version" column_invisible="True"/>
+ <field name="tp_subsidiary_id" column_invisible="True"/>
  <field name="department_id" string="Đơn vị / Phòng ban" optional="show"/>
+ <field name="tp_unit_display_name" string="Đơn vị" widget="tp_hr_unit_badge" optional="show"/>
  <field name="tp_employee_code" string="Mã nhân viên"/>
  <field name="name" string="Họ và tên" widget="tp_hr_identity"/>
  <field name="job_id" string="Chức vụ" optional="show"/>
@@ -47,6 +49,7 @@
         <field name="arch" type="xml">
             <search>
                 <field name="name" string="Mã hoặc tên" filter_domain="['|', ('name', 'ilike', self), ('tp_employee_code', 'ilike', self)]"/>
+                <field name="tp_subsidiary_id" string="Công ty con"/>
                 <field name="department_id" string="Đơn vị đối chiếu"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>
@@ -94,7 +97,7 @@
   <field name="tp_avatar_version" invisible="1"/>
   <div class="o_tp_hr_avatar"><field name="image_1920" widget="image" options="{'size':[72,72], 'preview_image':'avatar_128'}"/></div>
   <div class="o_tp_hr_identity"><h1 class="o_tp_hr_name"><field name="name" placeholder="Họ và tên" required="True"/></h1>
-   <div class="o_tp_hr_badges"><span class="o_tp_hr_badge_code" invisible="not tp_employee_code"><i class="oi" data-icon="person" aria-hidden="true"/><field name="tp_employee_code" readonly="1"/></span><span invisible="not department_id"><svg class="o_tp_hr_line_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9Z M2 13l10 6 10-6 M2 17l10 6 10-6"/></svg><field name="department_id" readonly="1" context="{'form_view_ref': 'tp_hr_workspace.department_form'}"/></span><span invisible="not job_id"><i class="oi" data-icon="work" aria-hidden="true"/><field name="job_id" readonly="1" context="{'form_view_ref': 'tp_hr_workspace.job_form'}"/></span></div>
+   <div class="o_tp_hr_badges"><span class="o_tp_hr_badge_code" invisible="not tp_employee_code"><i class="oi" data-icon="person" aria-hidden="true"/><field name="tp_employee_code" readonly="1"/></span><span class="o_tp_hr_badge_sub" invisible="not tp_subsidiary_id"><i class="oi" data-icon="domain" aria-hidden="true"/><field name="tp_subsidiary_id" readonly="1" options="{'no_open': True}"/></span><span invisible="not department_id"><svg class="o_tp_hr_line_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9Z M2 13l10 6 10-6 M2 17l10 6 10-6"/></svg><field name="department_id" readonly="1" context="{'form_view_ref': 'tp_hr_workspace.department_form'}"/></span><span invisible="not job_id"><i class="oi" data-icon="work" aria-hidden="true"/><field name="job_id" readonly="1" context="{'form_view_ref': 'tp_hr_workspace.job_form'}"/></span></div>
   </div>
   <field name="tp_account_status" widget="badge" decoration-success="tp_account_status == 'active'" decoration-danger="tp_account_status == 'disabled'" decoration-muted="tp_account_status == 'unlinked'"/>
  </div>
@@ -104,7 +107,7 @@
 <xpath expr="//page[@name='work_information']" position="before">
  <page name="page_overview" string="Tổng quan">
   <div class="o_tp_hr_overview_grid">
-   <section class="o_tp_hr_card"><h2 class="o_tp_hr_card_title"><i class="oi" data-icon="work" aria-hidden="true"/>Thông tin công việc</h2><group><field name="department_id" string="Phòng ban" context="{'form_view_ref': 'tp_hr_workspace.department_form'}"/><field name="job_id" string="Chức vụ nhân sự" context="{'form_view_ref': 'tp_hr_workspace.job_form'}"/><field name="parent_id" string="Quản lý trực tiếp" widget="many2one_avatar_employee" context="{'form_view_ref': 'tp_hr_workspace.employee_form'}"/><field name="work_location_id" string="Nơi làm việc" context="{'form_view_ref': 'tp_hr_workspace.location_form'}"/><field name="tp_company_work_address" string="Địa chỉ dùng chung công ty" readonly="1" invisible="not tp_company_work_address"/><field name="tp_work_location_address" string="Địa chỉ địa điểm" readonly="1" invisible="not tp_work_location_address"/><field name="company_id" groups="base.group_multi_company"/><field name="job_title" string="Chức danh hiển thị"/><div class="text-muted" invisible="parent_id" colspan="2">Chưa khai báo quản lý trực tiếp</div></group></section>
+   <section class="o_tp_hr_card"><h2 class="o_tp_hr_card_title"><i class="oi" data-icon="work" aria-hidden="true"/>Thông tin công việc</h2><group><field name="tp_subsidiary_id" string="Công ty con" readonly="id != False and department_id != False" placeholder="Công ty CP Tấn Phát (Công ty mẹ)" options="{'no_create': True}" context="{'form_view_ref': 'tp_hr_workspace.subsidiary_form'}"/><field name="department_id" string="Phòng ban" domain="[('company_id', 'in', [False, company_id]), ('tp_subsidiary_id', '=', tp_subsidiary_id)]" context="{'form_view_ref': 'tp_hr_workspace.department_form'}"/><field name="job_id" string="Chức vụ nhân sự" context="{'form_view_ref': 'tp_hr_workspace.job_form'}"/><field name="parent_id" string="Quản lý trực tiếp" widget="many2one_avatar_employee" context="{'form_view_ref': 'tp_hr_workspace.employee_form'}"/><field name="work_location_id" string="Nơi làm việc" context="{'form_view_ref': 'tp_hr_workspace.location_form'}"/><field name="tp_company_work_address" string="Địa chỉ dùng chung công ty" readonly="1" invisible="not tp_company_work_address"/><field name="tp_work_location_address" string="Địa chỉ địa điểm" readonly="1" invisible="not tp_work_location_address"/><field name="company_id" groups="base.group_multi_company"/><field name="job_title" string="Chức danh hiển thị"/><div class="text-muted" invisible="parent_id" colspan="2">Chưa khai báo quản lý trực tiếp</div></group></section>
    <section class="o_tp_hr_card"><h2 class="o_tp_hr_card_title"><i class="oi" data-icon="phone" aria-hidden="true"/>Liên hệ công việc</h2><group><field name="work_email" widget="email"/><field name="work_phone" widget="phone"/><field name="mobile_phone" widget="phone"/></group></section>
    <div class="o_tp_hr_account_card"><div class="o_tp_hr_account_summary"><i class="oi" data-icon="person" aria-hidden="true"/><div><span class="text-muted">Tài khoản cá nhân</span><div><field name="tp_user_login" readonly="1" invisible="not user_id"/><span invisible="user_id">Chưa có tài khoản</span></div></div></div><div class="o_tp_hr_account_summary"><svg class="o_tp_hr_line_icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9Z M2 13l10 6 10-6 M2 17l10 6 10-6"/></svg><div><span class="text-muted">Vai trò nghiệp vụ</span><div><field name="tp_business_role" readonly="1"/></div></div></div><button name="action_open_account_dialog" type="object" string="Quản lý tài khoản" icon="settings" class="btn btn-outline-primary" groups="base.group_system"/></div>
   </div>
@@ -358,17 +361,18 @@
         <field name="view_id" ref="employee_list"/>
         <field name="view_ids" eval="[(5, 0, 0),             (0, 0, {'view_mode': 'list', 'view_id': ref('employee_list')}),             (0, 0, {'view_mode': 'form', 'view_id': ref('employee_form')})]"/>
         <field name="search_view_id" ref="employee_search"/>
-        <field name="context">{'tp_hr_workspace': True}</field>
+        <field name="domain">[('tp_subsidiary_id', '=', False)]</field>
+        <field name="context">{'tp_hr_workspace': True, 'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field>
     </record>
     <record id="action_missing" model="ir.actions.act_window">
         <field name="name">Hồ sơ cần bổ sung</field>
-        <field name="context">{'tp_hr_missing': True}</field>
+        <field name="context">{'tp_hr_missing': True, 'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field>
         <field name="res_model">hr.employee</field>
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="employee_list"/>
         <field name="view_ids" eval="[(5, 0, 0),             (0, 0, {'view_mode': 'list', 'view_id': ref('employee_list')}),             (0, 0, {'view_mode': 'form', 'view_id': ref('employee_form')})]"/>
         <field name="search_view_id" ref="employee_search"/>
-        <field name="domain">[('tp_missing_basic', '!=', False)]</field>
+        <field name="domain">[('tp_missing_basic', '!=', False), ('tp_subsidiary_id', '=', False)]</field>
     </record>
     <record id="action_archived" model="ir.actions.act_window">
         <field name="name">Hồ sơ lưu trữ</field>
@@ -377,8 +381,8 @@
         <field name="view_id" ref="employee_list"/>
         <field name="view_ids" eval="[(5, 0, 0),             (0, 0, {'view_mode': 'list', 'view_id': ref('employee_list')}),             (0, 0, {'view_mode': 'form', 'view_id': ref('employee_form')})]"/>
         <field name="search_view_id" ref="employee_search"/>
-        <field name="context">{'active_test': False}</field>
-        <field name="domain">[('active','=',False)]</field>
+        <field name="context">{'active_test': False, 'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field>
+        <field name="domain">[('active','=',False), ('tp_subsidiary_id', '=', False)]</field>
     </record>
     <record id="department_list" model="ir.ui.view">
         <field name="mode">primary</field>
@@ -387,7 +391,8 @@
         <field name="arch" type="xml">
             <list string="Phòng ban và đơn vị" js_class="tp_hr_table" limit="20" default_order="tp_sequence, id">
  <field name="tp_sequence" widget="handle"/>
- <field name="color" column_invisible="True"/><field name="name" string="Phòng ban / Đơn vị" widget="tp_hr_identity"/>
+ <field name="color" column_invisible="True"/><field name="tp_subsidiary_id" column_invisible="True"/><field name="name" string="Phòng ban / Đơn vị" widget="tp_hr_identity"/>
+ <field name="tp_unit_display_name" string="Đơn vị" widget="tp_hr_unit_badge" optional="show"/>
  <field name="tp_code" string="Mã phòng ban" optional="hide"/>
  <field name="tp_department_kind" string="Loại phòng ban" widget="badge" decoration-info="tp_department_kind == 'virtual'" decoration-muted="tp_department_kind == 'standard'"/>
  <field name="tp_manager_label" string="Người quản lý"/><field name="tp_visible_employee_count" string="Số nhân viên" widget="tp_hr_count"/>
@@ -472,6 +477,8 @@
         <field name="res_model">hr.department</field>
         <field name="view_mode">list,form,hierarchy</field>
         <field name="view_id" ref="department_list"/>
+        <field name="domain">[('tp_subsidiary_id', '=', False)]</field>
+        <field name="context">{'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field>
     </record>
     <record id="action_jobs" model="ir.actions.act_window">
         <field name="name">Chức vụ</field>
@@ -519,7 +526,7 @@
     <record id="import_lines" model="ir.ui.view"><field name="name">tp.hr.import.line.list</field><field name="model">tp.hr.import.line</field><field name="arch" type="xml"><list js_class="tp_hr_table" limit="20" create="false" delete="false" editable="bottom" decoration-success="action == 'create'" decoration-info="action == 'update'" decoration-muted="action == 'skip'" decoration-danger="action == 'conflict'"><field name="batch_id" readonly="1" optional="hide" context="{'form_view_ref': 'tp_hr_workspace.import_form'}"/><field name="source_code" string="Mã nguồn" readonly="1"/><field name="name" string="Họ tên nguồn" readonly="1"/><field name="source_department" string="Đơn vị nguồn" readonly="1"/><field name="source_title" string="Chức vụ nguồn" readonly="1"/><field name="department_id" string="Đơn vị đối chiếu" context="{'form_view_ref': 'tp_hr_workspace.department_form'}"/><field name="employee_id" string="Hồ sơ hiện có" readonly="1" optional="show" context="{'form_view_ref': 'tp_hr_workspace.employee_form'}"/><field name="action" string="Hành động" readonly="1" widget="badge"/><field name="review_update" string="Đã rà soát thay đổi"/><field name="detail" string="Chi tiết đối chiếu" readonly="1"/></list></field></record>
     <record id="version_list" model="ir.ui.view"><field name="name">tp.hr.version.list</field><field name="model">hr.version</field><field name="inherit_id" ref="hr.hr_version_list_view"/><field name="mode">primary</field><field name="arch" type="xml"><xpath expr="//list" position="attributes"><attribute name="js_class">tp_hr_table</attribute><attribute name="limit">20</attribute></xpath><xpath expr="//field[@name='date_version']" position="after"><field name="tp_employment_kind" widget="tp_hr_employment"/><field name="tp_contract_document_id" optional="show" context="{'form_view_ref': 'tp_hr_workspace.contract_document_form'}"/></xpath><xpath expr="//field[@name='wage']" position="before"><field name="tp_wage_confirmed" column_invisible="True" groups="hr.group_hr_manager"/></xpath><xpath expr="//field[@name='wage']" position="attributes"><attribute name="invisible">not tp_wage_confirmed</attribute></xpath></field></record>
     <record id="action_import" model="ir.actions.act_window"><field name="name">Nhập và đối chiếu</field><field name="res_model">tp.hr.import.batch</field><field name="view_mode">list,form</field></record>
-    <record id="action_pending" model="ir.actions.act_window"><field name="name">Chưa có tài khoản</field><field name="res_model">hr.employee</field><field name="view_mode">list,form</field><field name="view_id" ref="employee_list"/><field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('employee_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('employee_form')})]"/><field name="search_view_id" ref="employee_search"/><field name="domain">[('user_id','=',False)]</field><field name="help" type="html"><p>Hồ sơ chưa có tài khoản là trạng thái hợp lệ. Admin mở hồ sơ → Tài khoản &amp; phân quyền → Tạo tài khoản riêng khi cần. Không dùng lại tài khoản của người khác.</p></field></record>
+    <record id="action_pending" model="ir.actions.act_window"><field name="name">Chưa có tài khoản</field><field name="res_model">hr.employee</field><field name="view_mode">list,form</field><field name="view_id" ref="employee_list"/><field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('employee_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('employee_form')})]"/><field name="search_view_id" ref="employee_search"/><field name="domain">[('user_id','=',False), ('tp_subsidiary_id', '=', False)]</field><field name="context">{'tp_unit_scope': 'mother', 'default_tp_subsidiary_id': False}</field><field name="help" type="html"><p>Hồ sơ chưa có tài khoản là trạng thái hợp lệ. Admin mở hồ sơ → Tài khoản &amp; phân quyền → Tạo tài khoản riêng khi cần. Không dùng lại tài khoản của người khác.</p></field></record>
 
     <!-- Menus -->
     <menuitem id="menu_hr" name="TP HR" sequence="30" action="action_hr_entry" groups="-hr.group_hr_user,base.group_user"/>

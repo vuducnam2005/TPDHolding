@@ -1,0 +1,172 @@
+.o_tp_unit_scope_bar {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 8px 16px;
+    background: #ffffff;
+    border-bottom: 1px solid #dce4ef;
+    flex-shrink: 0;
+
+    &.is-compact {
+        padding: 0;
+        background: transparent;
+        border-bottom: 0;
+        margin-bottom: 12px;
+    }
+
+    &.is-loading {
+        opacity: 0.78;
+    }
+
+    .o_tp_unit_scope_track {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 2px 1px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .o_tp_unit_scope_tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex: 0 0 auto;
+        min-height: 36px;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid #d4dfec;
+        background: #f8fafc;
+        color: #243b55;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        word-break: keep-all;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+
+        &:hover:not(:disabled):not(.is-active) {
+            background: #eef5fc;
+            border-color: #9dc0e6;
+            color: #173a54;
+        }
+
+        &:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+        }
+
+        &:disabled {
+            cursor: wait;
+        }
+
+        &.is-active {
+            background: #173a54;
+            border-color: #173a54;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(23, 58, 84, 0.18);
+
+            &.is-subsidiary {
+                background: #1d4ed8;
+                border-color: #1d4ed8;
+                box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
+            }
+
+            &.is-all {
+                background: #0f766e;
+                border-color: #0f766e;
+                box-shadow: 0 2px 6px rgba(15, 118, 110, 0.22);
+            }
+
+            .o_tp_unit_scope_count {
+                background: rgba(255, 255, 255, 0.2);
+                color: #ffffff;
+                border-color: rgba(255, 255, 255, 0.28);
+            }
+        }
+    }
+
+    .o_tp_unit_scope_icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        opacity: 0.9;
+    }
+
+    .o_tp_unit_scope_label {
+        white-space: nowrap;
+    }
+
+    .o_tp_unit_scope_count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #d4dfec;
+        color: #334155;
+        font-size: 11.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex: 0 0 auto;
+    }
+
+    @media (max-width: 767.98px) {
+        padding: 8px 12px;
+
+        &.is-compact {
+            padding: 0;
+        }
+
+        .o_tp_unit_scope_tab {
+            min-height: 38px;
+            padding: 6px 10px;
+            font-size: 12.5px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .o_tp_unit_scope_tab {
+            transition: none !important;
+        }
+    }
+}
+
+.o_tp_hr_unit_badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+
+    &.is-mother {
+        background: #edf4fb;
+        color: #173a54;
+        border-color: #c8dbee;
+    }
+
+    &.is-subsidiary {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
+}

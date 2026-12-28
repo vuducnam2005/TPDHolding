@@ -16,6 +16,7 @@ from . import (
     test_login_rename,
     test_my_profile,
     test_org_chart,
+    test_subsidiary_workspace,
     test_table_filter_hr,
     test_unsaved_guard_cleanup,
     test_virtual_department,
