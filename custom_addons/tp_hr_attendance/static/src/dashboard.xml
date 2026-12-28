@@ -86,7 +86,7 @@
       <div class="o_tp_att_ov_which">
         <label t-if="(this.data?.units or []).length > 2" class="o_tp_att_field"><span>Đơn vị</span>
             <select t-on-change="this.onUnitScope" aria-label="Lọc đơn vị Công ty mẹ hoặc Công ty con">
-                <option t-foreach="this.data.units" t-as="unit" t-key="unit.key" t-att-value="unit.key" t-att-selected="String(unit.key) === String(this.state.unitScope or '')" t-out="unit.label"/>
+                <option t-foreach="this.data.units" t-as="unit" t-key="unit.key" t-att-value="unit.key" t-att-selected="('' + unit.key) === ('' + (this.state.unitScope or ''))" t-out="unit.label"/>
             </select>
         </label>
         <label class="o_tp_att_field"><span>Phòng ban</span>

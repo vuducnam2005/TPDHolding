@@ -89,7 +89,7 @@
                                     t-key="pal.color"
                                     type="button"
                                     class="tp-sub-palette-btn"
-                                    t-att-class="{'is-selected': Number(this.state.color) === pal.color}"
+                                    t-att-class="{'is-selected': ('' + this.state.color) === ('' + pal.color)}"
                                     t-att-title="pal.label"
                                     t-on-click="() => this.state.color = pal.color">
                                 <span class="tp-sub-palette-dot" t-att-style="'background:' + pal.accent"/>

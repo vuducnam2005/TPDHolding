@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T07:44:12.550183+00:00",
-  "last_change_id": "CHG-20261228-004",
-  "code_digest": "7662270e42ece21ee9ecfe125c0850caacf40014e5d8271e3512ec5a01ba75df",
+  "updated_at": "2026-12-28T07:59:08.091878+00:00",
+  "last_change_id": "CHG-20261228-005",
+  "code_digest": "2d6dd3da618a529c44a19cb848522222e4db2cfdda1735a99debe272b2170b0f",
   "code_file_count": 1075,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "a1c62d885d351b7d718daaab3f0ea5e70f04c8b2728bdcf48a3a65c1a6023fbc",
-    "docs/CHANGELOG.md": "ac1e3bbc137ab6ac5bf88b1460b5c07b28d88acf6fe021f10a3ff1203788d1a1",
+    "docs/PROJECT_STATUS.md": "6935b0f7589197611ea836fadc7ded36eeeb495cec06b142abf9c09e38ede425",
+    "docs/CHANGELOG.md": "e19b3ef4af07c24828bec8ec5ba58589973d4bacc8d4fac0822ffefd01e5f80e",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "fixed env.su guard in subsidiary RPCs + company name uniqueness guard + test helpers; re-running 35 Odoo tests on DEV"
+    "35/35 Odoo backend tests PASS (0 failed, 0 errors); fixed QWeb Number()/String() in 3 XML templates; running Playwright 5-viewport QA on DEV"
   ]
 }

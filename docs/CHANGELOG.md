@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-005 — 2026-12-28 — `SUBSIDIARY-ORG-001`: Thay `Number()`/`String()` trong QWeb OWL 3 (`subsidiaries.xml`, `board.xml`, `dashboard.xml`) & ghi nhận 35/35 Odoo backend tests PASS
+
+- Sửa biểu thức QWeb không gọi trực tiếp hàm toàn cục JS (`Number()`, `String()`) trên hộp thoại `SubsidiaryQuickCreateDialog`, `AttendanceBoard` và `AttendanceDashboard`; xác nhận 35/35 bài kiểm thử backend Odoo (`tp_organization`, `tp_hr_workspace`, `tp_branding`) đạt `0 failed, 0 errors` trên bản sao 1:1 Production tại DEV.
+
 ## CHG-20261228-004 — 2026-12-28 — `SUBSIDIARY-ORG-001`: Vá guard `env.su` cho RPC tab đơn vị / hub Công ty con & kiểm trùng `res_company.name` khi migration (`tp_organization 20.0.3.0.0`, `tp_hr_workspace 20.0.2.0.0`)
 
 - Cho phép `self.env.su` gọi `tp_get_unit_scope_tabs` và `tp_get_subsidiaries_hub_data` (tránh `AccessError` khi `OdooBot`/job hệ thống gọi `get_overview()`), kiểm không trùng `res_company.name` trước khi khôi phục tên Công ty mẹ trong `_tp_run_subsidiary_migration`, và chuẩn hóa helper `test_subsidiary.py` / `test_subsidiary_workspace.py`.
