@@ -14,6 +14,40 @@
             <InlineErrors server="this.state.listError" attempt="this.state.listError ? 1 : 0"/>
             <t t-if="!d and this.source.state.loading" t-call="tp_personal_tools.ScheduleSkeleton"/>
             <t t-elif="d">
+                <section t-if="d.google_calendar" class="tp-sg-gcal-card" t-att-data-status="d.google_calendar.status_key" aria-label="Kết nối Google Calendar Tự động">
+                    <div class="tp-sg-gcal-head">
+                        <div class="tp-sg-gcal-title">
+                            <span class="tp-sg-gcal-ico" aria-hidden="true"><i class="oi" data-icon="event_available"/></span>
+                            <div>
+                                <h3>Kết nối Google Calendar Tự động</h3>
+                                <p>Tự động gắn lịch họp &amp; công tác vào Google Calendar điện thoại theo Email trong Thông tin cá nhân · Khóa quyền sửa &amp; ẩn danh sách Email đồng nghiệp.</p>
+                            </div>
+                        </div>
+                        <span class="tp-sg-gcal-pill" t-att-class="{
+                            'is-active': d.google_calendar.status_key === 'active',
+                            'is-dev': d.google_calendar.status_key === 'neutralized',
+                            'is-off': d.google_calendar.status_key === 'unconfigured',
+                        }" t-out="d.google_calendar.status_label"/>
+                    </div>
+                    <InlineErrors server="this.state.gcalError" attempt="this.state.gcalError ? 1 : 0"/>
+                    <div t-if="this.state.gcalResult and this.state.gcalResult.ok" class="tp-sg-gcal-feedback" role="status" t-out="this.state.gcalResult.message"/>
+                    <div class="tp-sg-gcal-meta">
+                        <div class="tp-sg-gcal-account">
+                            <span>Tài khoản Gmail đại diện Công ty</span>
+                            <strong t-out="d.google_calendar.account_email || (d.google_calendar.neutralized ? 'Đã khóa gửi trên DEV' : 'Chưa cấu hình')"/>
+                        </div>
+                        <ul class="tp-sg-gcal-stats">
+                            <li><span>Đã đồng bộ</span><strong class="tp-sg-num" t-out="d.google_calendar.synced_count or 0"/></li>
+                            <li><span>Đang chờ</span><strong class="tp-sg-num" t-out="d.google_calendar.pending_count or 0"/></li>
+                            <li t-att-class="{'is-err': d.google_calendar.error_count gt 0}"><span>Lỗi</span><strong class="tp-sg-num" t-out="d.google_calendar.error_count or 0"/></li>
+                        </ul>
+                        <button type="button" class="tp-rb-btn is-sm tp-sg-gcal-btn" t-att-disabled="this.state.gcalBusy" t-on-click="() => this.testAndRetryGcal()">
+                            <i class="oi" data-icon="sync" aria-hidden="true"/>
+                            <span t-out="this.state.gcalBusy ? 'Đang kiểm tra…' : 'Kiểm tra kết nối &amp; Đẩy lại hàng đợi lỗi'"/>
+                        </button>
+                    </div>
+                    <p t-if="d.google_calendar.last_error" class="tp-sg-gcal-errnote">Lỗi gần nhất: <t t-out="d.google_calendar.last_error"/></p>
+                </section>
                 <div class="tp-sg-toolbar"><div class="tp-sg-toolbar-row">
                     <ScheduleFilters fields="['room_state', 'location']" params="this.props.params" options="this.options()" placeholder="'Tên, mã phòng, thông tin…'" onChange="(change) => this.filter(change)"/>
                     <button type="button" class="tp-rb-btn is-primary tp-sg-set-add" t-on-click="() => this.edit()"><i class="oi" data-icon="add" aria-hidden="true"/><span>Thêm phòng họp</span></button>

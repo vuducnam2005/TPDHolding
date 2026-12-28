@@ -149,7 +149,14 @@ class TpMeetingRoomSettings(models.Model):
                 }
                 for room in rooms
             ],
+            "google_calendar": self.env["tp.google.calendar.outbox"].sudo()._get_status_summary(),
         }
+
+    @api.model
+    def tp_room_settings_gcal_test_retry(self):
+        """Admin-only action: test Google Calendar OAuth connection and retry failed outbox jobs."""
+        self._tp_check_room_settings()
+        return self.env["tp.google.calendar.outbox"].sudo()._test_connection_and_retry()
 
     # ------------------------------------------------------------------ rooms
     @api.model

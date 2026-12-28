@@ -12,6 +12,53 @@ import { saveError } from "@tp_web_home/validation/validation";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const GCAL_BLOCKED_DOMAINS = new Set([
+    "example.com",
+    "example.org",
+    "example.net",
+    "localhost",
+    "localhost.localdomain",
+    "tanphat.local",
+    "tanphat.test",
+    "dev-review.invalid",
+]);
+const GCAL_BLOCKED_SUFFIXES = [
+    ".local",
+    ".internal",
+    ".invalid",
+    ".localhost",
+    ".test",
+    ".lan",
+    ".home",
+    ".corp",
+    ".localdomain",
+    ".arpa",
+    ".example",
+];
+const GCAL_GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
+
+function normalizeCalendarEmail(raw) {
+    const text = String(raw || "").trim().toLowerCase();
+    if (!text || text.length > 254 || text.includes("..") || !EMAIL_RE.test(text)) {
+        return "";
+    }
+    const parts = text.split("@");
+    if (parts.length !== 2) {
+        return "";
+    }
+    const [localPart, domain] = parts;
+    if (!localPart || localPart.startsWith(".") || localPart.endsWith(".")) {
+        return "";
+    }
+    const tld = domain.split(".").pop() || "";
+    if (tld.length < 2 || !/^[a-z]+$/.test(tld)) {
+        return "";
+    }
+    if (GCAL_BLOCKED_DOMAINS.has(domain) || GCAL_BLOCKED_SUFFIXES.some((s) => domain.endsWith(s))) {
+        return "";
+    }
+    return text;
+}
 const PHONE_ALLOWED_RE = /^\+?[0-9][0-9\s\-().]{6,22}$/;
 
 const EMAIL_FIELD_META = {
@@ -374,6 +421,49 @@ export class TpHrMyProfile extends Component {
         return EDITABLE_KEYS.some(
             (key) => String(this.state.form[key] ?? "") !== String(this.state.initialForm[key] ?? "")
         );
+    }
+
+    get gcalSyncHint() {
+        const priv = normalizeCalendarEmail(this.state.form?.private_email);
+        const work = normalizeCalendarEmail(this.state.form?.work_email);
+        let resolved = "";
+        let source = "";
+        if (priv && work) {
+            const pDom = priv.split("@")[1];
+            const wDom = work.split("@")[1];
+            if (GCAL_GMAIL_DOMAINS.has(pDom)) {
+                resolved = priv;
+                source = "private_email";
+            } else if (GCAL_GMAIL_DOMAINS.has(wDom)) {
+                resolved = work;
+                source = "work_email";
+            } else {
+                resolved = priv;
+                source = "private_email";
+            }
+        } else if (priv) {
+            resolved = priv;
+            source = "private_email";
+        } else if (work) {
+            resolved = work;
+            source = "work_email";
+        }
+        if (resolved && source === "private_email") {
+            return {
+                connected: true,
+                text: "✓ Đã kết nối tự động: Lịch họp và công tác bạn tham gia sẽ tự gửi và gắn vào Google Calendar của email này.",
+            };
+        }
+        if (resolved && source === "work_email") {
+            return {
+                connected: true,
+                text: `✓ Đã kết nối tự động qua Email công việc (${resolved}): Lịch họp và công tác bạn tham gia sẽ tự gửi và gắn vào Google Calendar của email này.`,
+            };
+        }
+        return {
+            connected: false,
+            text: "Điền địa chỉ Gmail của bạn để hệ thống tự động gắn lịch họp & công tác vào Google Calendar trên điện thoại.",
+        };
     }
 
     get avatarSrc() {

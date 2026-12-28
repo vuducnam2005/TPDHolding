@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T08:47:36.944671+00:00",
-  "last_change_id": "CHG-20261228-009",
-  "code_digest": "b720f9acb413f207ca2a64af63f97c408f7417bbe8aedc3fbc2c4ac24ef90238",
-  "code_file_count": 1078,
+  "updated_at": "2026-12-28T08:49:45.375233+00:00",
+  "last_change_id": "CHG-20261228-010",
+  "code_digest": "c9551efdbfe60849d1d87459b8e7883ab25012d0d3351f086a4c3914bd09b354",
+  "code_file_count": 1081,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "64553ee74b5452ecc4b022e33e520bc10670c84fb7eaf24d461fac1486b229d1",
-    "docs/CHANGELOG.md": "5a679babe7aea9d5e10c5e27dbbb689c202df521101c464c7c95bc6d3cf82f2d",
+    "docs/PROJECT_STATUS.md": "98b1ad3cf58cc3f2dfa221a0cfa995b1ef31f3037dec3f68bc9963f851c1e07c",
+    "docs/CHANGELOG.md": "fb34ad84ed9aa6ad6af4b406bb1ba03f808b33922afa6647fc7fbbd938d7ae9a",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile & ruff PASS on 5 regression-fix files after 198-test DEV run"
+    "py_compile 10/10, ruff 9/9 0 errors, XML 4/4, node --check 2/2, libsass 3/3, git diff --check OK; DEV Odoo tests pending deploy-dev"
   ]
 }

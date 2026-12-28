@@ -30,7 +30,17 @@ class SettingsPage extends Component {
         this.orm = withRpcTimeout(useService("orm"));
         this.dialog = useService("dialog");
         this.notification = useService("notification");
-        this.state = proxy({ edit: null, errors: [], serverError: null, attempt: 0, busy: false, listError: null });
+        this.state = proxy({
+            edit: null,
+            errors: [],
+            serverError: null,
+            attempt: 0,
+            busy: false,
+            listError: null,
+            gcalBusy: false,
+            gcalResult: null,
+            gcalError: null,
+        });
         this._baseline = "";
         this._token = "";
         this.source = useScheduleData({
@@ -156,6 +166,41 @@ export class ScheduleRoomSettings extends SettingsPage {
         }
         const { id = 0, name = "", code = "", location = "", capacity = 10, equipment_note = "", active = true, upcoming = 0 } = room || {};
         this.open({ id, name, code, location, capacity, equipment_note, active, upcoming, wasActive: active, values });
+    }
+
+    async testAndRetryGcal() {
+        if (this.state.gcalBusy) {
+            return;
+        }
+        this.state.gcalBusy = true;
+        this.state.gcalError = null;
+        this.state.gcalResult = null;
+        try {
+            const res = await this.orm.call("tp.meeting.room", "tp_room_settings_gcal_test_retry", []);
+            if (this.tpScope.isDestroyed()) {
+                return;
+            }
+            this.state.gcalResult = res;
+            if (res?.status && this.source.state.data) {
+                this.source.state.data.google_calendar = res.status;
+            }
+            if (res?.ok) {
+                this.notification.add(res.message || "Đã kiểm tra kết nối Google Calendar.", { type: "success" });
+            } else {
+                this.state.gcalError = saveError(new Error(res?.message || "Chưa kết nối được Google Calendar."), {
+                    verb: "kiểm tra kết nối Google Calendar",
+                });
+            }
+        } catch (err) {
+            if (this.tpScope.isDestroyed()) {
+                return;
+            }
+            this.state.gcalError = saveError(err, { verb: "kiểm tra kết nối Google Calendar" });
+        } finally {
+            if (!this.tpScope.isDestroyed()) {
+                this.state.gcalBusy = false;
+            }
+        }
     }
 
     async save() {

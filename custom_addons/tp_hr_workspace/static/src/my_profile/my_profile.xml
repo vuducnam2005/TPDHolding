@@ -231,6 +231,7 @@
                                                     <div class="o_wrap_input">
                                                         <input t-if="this.state.editing" id="tp_mp_private_email" placeholder="vd: ten.ban@gmail.com" autocomplete="email" type="email" class="form-control o_input" t-att-value="this.state.form.private_email || ''" t-on-input="(ev) => this.onFormInput('private_email', ev)"/>
                                                         <TpProfileValue t-else="" text="this.state.form.private_email or 'Chưa khai báo'"/>
+                                                        <p class="tp-mp-gcal-hint" t-att-class="{ 'is-connected': this.gcalSyncHint.connected, 'is-empty': !this.gcalSyncHint.connected }" t-out="this.gcalSyncHint.text"/>
                                                     </div>
 
                                                     <div class="o_wrap_label"><label for="tp_mp_private_phone" class="o_form_label">Điện thoại cá nhân</label></div>

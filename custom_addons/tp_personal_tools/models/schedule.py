@@ -290,6 +290,7 @@ class CalendarEventSchedule(models.Model):
         "tp_schedule_scope", "tp_schedule_category", "tp_external_location", "tp_partner_unit_id",
         "tp_partner_unit_name", "tp_host_employee_id", "tp_preparation_note", "tp_manual_completed_at",
         "tp_schedule_cancelled", "tp_invited_employee_ids", "tp_invite_selection_json", "attendee_ids",
+        "tp_gcal_event_id", "tp_gcal_sync_state", "tp_gcal_last_sync", "tp_gcal_last_error", "tp_gcal_recipient_count",
     )
 
     def _tp_sched_prefetch(self):

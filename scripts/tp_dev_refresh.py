@@ -101,25 +101,34 @@ def run_dev_sanitization_in_odoo(
     set_cfg('tp_hr_attendance.enti_neutralized', 'True')
     set_cfg('tp_ai.enabled', 'False')
     set_cfg('tp_ai.neutralized', 'True')
+    set_cfg('tp_personal_tools.gcal_neutralized', 'True')
 
     for secret_key in (
         'tp_hr_attendance.enti_phone',
         'tp_hr_attendance.enti_password',
         'tp_hr_attendance.enti_app_key',
         'tp_ai.api_key',
+        'tp_personal_tools.gcal_refresh_token',
+        'tp_personal_tools.gcal_client_secret',
+        'tp_personal_tools.gcal_oauth_json',
+        'google_calendar_client_id',
+        'google_calendar_client_secret',
+        'google_calendar_token',
+        'google_calendar_rtoken',
         'mail.web_push_vapid_private_key',
         'mail.web_push_vapid_public_key',
         'mail.sfu_server_key',
     ):
         Param.search([('key', '=', secret_key)]).unlink()
 
-    # 2. Wipe copied active web sessions, origin-bound passkeys, API keys & outbound mail queue
+    # 2. Wipe copied active web sessions, origin-bound passkeys, API keys & outbound mail/calendar queues
     always_clear_tables = (
         'tp_phien_dang_nhap_hieu_luc',
         'tp_user_active_session',  # before DB-VN-RENAME-001
         'auth_passkey_key',
         'res_users_apikeys',
         'mail_mail',
+        'tp_hang_doi_google_calendar',
     )
     extra_anon_tables = (
         'tp_tin_nhan_tro_ly_ai',
@@ -155,6 +164,20 @@ def run_dev_sanitization_in_odoo(
     for source_table in ('tp_nguon_cham_cong', 'tp_hr_attendance_source'):  # new, pre-DB-VN-RENAME-001
         if _table_exists(cr, source_table):
             cr.execute(f"UPDATE {source_table} SET live_enabled = false, state = 'paused', credential_ref = NULL")
+
+    if _table_exists(cr, 'calendar_event') and 'tp_gcal_event_id' in _table_columns(cr, 'calendar_event'):
+        cr.execute(
+            """
+            UPDATE calendar_event
+               SET tp_gcal_event_id = NULL,
+                   tp_gcal_sync_state = 'none',
+                   tp_gcal_last_error = NULL,
+                   tp_gcal_recipient_count = 0
+             WHERE tp_gcal_event_id IS NOT NULL
+                OR COALESCE(tp_gcal_sync_state, 'none') != 'none'
+                OR tp_gcal_last_error IS NOT NULL
+            """
+        )
 
     cr.execute(
         """

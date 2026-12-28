@@ -11,3 +11,4 @@ from . import room_settings
 from . import schedule
 from . import schedule_attachments
 from . import schedule_board
+from . import google_calendar_sync
