@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-017 — 2026-12-28 — `RBAC-AUDIT-001-REMEDIATION`: Tinh chỉnh cuối sau nghiệm thu trình duyệt trực tiếp (`BUG-006`, `BUG-007`, `BUG-015b`, `BUG-027` AI, `BUG-032a`)
+
+- Chặn tra cứu danh bạ CRM qua Trợ lý AI khi tài khoản chưa có `tp_partner.group_partner_viewer` (`BUG-027`); mở thẳng `tp_request.action_detail` (`/app/de-nghi/ho-so/<id>`) cho mọi thông báo đề nghị trên Chuông Navbar (`BUG-007`); tắt hiệu ứng mờ `tp-ann-fade` và ép nền trắng đặc `#FFFFFF` trên `.tp-ann-modal` (`BUG-006`); kiểm `department_id` trong `tp_export_sheet` (`BUG-015b`) và nâng `--tp-ai-dock-bottom: 120px` trên `.tp-todo-pager` Mobile (`BUG-032a`).
+
 ## CHG-20261228-016 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`, `4e5a99dc0`) & Production `rel-20261228-004` (`5e8b3054a`) lên `https://tpdholding.vn` cho `GOOGLE-CALENDAR-AUTO-SYNC-001` (đồng bộ tài liệu trên `dev`, khớp biên nhận `00e9fe8cd` trên `main`)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (không rebuild/restart/upgrade ứng dụng).

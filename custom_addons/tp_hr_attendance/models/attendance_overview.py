@@ -2188,7 +2188,7 @@ class AttendanceDayOverview(models.Model):
             {person['department_id'] for person in people.values() if person['department_id']})
         if not departments and department_id:
             departments = self.env['hr.department'].browse(department_id).exists()
-        if not self._tp_can_export_shared(company, departments):
+        if not self._tp_can_export_shared(company, departments if department_id else None):
             raise AccessError(self.env._('Bạn chỉ được xuất dữ liệu bảng công trong đúng phạm vi phòng ban mình quản lý hoặc khi có quyền Quản lý nhân sự / Admin.'))
         ordered = list(people.values())
         state_filter = (params.get('state') or '').strip()

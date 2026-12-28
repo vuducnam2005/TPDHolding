@@ -409,8 +409,11 @@ class TestAiFullUpgrade001(TransactionCase):
         eq_adm, _ = self._exec(self.user_sys, 'get_equipment_information', {'scope': 'stock', 'limit': 10})
         self.assertTrue(eq_adm['allowed'])
 
-        # G: CRM 4 groups + contacts + 20/N partial pagination + editor/manager gates
-        crm_res, _ = self._exec(self.user_emp, 'search_crm_partners', {'role_group': 'all', 'limit': 20, 'include_contacts': True})
+        # G: CRM 4 groups + contacts + 20/N partial pagination + viewer/editor/manager gates
+        crm_emp_forb, _ = self._exec(self.user_emp, 'search_crm_partners', {'role_group': 'all', 'limit': 20})
+        self.assertEqual(crm_emp_forb['status'], 'forbidden')
+
+        crm_res, _ = self._exec(self.user_crm_ed, 'search_crm_partners', {'role_group': 'all', 'limit': 20, 'include_contacts': True})
         self.assertEqual(crm_res['status'], 'partial')
         self.assertTrue(crm_res['is_partial'])
         self.assertTrue(crm_res['has_more'])

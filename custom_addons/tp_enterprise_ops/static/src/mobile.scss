@@ -7,8 +7,12 @@
         }
 
         // Keep the launcher clear of bottom pagination bars and sticky action bars.
-        &:has(.tp-todo-pager, .o_pager, .tp_req_pager, .tp-ann-pager) .tp-ai-widget {
+        &:has(.o_pager, .tp_req_pager, .tp-ann-pager) .tp-ai-widget {
             --tp-ai-dock-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + var(--tp-ai-kb));
+        }
+
+        &:has(.tp-todo-pager) .tp-ai-widget {
+            --tp-ai-dock-bottom: calc(120px + env(safe-area-inset-bottom, 0px) + var(--tp-ai-kb));
         }
 
         &:has(.tp_req_action_card.is-approve > .tp_req_decision_btns, .tp_req_owner_actions > .tp_req_btn_primary) .tp-ai-widget {

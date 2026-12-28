@@ -1798,8 +1798,9 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
         justify-content: center;
         padding: 6vh 16px 16px;
         overflow-y: auto;
-        background: rgba(15, 23, 42, 0.45);
-        animation: tp-ann-fade 160ms ease-out;
+        background: rgba(15, 23, 42, 0.55) !important;
+        opacity: 1 !important;
+        animation: none !important;
     }
     .tp-ann-modal {
         display: flex;
@@ -1808,11 +1809,17 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
         max-width: 560px;
         max-height: 88vh;
         border-radius: 12px;
-        background: #FFFFFF;
+        background: #FFFFFF !important;
         background-color: #FFFFFF !important;
-        opacity: 1;
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+        opacity: 1 !important;
+        animation: none !important;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
         &.is-wide { max-width: 760px; }
+    }
+    .tp-ann-modal-head,
+    .tp-ann-modal-body,
+    .tp-ann-modal-foot {
+        background-color: #FFFFFF !important;
     }
     .tp-ann-modal-head {
         display: flex;

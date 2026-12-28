@@ -1265,9 +1265,11 @@ class TpAiOfficeCrmTools(models.AbstractModel):
         checked_at = _now_checked_label(self.env)
         if 'tp.partner.role' not in self.env or 'tp_partner_code' not in self.env['res.partner']._fields:
             return {'status': 'unconnected', 'checked_at': checked_at, 'message': 'Phân hệ CRM chưa được cài đặt.'}
+        if not profile.get('can_crm_dir'):
+            return {'status': 'forbidden', 'checked_at': checked_at, 'message': 'Bạn chưa được cấp quyền truy cập phân hệ CRM.'}
         Partner = self.env['res.partner'].sudo(False)
-        if not Partner.has_access('read'):
-            return {'status': 'forbidden', 'checked_at': checked_at, 'message': 'Bạn không có quyền xem danh bạ CRM.'}
+        if not profile.get('can_crm_dir') or not Partner.has_access('read'):
+            return {'status': 'forbidden', 'checked_at': checked_at, 'message': 'Bạn chưa được cấp quyền truy cập phân hệ CRM.'}
 
         from odoo.addons.tp_partner.models.res_partner import directory_domain
         role_group = str(args.get('role_group') or 'all').strip().lower()
@@ -1402,6 +1404,8 @@ class TpAiOfficeCrmTools(models.AbstractModel):
         checked_at = _now_checked_label(self.env)
         if 'tp.partner.role' not in self.env or 'tp_partner_code' not in self.env['res.partner']._fields:
             return {'status': 'unconnected', 'checked_at': checked_at, 'message': 'Phân hệ CRM chưa được cài đặt.'}
+        if not profile.get('can_crm_dir'):
+            return {'status': 'forbidden', 'checked_at': checked_at, 'message': 'Bạn chưa được cấp quyền truy cập phân hệ CRM.'}
 
         mode = str(args.get('mode') or 'overview').strip().lower()
         query = str(args.get('query') or args.get('code') or '').strip()

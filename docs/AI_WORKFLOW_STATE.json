@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T09:18:54.021062+00:00",
-  "last_change_id": "CHG-20261228-016",
-  "code_digest": "9df9e817ee081219a4be740eb844c0627a8ca04ad9c889d4260dfa33bf4b288c",
+  "updated_at": "2026-12-28T09:45:21.975217+00:00",
+  "last_change_id": "CHG-20261228-017",
+  "code_digest": "2368266b9e86653daa65bc6d75c989f733779327eb1e121d4b69a5eac6d1ad77",
   "code_file_count": 1081,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "c40f348fd80cb48d4858e113078ee22517910b096e7f1fb5c56e7493a62feec5",
-    "docs/CHANGELOG.md": "a17bfba013b65996e305a0e6ec9ab33daafc1867768ed2ccf712bd7a6d3933a7",
+    "docs/PROJECT_STATUS.md": "2f3ebc20d443e42613e0cd78c044926cfd53117468634831796677804a1313d6",
+    "docs/CHANGELOG.md": "1877a8e7f14bc4a5f54e889a843dd39879138a371bc254cfd26b94a6985f076d",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "Production rel-20261228-004 (5e8b3054a) verified: verify_public_urls 100%, CSS/JS 200 with markers, PROD_LOG_ERRORS=0, SQL PRE==POST, live Google Calendar Create/Patch/Delete/Cleanup OK"
+    "py_compile, ruff, node --check, libsass PASS on 7 final browser-polish files"
   ]
 }

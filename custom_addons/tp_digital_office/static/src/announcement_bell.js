@@ -109,23 +109,11 @@ const tpAnnouncementBellService = {
                 return openAllRequests();
             }
             orm.call("tp.request", "tp_mark_request_bell_read", [reqId]).then(() => refresh()).catch(() => {});
-            if (item?.is_attendance) {
-                await action.doAction("tp_request.action_att_requests_hub", {
-                    clearBreadcrumbs: true,
-                    additionalContext: { tp_request_id: reqId },
-                });
-                return;
-            }
-            await action.doAction(
-                {
-                    type: "ir.actions.client",
-                    tag: "tp_request.detail",
-                    name: item?.code || "Hồ sơ đề nghị",
-                    context: { tp_request_id: reqId },
-                    params: { request_id: reqId, resId: reqId },
-                },
-                { clearBreadcrumbs: true },
-            );
+            await action.doAction("tp_request.action_detail", {
+                clearBreadcrumbs: true,
+                additionalContext: { tp_request_id: reqId },
+                props: { resId: reqId },
+            });
         };
 
         const onBusEvent = async (ev) => {
