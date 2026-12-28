@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T09:25:15.001804+00:00",
-  "last_change_id": "CHG-20261228-016",
+  "updated_at": "2026-12-28T09:31:27.487007+00:00",
+  "last_change_id": "CHG-20261228-017",
   "code_digest": "a7e80b1597b2514bc43125d0312ff58da12f26ee8e7ea7feed220b9d24a9eac3",
   "code_file_count": 1079,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "860f2ebb5debb07dedca2402cfda9a6eb1e788be6c0e4c839f3ab7442f15536f",
-    "docs/CHANGELOG.md": "9ba8dbb379e53fef05182582189dcb4d7ddf9d76069581592846d94d2b38855f",
+    "docs/PROJECT_STATUS.md": "4732bff6ed96590679a527ee89a82fcc04315092ee884e7891572bd7cee1ab73",
+    "docs/CHANGELOG.md": "3641c51129c1122f096ed313b2b6285d6ba578a04b989a81ddbc34b5e46a0365",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "Static XML/SCSS/diff-check OK; DEV 163ff162 CSS/JS compiled 0 libsass errors; Playwright 5 viewports (1920x1080/1366x768/1280x800/768x1024/390x844) PASS totalChromeHeight=155px 1-row filterBar 0 errors 0 overflow"
+    "Doc-only Production rel-20261228-005 receipt verified live (https://tpdholding.vn health=200 verify_public_urls=PASS PROD_LOG_ERRORS=0); no runtime rebuild/restart"
   ]
 }
