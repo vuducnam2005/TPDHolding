@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-018 — 2026-12-28 — `RBAC-AUDIT-001-REMEDIATION`: Nghiệm thu trình duyệt trực tiếp 32/32 lỗi (`BUG-001` → `BUG-032`, 396 bước, `0` lỗi Console/HTTP 500) trên DEV, dọn sạch dữ liệu QA và hợp nhất phát hành Production `rel-20261228-006`
+
+- Xác nhận trực tiếp trên trình duyệt Antigravity toàn bộ 32 lỗi phân quyền, liên thông đa tài khoản, chấm công, văn phòng số, lịch, việc cá nhân 2 bước, thiết bị, CRM, Trợ lý AI và Mobile `390×844` đã được khắc phục hoàn toàn; khôi phục nguyên bản 7 tài khoản đối chứng trên `tp_tanphat_review` và hợp nhất `main`/`dev` cho bản phát hành `rel-20261228-006`.
+
 ## CHG-20261228-017 — 2026-12-28 — `RBAC-AUDIT-001-REMEDIATION`: Tinh chỉnh cuối sau nghiệm thu trình duyệt trực tiếp (`BUG-006`, `BUG-007`, `BUG-015b`, `BUG-027` AI, `BUG-032a`)
 
 - Chặn tra cứu danh bạ CRM qua Trợ lý AI khi tài khoản chưa có `tp_partner.group_partner_viewer` (`BUG-027`); mở thẳng `tp_request.action_detail` (`/app/de-nghi/ho-so/<id>`) cho mọi thông báo đề nghị trên Chuông Navbar (`BUG-007`); tắt hiệu ứng mờ `tp-ann-fade` và ép nền trắng đặc `#FFFFFF` trên `.tp-ann-modal` (`BUG-006`); kiểm `department_id` trong `tp_export_sheet` (`BUG-015b`) và nâng `--tp-ai-dock-bottom: 120px` trên `.tp-todo-pager` Mobile (`BUG-032a`).
