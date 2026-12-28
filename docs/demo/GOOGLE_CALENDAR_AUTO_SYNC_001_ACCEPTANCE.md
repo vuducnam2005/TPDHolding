@@ -45,6 +45,21 @@
   - Hồi quy `tp_personal_tools`: `TestMeetingParticipantsAndEmail` (**3/3 PASS**), `TestRoomSettings` (**6/6 PASS**), `TestScheduleAttachments` (**4/4 PASS**), `TestScheduleGov` (**15/15 PASS**).
 - **Bundle DEV (`127.0.0.1:8079`):** `database.is_neutralized=True`, bảng `tp_hang_doi_google_calendar` sẵn sàng, `/dang-nhap` `200`, `DEV_CSS` (`200`, `2,450,477` B, `hasGcalCard=True`, `hasProfileHint=True`), `DEV_JS` (`200`, `11,331,000` B, `hasTestRetry=True`, `hasGcalHint=True`).
 
-## 4. Biên nhận DEV & Production
+## 4. Biên nhận DEV & Production (`CHG-20261228-015`)
 
-- *Sẽ cập nhật đầy đủ SHA, backup SHA-256, đối soát SQL `PRE == POST`, kiểm công khai, nghiệm thu trình duyệt live và trạng thái hạ tầng bảo vệ ngay khi hoàn tất bước phát hành.*
+- **DEV (`http://127.0.0.1:8079`, `tp_tanphat_review`, SHA `4e5a99dc077c2aa26909765935b0610bd70d3e2d`):** `deploy-dev` `exit=0`, `tp_hr_workspace 20.0.2.1.1`, `tp_personal_tools 20.0.3.3.0`, `database.is_neutralized=True`, `34/34` Odoo backend tests PASS (`0 failed, 0 errors`), bundle CSS/JS `HTTP 200` đủ marker.
+- **Production (`https://tpdholding.vn`, tag `rel-20261228-004`, SHA `5e8b3054ae6101e0eee07876351ab94db37a3771`, ủy quyền `USER-STANDING-20261208-TPD-AUTO`):**
+  - **Backup trước nâng cấp (`2026-12-28T09:07:19.9243862Z`, `pause=15.75s`):** `C:\TANPHAT-backups\prod-env\20261228T160701`
+    - `dump_bytes`: `11,004,337` · `toc_lines`: `16,775`
+    - `dump_sha256`: `9854121DC7201119B90E990958D28158C684B69650A3F07E35BD546C2A1F853D`
+    - `filestore_sha256`: `CEBD142C4F38C07B87B271F13863C35779CCC0AE3111D6493242CB3E937E625C`
+  - **Image bất biến & cấu hình secret:** `tanphat-one-prod:rel-20261228-004` (`4f63b6ec2ba5`, `running`, `restarts=0`); `C:\TANPHAT-prod\secrets\google_calendar_oauth.json` mount `:ro` vào `/run/tp-secrets/google_calendar_oauth.json` trên riêng `tp-prod-odoo`.
+  - **Hậu kiểm công khai:** `verify_public_urls.py` **`100% PASS`**, `/web/health` `200` (`production`, `5e8b3054`), `/dang-nhap` `200` (`0` lỗi console/page/HTTP trên trình duyệt Antigravity), CSS `/web/assets/1704780/web.assets_web.min.css` (`200`, `2,449,401` B, `gcalCard=True`, `profHint=True`), JS `/web/assets/cd423e8/web.assets_web.min.js` (`200`, `11,315,381` B, `testRetry=True`, `gcalHint=True`), `ir_cron_tp_google_calendar_outbox` `active=true`, `PROD_LOG_ERRORS=0`.
+  - **Nghiệm thu sống Google Calendar API v3 (tài khoản đại diện `vuducnamff2005@gmail.com`, không gửi tới nhân sự thật):**
+    - Kiểm tra kết nối: `GCAL_LIVE_OK=True`, trạng thái **`Đang hoạt động`**.
+    - Tạo lịch: lưu UI `43.7 ms`, đồng bộ Google Calendar `1.51 s` (`gid=nqjo61g80oibgb5nnsbuo4ntp0`, xác minh trực tiếp qua Google API `GET`: `guestsCanSeeOtherGuests=False`, `guestsCanInviteOthers=False`, `Asia/Ho_Chi_Minh`, `reminders: popup 30p & 10p`).
+    - Cập nhật lịch (`PATCH`): `1.61 s` (Google trả về tiêu đề mới chính xác).
+    - Hủy lịch (`DELETE`): `1.56 s` (`google_status=cancelled`, `odoo_gid_cleared=True`), `0` email SMTP nội bộ Odoo, đã dọn sạch dữ liệu kiểm thử.
+  - **Đối soát SQL `PRE == POST`:** `hr_department=15`, `hr_employee_active=83`, `res_users_active=45`, `tp_yeu_cau=58`, `tp_cham_cong_ngay=2076`, `calendar_event_active=5`, `mail_mail=1144`, `maintenance_equipment=57`, `res_partner=430`, `gcal_outbox=0`.
+  - **Hạ tầng bảo vệ (kiểm tra chỉ đọc trước/sau):** `tp-9router` & `tp-device-gateway` nguyên vẹn (`StartedAt=2026-12-21T02:10:28Z`, `restarts=0`), laptop `9router` (`localhost:20128`) `HTTP 307`, `vmms=Running` (`Get-VM -Name admin`: không tồn tại VM `admin` ở cả trước/sau), ổ `C:` `7.25 GB → 6.55 GB`, `D:` `27.49 GB`.
+  - **Rollback (nếu cần):** `scripts/tp_env_ctl.ps1 rollback -Target prod -Mode app -ToRelease rel-20261228-003`.
