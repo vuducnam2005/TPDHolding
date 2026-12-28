@@ -68,7 +68,7 @@ class ScopedHrEmployee(models.Model):
                     'invisible': 'not tp_account_profile_readonly or user_id != uid'})
                 own.text = ('Đây là hồ sơ của bạn. Bấm "Sửa hồ sơ" để cập nhật thông tin cá nhân, ảnh, email, '
                             'số điện thoại và tài khoản ngân hàng. Họ tên, phòng ban, chức vụ, tài khoản và quyền '
-                            'do admin gốc thay đổi.')
+                            'do Admin hệ thống thay đổi.')
                 sheet.insert(2, own)
             result['arch'] = etree.tostring(arch, encoding='unicode')
             result['models'] = {**result['models'], self._name: (

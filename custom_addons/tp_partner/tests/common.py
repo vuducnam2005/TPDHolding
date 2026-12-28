@@ -13,7 +13,9 @@ class PartnerCommon(TpContractCommon):
         super().setUpClass()
         company = cls.company.id
         # Q1: every internal user reads the directory; CRM editors / sales edit; leaders also evaluate and blacklist.
-        cls.viewer = new_test_user(cls.env, login="pt_viewer", groups="base.group_user", company_id=company)
+        cls.non_crm_staff = new_test_user(cls.env, login="pt_non_crm_staff", groups="base.group_user", company_id=company)
+        cls.viewer = new_test_user(
+            cls.env, login="pt_viewer", groups="base.group_user,tp_partner.group_partner_viewer", company_id=company)
         cls.editor = new_test_user(
             cls.env, login="pt_editor", groups="base.group_user,sales_team.group_sale_salesman", company_id=company)
         cls.kd_staff = new_test_user(

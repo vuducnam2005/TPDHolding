@@ -233,7 +233,7 @@ class TpDigitalOfficeBase extends Component {
                 this.state.total = res.total || 0;
                 this.state.page = res.page || 1;
                 this.state.maxPage = res.max_page || 1;
-                this.state.canCreate = true;
+                this.state.canCreate = Boolean(res.can_create);
                 this.state.filterOptions = { ...this.state.filterOptions, ...(res.filter_options || {}) };
             }
         } catch (err) {

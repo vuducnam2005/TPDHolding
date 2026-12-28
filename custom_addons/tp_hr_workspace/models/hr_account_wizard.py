@@ -92,8 +92,52 @@ class TpHrAccountWizard(models.TransientModel):
     account_status = fields.Selection(related='employee_id.tp_account_status', string='Tình trạng')
     is_linked = fields.Boolean(compute='_compute_info')
     is_admin = fields.Boolean(compute='_compute_info')
+    manager_account_warning = fields.Text(compute='_compute_operational_warnings', string='Lưu ý tuyến duyệt')
+    equipment_custody_warning = fields.Text(compute='_compute_operational_warnings', string='Lưu ý tài sản đang giữ')
     reason = fields.Char(string='Lý do thao tác')
     new_user_login = fields.Char(string='Tên đăng nhập mới')
+
+    @api.depends('employee_id', 'employee_id.user_id', 'account_status')
+    @api.depends_context('uid')
+    def _compute_operational_warnings(self):
+        for rec in self:
+            mgr_warn = False
+            eq_warn = False
+            emp = rec.employee_id.sudo()
+            if emp:
+                if not emp.user_id:
+                    direct_mgr = emp.parent_id or emp.department_id.manager_id
+                    if direct_mgr and direct_mgr.id != emp.id:
+                        mgr_user = direct_mgr.user_id.with_context(active_test=False)
+                        if not mgr_user or not mgr_user.active or getattr(mgr_user, 'tp_hr_locked', False):
+                            mgr_warn = self.env._(
+                                'Lưu ý tuyến duyệt: Quản lý trực tiếp / Trưởng đơn vị (%s) hiện chưa có tài khoản '
+                                'đang hoạt động. Hãy cấp tài khoản cho người quản lý để không bị nghẽn luồng phê duyệt '
+                                'đề nghị và chấm công của nhân viên này.',
+                                direct_mgr.name,
+                            )
+                elif rec.account_status == 'active' and 'maintenance.equipment' in self.env:
+                    Equip = self.env['maintenance.equipment'].sudo()
+                    if 'tp_custody' in Equip._fields and 'tp_employee_id' in Equip._fields:
+                        domain = [
+                            ('active', '=', True),
+                            ('tp_custody', '=', 'employee'),
+                            ('tp_employee_id', '=', emp.id),
+                        ]
+                        cnt = Equip.search_count(domain)
+                        if cnt:
+                            items = Equip.search(domain, limit=5)
+                            names = ', '.join(items.mapped('display_name'))
+                            if cnt > 5:
+                                names = f'{names}, …'
+                            eq_warn = self.env._(
+                                'Lưu ý tài sản kho: Nhân sự này đang đứng tên giữ %s thiết bị (%s). '
+                                'Hãy lập biên bản thu hồi/bàn giao tại Kho thiết bị nếu nhân sự ngừng công tác.',
+                                cnt,
+                                names,
+                            )
+            rec.manager_account_warning = mgr_warn
+            rec.equipment_custody_warning = eq_warn
 
     @api.depends('employee_id.user_id')
     @api.depends_context('uid')

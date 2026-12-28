@@ -348,8 +348,8 @@ class AttendanceSource(models.Model):
         Existing backend rights and canonical attendance calculations remain authoritative.
         """
         company = self.env.company
-        if not is_correction_admin(self.env, company):
-            require_manage(self.env, company)
+        if not is_original_admin(self.env, company):
+            raise AccessError(self.env._('Quản trị chấm công và cấu hình kết nối máy chỉ dành cho Admin hệ thống.'))
         Day = self.env['tp.hr.attendance.day']
         sources = self.sudo().search([('company_id', '=', company.id)])
         Event = self.env['tp.hr.attendance.event'].sudo()
@@ -471,8 +471,8 @@ class AttendanceSource(models.Model):
     def tp_enti_image_logs(self, params=None):
         """Return filtered ENTI employee image sync overview and rows for the Admin UI."""
         company = self.env.company
-        if not is_correction_admin(self.env, company):
-            require_manage(self.env, company)
+        if not is_original_admin(self.env, company):
+            raise AccessError(self.env._('Quản trị chấm công và cấu hình kết nối máy chỉ dành cho Admin hệ thống.'))
         Day = self.env['tp.hr.attendance.day']
         enti_sources = self.sudo().search([('company_id', '=', company.id), ('kind', '=', 'enti_api')])
         tz_name = enti_sources[:1].timezone if enti_sources else DEFAULT_TZ

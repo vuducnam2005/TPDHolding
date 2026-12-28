@@ -744,6 +744,14 @@ export class TpPersonalTodoWorkspace extends Component {
 
     async toggleTaskDone(task, ev) {
         ev?.stopPropagation?.();
+        if (
+            task.requires_verification &&
+            !task.is_done &&
+            !(task.can_verify && task.exec_report_state === "reported_done")
+        ) {
+            this.openTaskDetail(task);
+            return;
+        }
         const prev = task.is_done;
         task.is_done = !prev;
         this.state.bannerError = null;

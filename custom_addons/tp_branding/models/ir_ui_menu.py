@@ -38,8 +38,19 @@ class TpReleaseIrUiMenu(models.Model):
     @api.model
     def _tp_blocked_menu_ids_for_release(self):
         xmlids = set(get_unreleased_menu_xmlids(self.env))
-        if not self.env.user._is_system():
+        user = self.env.user
+        is_restricted_business_admin = bool(
+            hasattr(user, '_tp_is_system_admin')
+            and not user._tp_is_system_admin()
+            and (
+                (hasattr(user, '_tp_is_granted_admin') and user._tp_is_granted_admin())
+                or user.has_group('tp_admin_delegation.group_full_admin')
+            )
+        )
+        if not user._is_system() or is_restricted_business_admin:
             xmlids.add('base.menu_management')
+        if is_restricted_business_admin:
+            xmlids.add('base.menu_administration')
         root_ids = self._tp_resolve_menu_ids_by_xmlids(xmlids)
         if not root_ids:
             return set()

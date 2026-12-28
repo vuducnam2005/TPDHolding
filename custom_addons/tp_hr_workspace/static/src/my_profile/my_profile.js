@@ -11,6 +11,19 @@ import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const PHONE_ALLOWED_RE = /^\+?[0-9][0-9\s\-().]{6,22}$/;
+
+const EMAIL_FIELD_META = {
+    work_email: { id: "tp_mp_work_email", label: "Email công việc", location: "Tổng quan / Liên hệ công việc", tab: "overview" },
+    private_email: { id: "tp_mp_private_email", label: "Email cá nhân", location: "Thông tin cá nhân / Định danh & Liên hệ riêng", tab: "personal" },
+};
+const PHONE_FIELD_META = {
+    work_phone: { id: "tp_mp_work_phone", label: "Điện thoại công ty", location: "Tổng quan / Liên hệ công việc", tab: "overview" },
+    mobile_phone: { id: "tp_mp_mobile_phone", label: "Di động", location: "Tổng quan / Liên hệ công việc", tab: "overview" },
+    private_phone: { id: "tp_mp_private_phone", label: "Điện thoại cá nhân", location: "Thông tin cá nhân / Định danh & Liên hệ riêng", tab: "personal" },
+    emergency_phone: { id: "tp_mp_emergency_phone", label: "SĐT khẩn cấp", location: "Thông tin cá nhân / Quốc tịch, Giấy tờ & Liên hệ khẩn cấp", tab: "personal" },
+};
 
 const TABS = [
     { id: "overview", label: "Tổng quan", icon: "grid_view" },
@@ -306,6 +319,7 @@ export class TpHrMyProfile extends Component {
             resumeDraft: null,
             skillDraft: null,
             error: "",
+            profileClientErrors: [],
             profileSaveError: null,
             profileAttempt: 0,
             draftAttempted: false,
@@ -601,6 +615,7 @@ export class TpHrMyProfile extends Component {
         this.state.form = { ...this.state.initialForm };
         this.state.pendingImageB64 = undefined;
         this.state.previewImageUrl = "";
+        this.state.profileClientErrors = [];
         this.state.profileSaveError = null;
         this.state.editing = false;
     }
@@ -746,10 +761,51 @@ export class TpHrMyProfile extends Component {
             }
         }
         if (!Object.keys(diff).length) {
+            this.state.profileClientErrors = [];
             this.state.editing = false;
             return;
         }
+        const clientErrors = [];
+        for (const [key, meta] of Object.entries(EMAIL_FIELD_META)) {
+            if (key in diff && diff[key]) {
+                const val = String(diff[key]).trim();
+                if (val && !EMAIL_RE.test(val)) {
+                    clientErrors.push({
+                        id: meta.id,
+                        label: meta.label,
+                        location: meta.location,
+                        tab: meta.tab,
+                        message: `${meta.label} không đúng định dạng email (ví dụ: ten@congty.vn).`,
+                    });
+                }
+            }
+        }
+        for (const [key, meta] of Object.entries(PHONE_FIELD_META)) {
+            if (key in diff && diff[key]) {
+                const val = String(diff[key]).trim();
+                const digits = val.replace(/\D/g, "");
+                if (val && (!PHONE_ALLOWED_RE.test(val) || digits.length < 8 || digits.length > 15)) {
+                    clientErrors.push({
+                        id: meta.id,
+                        label: meta.label,
+                        location: meta.location,
+                        tab: meta.tab,
+                        message: `${meta.label} không đúng định dạng số điện thoại (cần từ 8 đến 15 chữ số).`,
+                    });
+                }
+            }
+        }
+        if (clientErrors.length) {
+            this.state.profileSaveError = null;
+            this.state.profileClientErrors = clientErrors;
+            if (clientErrors[0].tab && this.state.activeTab !== clientErrors[0].tab) {
+                this.state.activeTab = clientErrors[0].tab;
+            }
+            this.state.profileAttempt++;
+            return;
+        }
         this.state.saving = true;
+        this.state.profileClientErrors = [];
         this.state.profileSaveError = null;
         try {
             const payload = await this.orm.call("res.users", "tp_save_my_profile", [diff]);

@@ -733,9 +733,10 @@ export function resolveSwitcherIcon(item) {
 export function normalizeSearch(value) {
     return String(value || "")
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\u0300-\u036f]+/g, "")
         .replace(/[đĐ]/g, "d")
         .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
         .replace(/\s+/g, " ")
         .trim();
 }
@@ -1697,13 +1698,27 @@ export function buildCatalog(
  * "du an" finds "dự án" but not "ứng dụng" / "quản".
  */
 export function filterTiles(tiles, query) {
-    const words = normalizeSearch(query).split(" ").filter(Boolean);
+    const foldedQuery = normalizeSearch(query);
+    const words = foldedQuery.split(" ").filter(Boolean);
     if (!words.length) {
         return tiles;
     }
-    return tiles.filter((tile) => {
-        const text = ` ${tile.search || ""}`;
+    const matched = tiles.filter((tile) => {
+        const text = ` ${normalizeSearch(tile.search || `${tile.label || ""} ${tile.name || ""} ${tile.hint || ""}`)}`;
         return words.every((word) => text.includes(` ${word}`));
+    });
+    return matched.sort((a, b) => {
+        const la = normalizeSearch(a.label || a.name || "");
+        const lb = normalizeSearch(b.label || b.name || "");
+        const rank = (lbl) =>
+            lbl === foldedQuery
+                ? 0
+                : lbl.startsWith(foldedQuery)
+                  ? 1
+                  : words.every((w) => ` ${lbl}`.includes(` ${w}`))
+                    ? 2
+                    : 3;
+        return rank(la) - rank(lb);
     });
 }
 

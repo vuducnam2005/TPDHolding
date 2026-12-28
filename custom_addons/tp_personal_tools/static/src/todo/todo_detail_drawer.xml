@@ -74,14 +74,14 @@
                 </div>
 
                 <!-- Source & Project Context Banner -->
-                <div t-if="!this.props.isNew and (this.state.project or this.state.sourceKind !== 'self')" class="p-2 px-3 rounded-3 border bg-light small">
+                <div t-if="!this.props.isNew and (this.state.project or this.state.sourceKind !== 'self' or this.state.requiresVerification)" class="p-2 px-3 rounded-3 border bg-light small">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <span class="fw-semibold text-primary">
-                            Nguồn: <t t-out="this.state.project ? ('Dự án · ' + this.state.project.name) : this.state.sourceLabel"/>
+                            Nguồn: <t t-out="this.state.project ? ('Dự án · ' + this.state.project.name) : (this.state.requiresVerification and this.state.sourceKind === 'self' ? 'Giao việc nội bộ' : this.state.sourceLabel)"/>
                         </span>
                         <span class="badge rounded-pill text-bg-secondary" t-out="this.state.execReportLabel"/>
                     </div>
-                    <div t-if="this.state.assigner and this.state.sourceKind !== 'self'" class="text-muted mt-1">
+                    <div t-if="this.state.assigner and (this.state.sourceKind !== 'self' or this.state.requiresVerification)" class="text-muted mt-1">
                         Người giao: <strong class="text-dark" t-out="this.state.assigner.name"/>
                         <span t-if="this.state.verifier"> · Xác nhận bởi: <strong class="text-dark" t-out="this.state.verifier.name"/></span>
                     </div>
@@ -148,7 +148,7 @@
                 <div class="row g-2 align-items-end">
                     <div class="col-12 col-sm-4 tp-pt-field">
                         <label class="tp-pt-label">Trạng thái</label>
-                        <button t-if="!this.state.requiresVerification"
+                        <button t-if="!this.state.requiresVerification and !(this.props.isNew and this.state.assignMode === 'assign')"
                                 type="button"
                                 class="tp-pt-btn w-100 justify-content-start"
                                 t-att-class="{ 'tp-todo-status-done': this.state.isDone }"
@@ -235,14 +235,32 @@
                     </div>
                 </div>
 
-                <!-- 4. Người liên quan -->
-                <div t-if="!this.state.scheduleEvent" class="tp-pt-field">
-                    <label class="tp-pt-label">Người liên quan (chia sẻ công việc)</label>
+                <!-- 4. Người liên quan / Giao việc -->
+                <div t-if="!this.state.scheduleEvent" class="tp-pt-field" id="tp_todo_drawer_assignees">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                        <label class="tp-pt-label mb-0">
+                            <t t-out="(this.props.isNew and this.state.assignMode === 'assign') ? 'Người nhận việc *' : 'Người liên quan (chia sẻ công việc)'"/>
+                        </label>
+                        <div t-if="this.props.isNew" class="btn-group btn-group-sm" role="group" aria-label="Chế độ tạo công việc">
+                            <button type="button"
+                                    class="tp-pt-btn tp-pt-btn-sm"
+                                    t-att-class="{ 'tp-pt-btn-primary': this.state.assignMode === 'share' }"
+                                    t-on-click="() => this.setAssignMode('share')">
+                                Việc cá nhân / Chia sẻ
+                            </button>
+                            <button type="button"
+                                    class="tp-pt-btn tp-pt-btn-sm"
+                                    t-att-class="{ 'tp-pt-btn-primary': this.state.assignMode === 'assign' }"
+                                    t-on-click="() => this.setAssignMode('assign')">
+                                Giao việc (xác nhận 2 bước)
+                            </button>
+                        </div>
+                    </div>
                     <TpColleaguePicker selected="this.state.assignees"
                                        keyField="'user_id'"
-                                       lockedId="this.selfUserId"
+                                       lockedId="(this.props.isNew and this.state.assignMode === 'assign') ? 0 : this.selfUserId"
                                        disabled="!this.state.canWrite"
-                                       placeholder="'Mặc định riêng tư — tìm đồng nghiệp để chia sẻ…'"
+                                       placeholder="(this.props.isNew and this.state.assignMode === 'assign') ? 'Chọn nhân sự thực hiện (người giao sẽ xác nhận kết quả)…' : 'Mặc định riêng tư — tìm đồng nghiệp để chia sẻ…'"
                                        onChange="(list) => this.onAssigneesChange(list)"/>
                 </div>
 
@@ -291,13 +309,18 @@
                 <!-- Two-step Execution Report & Verification Box (for assigned / project tasks) -->
                 <div t-if="!this.props.isNew and this.state.id and this.state.requiresVerification" class="tp-todo-section-box">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <label class="tp-pt-label mb-0">Báo cáo kết quả &amp; Xác nhận</label>
+                        <label class="tp-pt-label mb-0" for="tp_todo_reported_result">
+                            Báo cáo kết quả &amp; Xác nhận <span t-if="this.state.canReportDone" class="tp-pt-req">*</span>
+                        </label>
                         <span class="badge rounded-pill text-bg-light border text-dark" t-out="this.state.execReportLabel"/>
                     </div>
-                    <textarea class="tp-pt-textarea mb-2"
+                    <textarea id="tp_todo_reported_result"
+                              class="tp-pt-textarea mb-2"
+                              t-att-class="{ 'is-invalid': this.state.reportResultMissing and !this.state.reportedResult.trim() }"
                               rows="2"
                               placeholder="Ghi kết quả đã hoàn thành, số liệu hoặc đường dẫn tài liệu minh chứng…"
                               t-model.proxy="this.state.reportedResult"
+                              t-on-input="() => (this.state.reportResultMissing = false)"
                               t-att-readonly="!(this.state.canReportDone or this.state.canVerify)"/>
                     <div class="d-flex flex-wrap gap-2">
                         <button t-if="this.state.canReportDone and this.state.execReportState !== 'verified'"
@@ -352,14 +375,14 @@
                             <input type="checkbox"
                                    class="form-check-input mt-0 cursor-pointer"
                                    t-att-checked="chk.checked"
-                                   t-att-disabled="!this.state.canWrite"
+                                   t-att-disabled="!this.state.canWrite and !this.state.canEditChecklist"
                                    t-on-change="() => this.toggleChecklistItem(chk)"/>
                             <input type="text"
                                    class="tp-todo-check-text"
                                    t-model.proxy="chk.text"
                                    t-on-input="() => this.markDirty()"
-                                   t-att-readonly="!this.state.canWrite"/>
-                            <button t-if="this.state.canWrite"
+                                   t-att-readonly="!this.state.canWrite and !this.state.canEditChecklist"/>
+                            <button t-if="this.state.canWrite or this.state.canEditChecklist"
                                     type="button"
                                     class="tp-pt-icon-btn"
                                     style="width: 28px; height: 28px;"
@@ -369,7 +392,7 @@
                             </button>
                         </div>
                     </div>
-                    <div t-if="this.state.canWrite" class="d-flex gap-2">
+                    <div t-if="this.state.canWrite or this.state.canEditChecklist" class="d-flex gap-2">
                         <input type="text"
                                class="tp-pt-input"
                                placeholder="Nhập mục cần kiểm tra rồi nhấn Enter…"
@@ -504,14 +527,15 @@
                     <button type="button" class="tp-pt-btn" t-on-click="() => this.requestClose()" t-att-disabled="this.state.saving">
                         Đóng
                     </button>
-                    <button t-if="this.state.canWrite"
+                    <button t-if="this.state.canWrite or this.state.canEditChecklist"
                             type="button"
                             class="tp-pt-btn tp-pt-btn-primary"
                             t-on-click="() => this.onSave()"
                             t-att-disabled="this.state.saving">
                         <span t-if="this.state.saving">Đang lưu…</span>
                         <span t-elif="this.props.isNew">Tạo công việc</span>
-                        <span t-else="">Lưu thay đổi</span>
+                        <span t-elif="this.state.canWrite">Lưu thay đổi</span>
+                        <span t-else="">Lưu danh sách kiểm tra</span>
                     </button>
                 </div>
             </footer>

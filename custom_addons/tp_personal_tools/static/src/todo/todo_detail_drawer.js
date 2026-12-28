@@ -78,11 +78,14 @@ export class TpTodoDetailDrawer extends Component {
             // Form fields
             id: this.props.taskId || 0,
             active: true,
+            assignMode: "share",
             canWrite: true,
+            canEditChecklist: true,
             canUploadEvidence: true,
             canReportDone: false,
             canVerify: false,
             requiresVerification: false,
+            reportResultMissing: false,
             sourceKind: "self",
             sourceLabel: "Tự tạo",
             project: null,
@@ -174,12 +177,16 @@ export class TpTodoDetailDrawer extends Component {
         this.state.hasConflict = false;
         this.state.active = Boolean(detail.active);
         this.state.canWrite = Boolean(detail.can_write);
+        this.state.canEditChecklist = Boolean(
+            detail.can_edit_checklist ?? detail.can_write
+        );
         this.state.canUploadEvidence = Boolean(
             detail.can_upload_evidence ?? detail.can_write
         );
         this.state.canReportDone = Boolean(detail.can_report_done);
         this.state.canVerify = Boolean(detail.can_verify);
         this.state.requiresVerification = Boolean(detail.requires_verification);
+        this.state.reportResultMissing = false;
         this.state.sourceKind = detail.source_kind || "self";
         this.state.sourceLabel = detail.source_label || "Tự tạo";
         this.state.project = detail.project || null;
@@ -219,16 +226,46 @@ export class TpTodoDetailDrawer extends Component {
         this.state.confirmClosePrompt = false;
     }
 
+    setAssignMode(mode) {
+        if (!this.props.isNew) {
+            return;
+        }
+        this.state.assignMode = mode === "assign" ? "assign" : "share";
+        if (this.state.assignMode === "assign") {
+            this.state.assignees = this.state.assignees.filter((a) => a.user_id !== this.selfUserId);
+            this.state.isDone = false;
+        }
+        this.markDirty();
+    }
+
     get fieldErrors() {
         if (!this.state.attempt) {
             return [];
         }
         const errs = [];
-        if (!this.state.name.trim()) {
+        if (this.state.canWrite && !this.state.name.trim()) {
             errs.push({
                 id: "tp_todo_drawer_name",
                 label: "Tiêu đề công việc",
                 message: "Vui lòng nhập tiêu đề công việc.",
+            });
+        }
+        if (
+            this.props.isNew &&
+            this.state.assignMode === "assign" &&
+            !this.state.assignees.some((a) => a.user_id !== this.selfUserId)
+        ) {
+            errs.push({
+                id: "tp_todo_drawer_assignees",
+                label: "Người nhận việc",
+                message: "Vui lòng chọn ít nhất một người nhận việc khi giao việc cần xác nhận 2 bước.",
+            });
+        }
+        if (this.state.reportResultMissing && !this.state.reportedResult.trim()) {
+            errs.push({
+                id: "tp_todo_reported_result",
+                label: "Báo cáo kết quả thực hiện",
+                message: "Vui lòng nhập kết quả thực hiện / đầu ra bàn giao trước khi bấm Báo hoàn thành.",
             });
         }
         return errs;
@@ -281,7 +318,7 @@ export class TpTodoDetailDrawer extends Component {
 
     addChecklistItem() {
         const text = this.state.newCheckText.trim();
-        if (!text || !this.state.canWrite) {
+        if (!text || (!this.state.canWrite && !this.state.canEditChecklist)) {
             return;
         }
         this.state.checklist = [
@@ -303,7 +340,7 @@ export class TpTodoDetailDrawer extends Component {
     }
 
     toggleChecklistItem(item) {
-        if (!this.state.canWrite) {
+        if (!this.state.canWrite && !this.state.canEditChecklist) {
             return;
         }
         item.checked = !item.checked;
@@ -311,7 +348,7 @@ export class TpTodoDetailDrawer extends Component {
     }
 
     removeChecklistItem(key) {
-        if (!this.state.canWrite) {
+        if (!this.state.canWrite && !this.state.canEditChecklist) {
             return;
         }
         this.state.checklist = this.state.checklist.filter((c) => c.key !== key);
@@ -319,9 +356,10 @@ export class TpTodoDetailDrawer extends Component {
     }
 
     async onSave() {
-        if (this.state.saving || !this.state.canWrite) {
+        if (this.state.saving || (!this.state.canWrite && !this.state.canEditChecklist)) {
             return false;
         }
+        this.state.reportResultMissing = false;
         this.state.serverError = null;
         this.state.attempt++;
         if (this.fieldErrors.length) {
@@ -333,29 +371,44 @@ export class TpTodoDetailDrawer extends Component {
         }
         this.state.saving = true;
         try {
-            const payload = {
-                name: this.state.name.trim(),
-                deliverable: this.state.deliverable.trim(),
-                reported_result: this.state.reportedResult.trim(),
-                is_done: this.state.isDone,
-                priority: this.state.priority,
-                stage_id: Number(this.state.stageId) || false,
-                deadline_iso: this.state.deadlineIso || false,
-                user_ids: this.state.assignees.map((a) => a.user_id),
-                tag_ids: this.state.tagIds,
-                note_text: this.state.noteText,
-                checklist: this.state.checklist.map((c) => ({
-                    text: c.text,
-                    checked: Boolean(c.checked),
-                })),
-                expected_write_date: this.state.writeDate || "",
-            };
+            const checklistPayload = this.state.checklist.map((c) => ({
+                text: c.text,
+                checked: Boolean(c.checked),
+            }));
+            const payload = this.state.canWrite
+                ? {
+                      name: this.state.name.trim(),
+                      deliverable: this.state.deliverable.trim(),
+                      reported_result: this.state.reportedResult.trim(),
+                      is_done: this.state.isDone,
+                      priority: this.state.priority,
+                      stage_id: Number(this.state.stageId) || false,
+                      deadline_iso: this.state.deadlineIso || false,
+                      user_ids: this.state.assignees.map((a) => a.user_id),
+                      assign_with_verification: Boolean(
+                          this.props.isNew && this.state.assignMode === "assign"
+                      ),
+                      tag_ids: this.state.tagIds,
+                      note_text: this.state.noteText,
+                      checklist: checklistPayload,
+                      expected_write_date: this.state.writeDate || "",
+                  }
+                : {
+                      stage_id: Number(this.state.stageId) || false,
+                      checklist: checklistPayload,
+                      expected_write_date: this.state.writeDate || "",
+                  };
             if (this.props.isNew && !this.state.id) {
                 const created = await this.orm.call("project.task", "tp_create_personal_task", [
                     payload,
                     this.createToken,
                 ]);
-                this.notification.add("Đã thêm công việc cá nhân.", { type: "success" });
+                this.notification.add(
+                    payload.assign_with_verification
+                        ? "Đã giao công việc (xác nhận kết quả 2 bước)."
+                        : "Đã thêm công việc cá nhân.",
+                    { type: "success" }
+                );
                 this.state.dirty = false;
                 this.props.onSaved?.(created, { created: true });
                 this.props.onClose?.(true);
@@ -385,6 +438,19 @@ export class TpTodoDetailDrawer extends Component {
         if (!this.state.id || this.state.reportingBusy) {
             return;
         }
+        if (
+            action === "report_done" &&
+            this.state.requiresVerification &&
+            !this.state.reportedResult.trim()
+        ) {
+            this.state.reportResultMissing = true;
+            this.state.serverError = null;
+            this.state.attempt++;
+            const box = this.drawerRef()?.querySelector("#tp_todo_reported_result");
+            box?.focus();
+            return;
+        }
+        this.state.reportResultMissing = false;
         this.state.reportingBusy = true;
         this.state.serverError = null;
         try {

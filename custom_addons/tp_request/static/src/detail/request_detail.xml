@@ -231,12 +231,18 @@
 
                     <!-- Withdraw confirmation box -->
                     <div class="tp_req_inline_box is-warning" t-if="this.state.showWithdraw">
-                        <label class="tp_req_label">Lý do rút / hủy đề nghị (tùy chọn)</label>
-                        <input type="text" class="tp_req_input" placeholder="Nhập lý do nếu cần..."
+                        <InlineErrors errors="this.state.withdrawErrors" attempt="this.state.withdrawAttempt"/>
+                        <label class="tp_req_label" for="req_withdraw_reason">
+                            Lý do rút / hủy đề nghị
+                            <span t-if="d.approval_state !== 'draft'" class="tp_req_star">*</span>
+                            <t t-else=""> (tùy chọn)</t>
+                        </label>
+                        <input id="req_withdraw_reason" type="text" class="tp_req_input"
+                               t-att-placeholder="d.approval_state !== 'draft' ? 'Nhập lý do rút / hủy đề nghị (bắt buộc)...' : 'Nhập lý do nếu cần...'"
                                t-att-value="this.state.withdrawReason"
-                               t-on-input="(ev) => { this.state.withdrawReason = ev.target.value; }"/>
+                               t-on-input="(ev) => { this.state.withdrawReason = ev.target.value; this.state.withdrawErrors = []; }"/>
                         <div class="tp_req_inline_box_actions">
-                            <button type="button" class="tp_req_btn tp_req_btn_ghost" t-on-click="() => { this.state.showWithdraw = false; }">Hủy</button>
+                            <button type="button" class="tp_req_btn tp_req_btn_ghost" t-on-click="() => { this.state.showWithdraw = false; this.state.withdrawErrors = []; }">Hủy</button>
                             <button type="button" class="tp_req_btn tp_req_btn_danger" t-on-click="this.confirmWithdraw" t-att-disabled="this.state.busy">
                                 Xác nhận rút đề nghị
                             </button>
@@ -1434,6 +1440,7 @@
                                 <span t-attf-class="tp_req_badge #{ex.cls}"><t t-out="d.execution_state_label"/></span>
                             </div>
 
+                            <InlineErrors errors="this.state.execErrors" attempt="this.state.execAttempt"/>
                             <div class="tp_req_alert is-danger" t-if="this.state.execError">
                                 <i class="oi" data-icon="error" aria-hidden="true"/>
                                 <span><t t-out="this.state.execError"/></span>
@@ -1495,9 +1502,9 @@
                                             <i class="oi" data-icon="inventory_2" aria-hidden="true"/>
                                             <span>Hiện không có thiết bị rảnh, hoạt động tốt trong kho đủ điều kiện bàn giao.</span>
                                         </div>
-                                        <select t-else="" class="tp_req_select"
+                                        <select t-else="" id="req_exec_equip" class="tp_req_select"
                                                 t-att-value="this.state.execFulfilledEquipId"
-                                                t-on-change="(ev) => { this.state.execFulfilledEquipId = ev.target.value; this.state.execError = ''; }">
+                                                t-on-change="(ev) => { this.state.execFulfilledEquipId = ev.target.value; this.state.execError = ''; this.state.execErrors = []; }">
                                             <option value="">-- Chọn thiết bị đủ điều kiện trong kho --</option>
                                             <t t-foreach="d.equipment.eligible_stock" t-as="st" t-key="st.id">
                                                 <option t-att-value="st.id">
@@ -1512,9 +1519,9 @@
                                 <!-- Mandatory old equipment condition for Swap -->
                                 <div class="tp_req_field" t-if="d.handler_kind === 'equipment_swap'">
                                     <label class="tp_req_label">Tình trạng thực tế thiết bị cũ khi thu hồi <span class="tp_req_star">*</span></label>
-                                    <select class="tp_req_select"
+                                    <select id="req_exec_old_cond" class="tp_req_select"
                                             t-att-value="this.state.execOldCondition"
-                                            t-on-change="(ev) => { this.state.execOldCondition = ev.target.value; this.state.execError = ''; }">
+                                            t-on-change="(ev) => { this.state.execOldCondition = ev.target.value; this.state.execError = ''; this.state.execErrors = []; }">
                                         <option value="">-- Xác nhận tình trạng máy cũ --</option>
                                         <t t-foreach="d.equipment.old_conditions" t-as="cond" t-key="cond.key">
                                             <option t-att-value="cond.key"><t t-out="cond.label"/></option>
@@ -1535,9 +1542,9 @@
 
                                 <div class="tp_req_field">
                                     <label class="tp_req_label">Kết quả thực hiện / biên bản xử lý <span class="tp_req_star">*</span></label>
-                                    <textarea rows="3" class="tp_req_textarea" placeholder="Nhập kết quả bàn giao / khắc phục / xử lý..."
+                                    <textarea id="req_exec_result" rows="3" class="tp_req_textarea" placeholder="Nhập kết quả bàn giao / khắc phục / xử lý..."
                                               t-att-value="this.state.execResultNote"
-                                              t-on-input="(ev) => { this.state.execResultNote = ev.target.value; this.state.execError = ''; }"/>
+                                              t-on-input="(ev) => { this.state.execResultNote = ev.target.value; this.state.execError = ''; this.state.execErrors = []; }"/>
                                 </div>
 
                                 <div class="tp_req_decision_btns" t-on-click="() => this.revealActionError()">

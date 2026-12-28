@@ -944,7 +944,42 @@ class TestPersonalToolsSuite(TransactionCase):
                         {"name": "Stale Overwrite", "expected_write_date": stale_wd},
                     )
 
-                # 4. Two-step completion triggers notification to assigner
+                # 4. Two-step completion triggers notification to assigner + protects core fields on assigned tasks
+                two_step_task = TaskA.tp_create_personal_task(
+                    {
+                        "name": "Assigned 2-Step A to B",
+                        "user_ids": [self.user_b.id],
+                        "assign_with_verification": True,
+                        "deadline_iso": "2026-12-12T16:00",
+                    },
+                    operation_token="tok-pt-assign-2step-ab",
+                )
+                self.assertTrue(two_step_task["requires_verification"])
+                # Assignee B cannot edit title/deadline, archive, or delete A's assigned task
+                with self.assertRaises(AccessError):
+                    TaskB.tp_save_personal_task(two_step_task["id"], {"name": "Tampered by B"})
+                with self.assertRaises(AccessError):
+                    TaskB.tp_archive_personal_task(two_step_task["id"], False)
+                with self.assertRaises(AccessError):
+                    TaskB.tp_delete_personal_task(two_step_task["id"])
+                # Assignee B can still update checklist items
+                chk_saved = TaskB.tp_save_personal_task(
+                    two_step_task["id"],
+                    {"checklist": [{"text": "Mục con B", "checked": True}]},
+                )
+                self.assertEqual(len(chk_saved["checklist"]), 1)
+                # Empty handover result is rejected on 2-step report_done
+                with self.assertRaises(ValidationError):
+                    TaskB.tp_report_or_verify_task(two_step_task["id"], "report_done", "   ")
+                rep_2step = TaskB.tp_report_or_verify_task(
+                    two_step_task["id"], "report_done", "Đã bàn giao file kết quả"
+                )
+                self.assertEqual(rep_2step["exec_report_state"], "reported_done")
+                ver_2step = TaskA.tp_report_or_verify_task(
+                    two_step_task["id"], "verify", "Xác nhận đạt yêu cầu"
+                )
+                self.assertEqual(ver_2step["exec_report_state"], "verified")
+
                 TaskB.tp_report_or_verify_task(assigned_task["id"], "report_done", "Hoan tat bao cao")
                 notif_a_report = self.env["mail.notification"].sudo().search(
                     [("res_partner_id", "=", self.user_a.partner_id.id), ("mail_message_id.res_id", "=", assigned_task["id"])],

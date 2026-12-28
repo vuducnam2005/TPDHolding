@@ -1083,15 +1083,26 @@ class TpAiOfficeCrmTools(models.AbstractModel):
         except AccessError:
             return {'status': 'forbidden', 'checked_at': checked_at, 'message': 'Bạn không có quyền xem sơ đồ tổ chức.'}
 
-        # Attach virtual department flag from hr.department cleanly.
+        # Build department headcounts & manager names from org_chart 'units' (hr.employee.public-safe).
         dept_recs = self.env['hr.department'].sudo(False).search([('company_id', 'in', [False, company.id]), ('active', '=', True)])
         dept_kind_map = {d.id: ('virtual' if getattr(d, 'tp_is_virtual', False) else 'standard') for d in dept_recs}
+        raw_units = data.get('units') or data.get('departments') or []
         depts_out = []
-        for d in (data.get('departments') or [])[:40]:
-            d_copy = dict(d)
-            d_copy['department_kind'] = dept_kind_map.get(d.get('id'), 'standard')
-            d_copy['is_virtual'] = (d_copy['department_kind'] == 'virtual')
-            depts_out.append(d_copy)
+        for u in raw_units[:40]:
+            uid_dept = u.get('id')
+            dkind = dept_kind_map.get(uid_dept, u.get('kind') or 'standard')
+            head_node = u.get('head_node') or {}
+            emp_cnt = u.get('member_count') if 'member_count' in u else (u.get('employee_count') or 0)
+            depts_out.append({
+                'id': uid_dept,
+                'name': u.get('name') or '',
+                'code': u.get('code') or '',
+                'department_kind': dkind,
+                'is_virtual': bool(u.get('is_virtual') or dkind == 'virtual'),
+                'parent_name': u.get('parent_name') or '',
+                'manager_name': head_node.get('name') or u.get('manager_name') or '',
+                'employee_count': int(emp_cnt or 0),
+            })
 
         anomalies = []
         if profile.get('can_hr_all') or profile.get('is_admin'):
@@ -1100,11 +1111,12 @@ class TpAiOfficeCrmTools(models.AbstractModel):
         cit = self._tp_make_citation('tp_hr_workspace.action_org_chart', 'Mở Sơ đồ tổ chức và quản lý')
         if cit:
             citations_bag.append(cit)
+        chairman_info = data.get('chairman') or ((data.get('chairman_nodes') or [None])[0])
         return {
             'status': 'ok',
             'checked_at': checked_at,
             'summary': data.get('summary') or {},
-            'chairman': data.get('chairman'),
+            'chairman': chairman_info,
             'board_members': (data.get('board_members') or [])[:15],
             'departments': depts_out,
             'virtual_departments': [d for d in depts_out if d.get('is_virtual')],

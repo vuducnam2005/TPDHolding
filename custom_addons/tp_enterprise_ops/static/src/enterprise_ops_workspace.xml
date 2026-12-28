@@ -121,7 +121,8 @@
                                 </p>
                             </div>
                         </div>
-                        <button type="button" class="tp-ops-btn tp-ops-btn-primary" t-on-click="this.toggleAddApplicant">
+                        <button t-if="this.state.recData and !this.state.serverError"
+                                type="button" class="tp-ops-btn tp-ops-btn-primary" t-on-click="this.toggleAddApplicant">
                             + Thêm hồ sơ ứng viên
                         </button>
                     </div>
@@ -559,7 +560,7 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div t-if="this.state.payrollCanAccess and !this.state.serverError" class="d-flex flex-wrap align-items-center gap-2">
                             <select class="tp-ops-select"
                                     aria-label="Chọn tháng đối soát"
                                     t-att-value="this.state.payrollMonthNum"
@@ -586,7 +587,7 @@
                         <div style="white-space: pre-wrap;" t-out="this.state.payrollPolicyNote"/>
                     </div>
 
-                    <div class="tp-ops-card">
+                    <div t-if="this.state.payrollCanAccess and !this.state.serverError" class="tp-ops-card">
                         <t t-if="!this.state.payrollSheetExists">
                             <div class="text-center py-4">
                                 <h2 class="tp-ops-section-title mb-2">

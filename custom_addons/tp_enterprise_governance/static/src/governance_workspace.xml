@@ -131,7 +131,7 @@
                             </div>
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <input type="text" class="tp-gov-input" list="tp_gov_period_list"
+                            <input type="text" class="tp-gov-input" style="min-width: 245px;" list="tp_gov_period_list"
                                    placeholder="Chọn hoặc nhập kỳ (VD: 2026-11)"
                                    aria-label="Kỳ dữ liệu điều hành"
                                    t-att-value="this.state.periodFilter"
@@ -543,7 +543,7 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2" t-if="this.state.dossierData?.can_create and !this.state.serverError">
                             <button type="button" class="tp-gov-btn tp-gov-btn-primary" t-on-click="this.toggleCreateDossier">
                                 + Thêm bộ hồ sơ giao nộp
                             </button>

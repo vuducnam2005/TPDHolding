@@ -1675,7 +1675,7 @@ class ProtectedModelData(models.Model):
             if any((vals.get('model') or ctx_model) in _SENSITIVE_XMLID_MODELS
                    or (vals.get('module') or ctx_module) in ('base', 'tp_admin_delegation', 'tp_core', 'hr')
                    for vals in vals_list):
-                raise AccessError(self.env._('Định danh hệ thống/bảo mật chỉ do Quản trị gốc thay đổi.'))
+                raise AccessError(self.env._('Định danh hệ thống/bảo mật chỉ do Admin hệ thống thay đổi.'))
         if not _is_trusted_supreme_or_cli(self.env):
             for vals in vals_list:
                 mod = vals.get('module') or ctx_module
@@ -1685,12 +1685,12 @@ class ProtectedModelData(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        _require_original_admin(self.env, self.env._('Định danh hệ thống/bảo mật chỉ do Quản trị gốc thay đổi.'))
+        _require_original_admin(self.env, self.env._('Định danh hệ thống/bảo mật chỉ do Admin hệ thống thay đổi.'))
         self._tp_check_supreme_xmlids(vals)
         return super().write(vals)
 
     def unlink(self):
-        _require_original_admin(self.env, self.env._('Định danh hệ thống/bảo mật chỉ do Quản trị gốc thay đổi.'))
+        _require_original_admin(self.env, self.env._('Định danh hệ thống/bảo mật chỉ do Admin hệ thống thay đổi.'))
         self._tp_check_supreme_xmlids()
         return super().unlink()
 
@@ -1701,7 +1701,7 @@ class ProtectedModule(models.Model):
     def _tp_require_module_admin(self):
         _require_original_admin(
             self.env,
-            self.env._('Cài đặt, nâng cấp hoặc gỡ ứng dụng hệ thống chỉ dành cho Quản trị gốc.'),
+            self.env._('Cài đặt, nâng cấp hoặc gỡ ứng dụng hệ thống chỉ dành cho Admin hệ thống.'),
         )
 
     @api.model_create_multi
@@ -1752,7 +1752,7 @@ class ProtectedModuleUpdate(models.TransientModel):
     def update_module(self):
         _require_original_admin(
             self.env,
-            self.env._('Cập nhật danh sách ứng dụng hệ thống chỉ dành cho Quản trị gốc.'),
+            self.env._('Cập nhật danh sách ứng dụng hệ thống chỉ dành cho Admin hệ thống.'),
         )
         return super().update_module()
 
@@ -1763,7 +1763,7 @@ class ProtectedModuleUpgrade(models.TransientModel):
     def upgrade_module(self):
         _require_original_admin(
             self.env,
-            self.env._('Áp dụng nâng cấp/gỡ ứng dụng hệ thống chỉ dành cho Quản trị gốc.'),
+            self.env._('Áp dụng nâng cấp/gỡ ứng dụng hệ thống chỉ dành cho Admin hệ thống.'),
         )
         return super().upgrade_module()
 
@@ -1774,7 +1774,7 @@ class ProtectedModuleUninstall(models.TransientModel):
     def action_uninstall(self):
         _require_original_admin(
             self.env,
-            self.env._('Gỡ ứng dụng hệ thống chỉ dành cho Quản trị gốc.'),
+            self.env._('Gỡ ứng dụng hệ thống chỉ dành cho Admin hệ thống.'),
         )
         return super().action_uninstall()
 
@@ -1782,7 +1782,29 @@ class ProtectedModuleUninstall(models.TransientModel):
 class ProtectedConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 
+    def _tp_require_settings_system_admin(self):
+        _require_original_admin(
+            self.env,
+            self.env._('Cấu hình kỹ thuật hệ thống chỉ dành cho Admin hệ thống.'),
+        )
+
+    @api.model
+    def default_get(self, fields_list):
+        if not self.env.su:
+            self._tp_require_settings_system_admin()
+        return super().default_get(fields_list)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._tp_require_settings_system_admin()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._tp_require_settings_system_admin()
+        return super().write(vals)
+
     def execute(self):
+        self._tp_require_settings_system_admin()
         return super(
             ProtectedConfigSettings,
             self.with_context(_tp_settings_execute=_SETTINGS_EXEC),
@@ -1810,7 +1832,7 @@ class ProtectedConfig(models.Model):
 
     def _tp_assert_can_read_secret_key(self, key):
         if self._tp_is_secret_value_key(key) and not self._tp_can_read_secret_params():
-            raise AccessError(self.env._('Tham số bí mật hệ thống chỉ dành cho Quản trị gốc.'))
+            raise AccessError(self.env._('Tham số bí mật hệ thống chỉ dành cho Admin hệ thống.'))
 
     def _access_domain(self, operation):
         domain = super()._access_domain(operation)
@@ -1824,13 +1846,13 @@ class ProtectedConfig(models.Model):
     def read(self, fields=None, load='_classic_read'):
         if not self._tp_can_read_secret_params():
             if any(self._tp_is_secret_value_key(rec.key) for rec in self.sudo()):
-                raise AccessError(self.env._('Tham số bí mật hệ thống chỉ dành cho Quản trị gốc.'))
+                raise AccessError(self.env._('Tham số bí mật hệ thống chỉ dành cho Admin hệ thống.'))
         return super().read(fields=fields, load=load)
 
     def export_data(self, fields_to_export):
         if not self._tp_can_read_secret_params():
             if any(self._tp_is_secret_value_key(rec.key) for rec in self.sudo()):
-                raise AccessError(self.env._('Tham số bí mật hệ thống chỉ dành cho Quản trị gốc.'))
+                raise AccessError(self.env._('Tham số bí mật hệ thống chỉ dành cho Admin hệ thống.'))
         return super().export_data(fields_to_export)
 
     @api.model
@@ -1869,13 +1891,13 @@ class ProtectedConfig(models.Model):
     def create(self, vals_list):
         if not _is_trusted_original_or_cli(self.env):
             if any(self._tp_is_sensitive_key(v.get('key')) for v in vals_list):
-                raise AccessError(self.env._('Tham số cấu hình bảo mật/hệ thống chỉ dành cho Quản trị gốc.'))
+                raise AccessError(self.env._('Tham số cấu hình bảo mật/hệ thống chỉ dành cho Admin hệ thống.'))
             in_settings = self.env.context.get('_tp_settings_execute') is _SETTINGS_EXEC
             sudo_enti_non_secret = self.env.su and all(
                 self._tp_is_non_secret_enti_key(v.get('key')) for v in vals_list
             )
             if not (in_settings or sudo_enti_non_secret):
-                raise AccessError(self.env._('Tham số cấu hình bảo mật/hệ thống chỉ dành cho Quản trị gốc.'))
+                raise AccessError(self.env._('Tham số cấu hình bảo mật/hệ thống chỉ dành cho Admin hệ thống.'))
         return super().create(vals_list)
 
     def write(self, vals):
@@ -1886,17 +1908,17 @@ class ProtectedConfig(models.Model):
                 new_key = vals.get('key', rec.key)
                 if self._tp_is_sensitive_key(rec.key) or self._tp_is_sensitive_key(new_key):
                     if not in_settings:
-                        raise AccessError(self.env._('Tham số bảo mật hệ thống chỉ dành cho Quản trị gốc.'))
+                        raise AccessError(self.env._('Tham số bảo mật hệ thống chỉ dành cho Admin hệ thống.'))
                     new_val = vals.get('value', rec.value)
                     if new_key != rec.key or (new_val or '') != (rec.value or ''):
-                        raise AccessError(self.env._('Tham số bảo mật hệ thống chỉ dành cho Quản trị gốc.'))
+                        raise AccessError(self.env._('Tham số bảo mật hệ thống chỉ dành cho Admin hệ thống.'))
             sudo_enti_non_secret = self.env.su and all(
                 self._tp_is_non_secret_enti_key(rec.key)
                 and self._tp_is_non_secret_enti_key(vals.get('key', rec.key))
                 for rec in recs
             )
             if not (in_settings or sudo_enti_non_secret):
-                raise AccessError(self.env._('Tham số cấu hình hệ thống trực tiếp chỉ dành cho Quản trị gốc.'))
+                raise AccessError(self.env._('Tham số cấu hình hệ thống trực tiếp chỉ dành cho Admin hệ thống.'))
         return super().write(vals)
 
     def unlink(self):

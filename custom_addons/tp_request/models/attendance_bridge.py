@@ -355,6 +355,21 @@ class AttendanceCorrectionBridge(models.Model):
         return res
 
     def action_submit(self):
+        for rec in self:
+            if getattr(rec, 'operation_kind', 'adjust') == 'clear_day' or not rec.employee_id or not rec.work_date:
+                continue
+            rtype = self._tp_bridge_request_type(rec)
+            hk = rtype.handler_kind if rtype else 'attendance_correction'
+            ex_req_id = rec.tp_request_id.id if rec.tp_request_id else 0
+            checker = self.env['tp.request'].new({
+                'company_id': rec.company_id.id,
+                'requester_user_id': (rec.employee_id.user_id or self.env.user).id,
+            })
+            cross_err = checker._tp_check_cross_attendance_conflict(
+                rec.employee_id, {rec.work_date}, hk, exclude_id=ex_req_id,
+            )
+            if cross_err:
+                raise UserError(cross_err)
         before = {r.id: r.state for r in self}
         res = super().action_submit()
         for rec in self:
@@ -363,6 +378,21 @@ class AttendanceCorrectionBridge(models.Model):
         return res
 
     def action_approve(self, note=None):
+        for rec in self:
+            if getattr(rec, 'operation_kind', 'adjust') == 'clear_day' or not rec.employee_id or not rec.work_date:
+                continue
+            rtype = self._tp_bridge_request_type(rec)
+            hk = rtype.handler_kind if rtype else 'attendance_correction'
+            ex_req_id = rec.tp_request_id.id if rec.tp_request_id else 0
+            checker = self.env['tp.request'].new({
+                'company_id': rec.company_id.id,
+                'requester_user_id': (rec.employee_id.user_id or self.env.user).id,
+            })
+            cross_err = checker._tp_check_cross_attendance_conflict(
+                rec.employee_id, {rec.work_date}, hk, exclude_id=ex_req_id,
+            )
+            if cross_err:
+                raise UserError(cross_err)
         res = super().action_approve(note=note)
         self._tp_sync_to_request(action_event='approve_final', note=note or '')
         return res

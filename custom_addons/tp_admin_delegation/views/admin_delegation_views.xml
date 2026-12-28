@@ -65,11 +65,13 @@
                             </div>
                             <div class="mb-3" invisible="current_level != 'none' or current_is_supreme or target_is_self">
                                 <label for="grant_choice" class="form-label fw-semibold d-block mb-1"/>
-                                <field name="grant_choice" widget="radio"/>
+                                <field name="grant_choice" widget="radio"
+                                       required="current_level == 'none' and not current_is_supreme and not target_is_self"/>
                             </div>
                             <div class="mb-3" invisible="current_level == 'none' or current_is_supreme or target_is_self">
                                 <label for="manage_choice" class="form-label fw-semibold d-block mb-1"/>
-                                <field name="manage_choice" widget="radio"/>
+                                <field name="manage_choice" widget="radio"
+                                       required="current_level != 'none' and not current_is_supreme and not target_is_self"/>
                             </div>
                         </div>
                     </div>
@@ -82,7 +84,8 @@
                     </div>
                     <div class="mb-3" invisible="current_is_supreme or target_is_self">
                         <label for="reason" class="form-label fw-semibold d-block mb-1"/>
-                        <field name="reason" placeholder="Nhập lý do cấp, thay đổi cấp hoặc thu hồi quyền quản trị…"/>
+                        <field name="reason" required="not current_is_supreme and not target_is_self"
+                               placeholder="Nhập lý do cấp, thay đổi cấp hoặc thu hồi quyền quản trị…"/>
                     </div>
                     <p class="text-muted mb-0">Thao tác yêu cầu xác thực lại danh tính. Phòng ban, chức danh và mật khẩu của người nhận được giữ nguyên; các phiên đăng nhập và quyền giao diện đang mở sẽ được cập nhật/kiểm tra lại ngay sau khi lưu.</p>
                 </div>

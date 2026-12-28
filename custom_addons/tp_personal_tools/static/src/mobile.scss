@@ -70,10 +70,30 @@
         }
 
         .o_tp_personal_todo {
+            .tp-todo-list-container {
+                padding: 10px 12px;
+                overflow: hidden;
+            }
+
             .tp-todo-table-wrap {
-                overflow: visible;
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: 10px;
                 border: 0;
                 background: transparent;
+            }
+
+            .tp-todo-pager {
+                position: relative;
+                z-index: 2;
+                flex-shrink: 0;
+                background: var(--tp-pt-bg, #f8fafc);
+                border-top: 1px solid var(--tp-pt-border);
+                padding: 10px 2px calc(10px + env(safe-area-inset-bottom, 0px));
+                margin-top: 4px;
             }
 
             .tp-todo-list-title {

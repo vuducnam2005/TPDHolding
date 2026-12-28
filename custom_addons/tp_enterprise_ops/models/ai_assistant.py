@@ -2493,6 +2493,34 @@ class TpAiAssistant(models.AbstractModel):
                 seen_cits.add(key)
                 dedup_cits.append(c)
 
+        # Deduplicate repeated identical markdown table blocks if the LLM echoed a table twice
+        if '|' in (reply_text or ''):
+            raw_lines = str(reply_text).splitlines()
+            cleaned_lines = []
+            seen_tables = set()
+            idx_ln = 0
+            while idx_ln < len(raw_lines):
+                stripped_ln = raw_lines[idx_ln].strip()
+                if (
+                    stripped_ln.startswith('|')
+                    and '|' in stripped_ln[1:]
+                    and idx_ln + 1 < len(raw_lines)
+                    and re.match(r'^\|?\s*:?-{2,}:?(?:\s*\|\s*:?-{2,}:?)+\s*\|?$', raw_lines[idx_ln + 1].strip())
+                ):
+                    tbl_block = [raw_lines[idx_ln], raw_lines[idx_ln + 1]]
+                    idx_ln += 2
+                    while idx_ln < len(raw_lines) and raw_lines[idx_ln].strip().startswith('|'):
+                        tbl_block.append(raw_lines[idx_ln])
+                        idx_ln += 1
+                    tbl_sig = '\n'.join(' '.join(x.strip().split()) for x in tbl_block)
+                    if tbl_sig not in seen_tables:
+                        seen_tables.add(tbl_sig)
+                        cleaned_lines.extend(tbl_block)
+                    continue
+                cleaned_lines.append(raw_lines[idx_ln])
+                idx_ln += 1
+            reply_text = '\n'.join(cleaned_lines)
+
         safe_reply = sanitize_public_text(reply_text, extra_secrets=[cfg.get('api_key')])
         checked_dt = fields.Datetime.now() if data_checked else False
         assistant_msg_rec = Msg.sudo().create({

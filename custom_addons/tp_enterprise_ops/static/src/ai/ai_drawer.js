@@ -70,7 +70,7 @@ export class TpAiMascot extends Component {
     }
 }
 
-class TpAiAdminConfigDialog extends Component {
+export class TpAiAdminConfigDialog extends Component {
     static template = "tp_enterprise_ops.AiAdminConfigDialog";
     static components = { Dialog, InlineErrors };
     props = useProps();
@@ -483,6 +483,7 @@ export class TpAiAssistantDrawer extends Component {
 
     setup() {
         this.ai = useService("tp_ai_assistant");
+        this.dialog = useService("dialog");
         this.visible = Boolean(user.isInternalUser);
         this.ui = proxy({ dragging: false, vw: window.innerWidth });
         this.drag = null;
@@ -497,6 +498,12 @@ export class TpAiAssistantDrawer extends Component {
             if (!this.visible) {
                 return;
             }
+            this.onOpenTechConfigBus = () => {
+                if (this.s.bootstrap?.capabilities?.can_technical_config) {
+                    this.dialog.add(TpAiAdminConfigDialog, {});
+                }
+            };
+            this.env.bus.addEventListener("TP_AI:OPEN_TECH_CONFIG", this.onOpenTechConfigBus);
             this.detachLauncher = this.ai.attachLauncher();
             window.addEventListener("resize", this.onViewportChange);
             window.visualViewport?.addEventListener("resize", this.onViewportChange);
@@ -504,6 +511,9 @@ export class TpAiAssistantDrawer extends Component {
             this.syncViewport();
         });
         onWillUnmount(() => {
+            if (this.onOpenTechConfigBus) {
+                this.env.bus.removeEventListener("TP_AI:OPEN_TECH_CONFIG", this.onOpenTechConfigBus);
+            }
             window.removeEventListener("resize", this.onViewportChange);
             window.visualViewport?.removeEventListener("resize", this.onViewportChange);
             window.visualViewport?.removeEventListener("scroll", this.onViewportChange);

@@ -462,7 +462,12 @@ export class TpAnnouncementCenter extends Component {
             this._syncNavPage();
             const target = this._extractRouteTarget();
             if (target.mode === "compose") {
-                await this.openCompose(this._rememberedComposeDraft(), { skipRoute: true });
+                if (!this.state.nav.can_publish) {
+                    this.state.forbidden = true;
+                    this.state.loading = false;
+                } else {
+                    await this.openCompose(this._rememberedComposeDraft(), { skipRoute: true });
+                }
             } else if (target.mode === "detail" && target.resId) {
                 await this.openDetail(target.resId, { skipRoute: true });
             } else {
@@ -485,6 +490,18 @@ export class TpAnnouncementCenter extends Component {
             this._navMounted = true;
             this._busHandler = (ev) => this._onBusEvent(ev.detail || ev);
             this.busService.subscribe("tp_digital_office/announcement_updated", this._busHandler);
+            this._navLeafClickHandler = (ev) => {
+                const leaf = ev?.detail?.leaf;
+                const page = leaf?.actionXmlid === "tp_digital_office.action_announcements" ? leaf.context?.tp_ann_page || "" : "";
+                if (!page || !ANN_PAGES[page]) {
+                    return;
+                }
+                if (page === this.pageKey() && this.state.viewMode !== "list") {
+                    const targetSection = ANN_PAGE_OF[this.state.section] === page ? this.state.section : ANN_PAGES[page].tabs[0].section;
+                    this.navigate(targetSection);
+                }
+            };
+            this.env.bus.addEventListener("TP_NAV:LEAF_CLICKED", this._navLeafClickHandler);
             if (this.state.viewMode === "list") {
                 this._setRoute(false);
                 this._scrollTo(this._memoFor(this.state.section).scrollY || 0);
@@ -492,6 +509,9 @@ export class TpAnnouncementCenter extends Component {
         });
 
         onWillUnmount(() => {
+            if (this._navLeafClickHandler) {
+                this.env.bus.removeEventListener("TP_NAV:LEAF_CLICKED", this._navLeafClickHandler);
+            }
             if (this.state.viewMode === "list") {
                 this._saveMemo(this._currentScroll());
             }

@@ -385,7 +385,10 @@ class PersonalProjectTask(models.Model):
             return False  # taking part in a meeting is confirmed by the member alone, in one step
         if self.project_id:
             return True
-        if self.tp_verifier_user_id and self.tp_verifier_user_id.id != self.create_uid.id:
+        if self.tp_verifier_user_id and (
+            self.tp_verifier_user_id.id != self.create_uid.id
+            or any(u.id != self.tp_verifier_user_id.id for u in self.user_ids)
+        ):
             return True
         if (
             self.tp_assigner_user_id
@@ -423,15 +426,55 @@ class PersonalProjectTask(models.Model):
     def _tp_can_edit_core_fields(self):
         """Return True only when caller can directly edit core fields (`name`, `deadline`, `user_ids`).
 
-        Project tasks keep their WBS fields protected.
+        Project tasks keep their WBS fields protected. Non-project tasks created/assigned by
+        another user lock core fields, archive, and delete to the assigner/verifier (while
+        assignees may still update their personal Kanban column, checklist, and execution report).
         """
         self.ensure_one()
         if self.project_id:
             return False
-        return bool(
-            self.env.user in self.user_ids
-            or self.tp_assigner_user_id == self.env.user
-        )
+        if self.tp_schedule_member_uid:
+            return bool(self.tp_schedule_member_uid == self.env.user)
+        if self.tp_assigner_user_id:
+            return bool(
+                self.env.user == self.tp_assigner_user_id
+                or (self.tp_verifier_user_id and self.env.user == self.tp_verifier_user_id)
+            )
+        if self._tp_requires_verification():
+            return bool(
+                (self.tp_verifier_user_id and self.env.user == self.tp_verifier_user_id)
+                or self.env.user == self.create_uid
+            )
+        return bool(self.env.user in self.user_ids or self.env.user == self.create_uid)
+
+    def write(self, vals):
+        if not self.env.su and not self.env.context.get("_tp_personal_internal_op"):
+            protected_keys = set(vals) - {
+                "description",
+                "stage_id",
+                "personal_stage_type_id",
+                "personal_stage_type_ids",
+            }
+            if protected_keys:
+                for task in self:
+                    if not task.project_id and not task.is_template and not task._tp_can_edit_core_fields():
+                        raise AccessError(
+                            self.env._(
+                                "Chỉ người giao việc hoặc người xác nhận mới được chỉnh sửa thông tin chính của công việc được giao."
+                            )
+                        )
+        return super().write(vals)
+
+    def unlink(self):
+        if not self.env.su and not self.env.context.get("_tp_personal_internal_op"):
+            for task in self:
+                if not task.project_id and not task.is_template and not task._tp_can_edit_core_fields():
+                    raise AccessError(
+                        self.env._(
+                            "Chỉ người giao việc hoặc người tạo mới được xóa công việc này."
+                        )
+                    )
+        return super().unlink()
 
     def _tp_assert_personal_task_access(self, mode="read"):
         """Enforce backend ACL + personal/assigned scope for 'Công việc của tôi'."""
@@ -1182,6 +1225,9 @@ class PersonalProjectTask(models.Model):
             "source_message_info": source_message_info,
             "messages": msg_items,
             "can_write": can_edit_core,
+            "can_edit_checklist": bool(
+                task.active and (can_edit_core or (not task.project_id and self.env.user in task.user_ids))
+            ),
             "can_upload_evidence": bool(
                 task.active and (can_edit_core or card["can_report_done"] or card["can_verify"])
             ),
@@ -1204,6 +1250,7 @@ class PersonalProjectTask(models.Model):
         requested_stage_id = int(vals.get("stage_id") or 0)
         stage = stages.filtered(lambda s: s.id == requested_stage_id)[:1] or stages[:1]
 
+        assign_2step = bool(vals.get("assign_with_verification"))
         extra_user_ids = [
             int(u)
             for u in (vals.get("user_ids") or [])
@@ -1216,7 +1263,14 @@ class PersonalProjectTask(models.Model):
                 ("share", "=", False),
             ]
         )
-        all_user_ids = [self.env.uid] + [u.id for u in valid_extra_users if u.id != self.env.uid]
+        if assign_2step:
+            if not valid_extra_users:
+                raise ValidationError(
+                    self.env._("Vui lòng chọn ít nhất một người nhận việc khi giao việc cần xác nhận kết quả.")
+                )
+            all_user_ids = [u.id for u in valid_extra_users if u.id != self.env.uid]
+        else:
+            all_user_ids = [self.env.uid] + [u.id for u in valid_extra_users if u.id != self.env.uid]
 
         deadline_utc = self._tp_parse_local_datetime_input(vals.get("deadline_iso"))
         priority = str(vals.get("priority") or "0")
@@ -1232,6 +1286,7 @@ class PersonalProjectTask(models.Model):
             "name": name,
             "stage_id": stage.id,
             "users": sorted(all_user_ids),
+            "assign_2step": assign_2step,
             "deadline": str(deadline_utc or ""),
             "priority": priority,
             "tags": sorted(tag_ids),
@@ -1251,7 +1306,7 @@ class PersonalProjectTask(models.Model):
         )
         next_seq = (min_seq_rel.tp_personal_sequence - 10) if min_seq_rel else 10
 
-        is_done = bool(vals.get("is_done"))
+        is_done = bool(vals.get("is_done")) and not assign_2step
         create_vals = {
             "name": name,
             "project_id": False,
@@ -1267,6 +1322,8 @@ class PersonalProjectTask(models.Model):
             "description": description_html,
             "state": "1_done" if is_done else "01_in_progress",
         }
+        if assign_2step and not vals.get("verifier_user_id"):
+            create_vals["tp_verifier_user_id"] = self.env.uid
         if vals.get("verifier_user_id"):
             v_uid = int(vals["verifier_user_id"])
             v_user = self.env["res.users"].sudo().browse(v_uid).exists()
@@ -1334,6 +1391,41 @@ class PersonalProjectTask(models.Model):
         # Allow moving personal stage even on project tasks without mutating `project.task`
         if task.project_id and set(vals.keys()) <= {"stage_id"}:
             task._tp_assert_personal_task_access(mode="personal_board")
+            if vals.get("stage_id"):
+                self.tp_move_personal_task(task.id, int(vals["stage_id"]), [task.id])
+            return self.tp_get_personal_task_detail(task.id)
+
+        # Non-core assignees on assigned tasks may ONLY update their checklist and personal stage.
+        is_assignee_checklist_only = (
+            not task.project_id
+            and not task.is_template
+            and not task._tp_can_edit_core_fields()
+            and self.env.user in task.user_ids
+        )
+        if is_assignee_checklist_only:
+            task._tp_assert_personal_task_access(mode="read")
+            if not task.active:
+                raise AccessError(self.env._("Công việc đã lưu trữ, không thể cập nhật danh sách kiểm tra."))
+            disallowed = set(vals.keys()) - {"checklist", "stage_id", "expected_write_date"}
+            if disallowed:
+                raise AccessError(
+                    self.env._(
+                        "Chỉ người giao việc hoặc người xác nhận mới được chỉnh sửa thông tin chính của công việc được giao."
+                    )
+                )
+            expected_wd = str(vals.get("expected_write_date") or "").strip()
+            current_wd = fields.Datetime.to_string(task.write_date) if task.write_date else ""
+            if expected_wd and current_wd and expected_wd[:19] != current_wd[:19]:
+                raise ValidationError(
+                    self.env._(
+                        "Công việc này vừa được cập nhật ở nơi khác. Vui lòng tải lại dữ liệu mới nhất trước khi lưu."
+                    )
+                )
+            if "checklist" in vals:
+                cur_note, _cur_checks = _parse_description_and_checklist(task.description)
+                task.sudo().with_context(_tp_personal_internal_op=True).write(
+                    {"description": _compose_description_html(cur_note, vals.get("checklist") or [])}
+                )
             if vals.get("stage_id"):
                 self.tp_move_personal_task(task.id, int(vals["stage_id"]), [task.id])
             return self.tp_get_personal_task_detail(task.id)
@@ -1470,6 +1562,12 @@ class PersonalProjectTask(models.Model):
             if not can_report:
                 raise AccessError(
                     self.env._("Chỉ người được giao thực hiện mới có quyền báo hoàn thành công việc này.")
+                )
+            if task._tp_requires_verification() and not clean_result:
+                raise ValidationError(
+                    self.env._(
+                        "Vui lòng nhập nội dung kết quả thực hiện / đầu ra bàn giao trước khi báo hoàn thành."
+                    )
                 )
             updates["tp_exec_report_state"] = "reported_done"
             updates["tp_reported_at"] = now_utc

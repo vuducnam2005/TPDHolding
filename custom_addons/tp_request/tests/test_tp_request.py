@@ -505,9 +505,11 @@ class TestTpRequestWorkflow(TransactionCase):
         request = corr2.tp_request_id
         pending_version = request.version
         with self.assertRaises(UserError):
-            request.action_withdraw(expected_version=pending_version - 1)
+            request.action_withdraw(reason='Đổi giờ chấm công khác', expected_version=pending_version - 1)
+        with self.assertRaises(UserError):
+            request.action_withdraw(reason='', expected_version=pending_version)
         self.assertEqual(corr2.state, 'submitted')
-        request.action_withdraw(expected_version=pending_version)
+        request.action_withdraw(reason='Đổi giờ chấm công khác', expected_version=pending_version)
         with self.assertRaises(UserError):
             request.with_user(self.admin).action_approve_step(expected_version=pending_version)
         self.assertEqual((request.approval_state, corr2.state), ('withdrawn', 'withdrawn'))

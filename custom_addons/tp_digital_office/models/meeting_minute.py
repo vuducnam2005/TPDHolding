@@ -187,6 +187,11 @@ class TpMeetingMinute(models.Model):
                     task_vals['tp_deliverable'] = item.deliverable_expected.strip()
                 if 'tp_source_kind' in Task._fields:
                     task_vals['tp_source_kind'] = 'meeting'
+                verifier_uid = rec.chair_user_id.id or rec.secretary_user_id.id or self.env.uid
+                if 'tp_assigner_user_id' in Task._fields:
+                    task_vals['tp_assigner_user_id'] = verifier_uid
+                if 'tp_verifier_user_id' in Task._fields:
+                    task_vals['tp_verifier_user_id'] = verifier_uid
                 new_task = Task.create(task_vals)
                 item.with_context(**{_INTERNAL_MINUTE_CTX: _MINUTE_SENTINEL, _INTERNAL_MINUTE_OP_CTX: _MINUTE_SENTINEL}).write({'task_id': new_task.id})
                 created_tasks.append(new_task)
@@ -324,7 +329,31 @@ class TpMeetingMinute(models.Model):
                 'tasks_done': tasks_done,
             })
 
-        depts = self.env['hr.department'].search([('company_id', '=', self.env.company.id)], order='name')
+        is_min_admin = is_live_admin_user(self.env.user, company=self.env.company)
+        managed_depts = self.env['hr.department'].sudo().search([
+            ('company_id', 'in', [self.env.company.id, False]),
+            ('manager_id.user_id', '=', self.env.uid),
+        ])
+        can_create_minute = bool(
+            is_min_admin
+            or managed_depts
+            or self.env.user.has_group('tp_core.group_manager')
+            or self.env['calendar.event'].sudo().search_count([('user_id', '=', self.env.uid), ('active', '=', True)])
+        )
+        if is_min_admin:
+            depts = self.env['hr.department'].search([('company_id', '=', self.env.company.id)], order='name')
+        else:
+            own_emp = self.env['hr.employee'].sudo().search([
+                ('user_id', '=', self.env.uid),
+                ('company_id', '=', self.env.company.id),
+            ], limit=1)
+            allowed_dept_ids = set(managed_depts.ids)
+            if own_emp and own_emp.department_id:
+                allowed_dept_ids.add(own_emp.department_id.id)
+            depts = self.env['hr.department'].search([
+                ('company_id', '=', self.env.company.id),
+                ('id', 'in', list(allowed_dept_ids)),
+            ], order='name') if allowed_dept_ids else self.env['hr.department'].browse()
         projs = self.env['project.project'].search([], order='name', limit=100)
         users = active_internal_users(
             self.env['res.users'].sudo().search([('active', '=', True), ('share', '=', False)]),
@@ -337,6 +366,7 @@ class TpMeetingMinute(models.Model):
             'page': page,
             'page_size': page_size,
             'max_page': max_page,
+            'can_create': can_create_minute,
             'filter_options': {
                 'states': [{'key': k, 'label': v} for k, v in MINUTE_STATES],
                 'departments': [{'id': d.id, 'name': d.name} for d in depts],

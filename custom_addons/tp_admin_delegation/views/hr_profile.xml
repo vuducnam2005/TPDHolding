@@ -93,7 +93,7 @@
             </xpath>
             <xpath expr="//field[@name='expected_user_id']" position="after">
                 <field name="profile_readonly" invisible="1"/>
-                <div class="alert alert-info" role="status" invisible="not profile_readonly">Chỉ admin gốc được thay đổi tài khoản hoặc hồ sơ của admin ủy quyền khác.</div>
+                <div class="alert alert-info" role="status" invisible="not profile_readonly">Chỉ Admin hệ thống được thay đổi tài khoản hoặc hồ sơ của quản trị viên khác.</div>
             </xpath>
             <xpath expr="//field[@name='reason']" position="attributes"><attribute name="readonly">not is_admin</attribute></xpath>
         </field>

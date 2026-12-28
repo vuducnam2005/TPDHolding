@@ -93,6 +93,85 @@ class TpRequestDelegation(models.Model):
                 valid_cats = [c for c in cats if c in cat_keys]
                 if not valid_cats:
                     raise ValidationError(_('Vui lòng chọn ít nhất một nhóm danh mục áp dụng cho phạm vi ủy quyền.'))
+            if rec.state == 'active':
+                rec._tp_assert_no_circular_delegation()
+
+    def _tp_scope_signature(self):
+        """Return (mode, categories_set, type_ids_set, type_categories_set) for scope intersection."""
+        self.ensure_one()
+        mode = self.scope_mode or 'all_permitted'
+        if mode == 'all_permitted':
+            return ('all_permitted', set(), set(), set())
+        if mode == 'categories':
+            try:
+                cats = set(json.loads(self.category_keys_json or '[]') or [])
+            except (json.JSONDecodeError, TypeError):
+                cats = set()
+            return ('categories', cats, set(), set())
+        t_ids = set(self.type_ids.ids)
+        t_cats = {
+            (t.category or DEFAULT_CATEGORY_BY_HANDLER.get(t.handler_kind, 'admin'))
+            for t in self.type_ids.sudo()
+        }
+        return ('types', set(), t_ids, t_cats)
+
+    @staticmethod
+    def _tp_scopes_intersect(sig_a, sig_b):
+        mode_a, cats_a, types_a, tcats_a = sig_a
+        mode_b, cats_b, types_b, tcats_b = sig_b
+        if mode_a == 'all_permitted' or mode_b == 'all_permitted':
+            return True
+        if mode_a == 'categories' and mode_b == 'categories':
+            return bool(cats_a & cats_b)
+        if mode_a == 'types' and mode_b == 'types':
+            return bool(types_a & types_b)
+        if mode_a == 'categories' and mode_b == 'types':
+            return bool(cats_a & tcats_b)
+        return bool(cats_b & tcats_a)
+
+    def _tp_assert_no_circular_delegation(self):
+        """Detect directed cycles (A -> B -> A or A -> B -> C -> A) over active overlapping delegations."""
+        self.ensure_one()
+        active_peers = self.sudo().search([
+            ('company_id', '=', self.company_id.id),
+            ('state', '=', 'active'),
+            ('id', '!=', self.id),
+            ('date_from', '<', self.date_to),
+            ('date_to', '>', self.date_from),
+        ])
+        if not active_peers:
+            return
+        my_sig = self._tp_scope_signature()
+        my_depts = set(self.department_ids.ids)
+        edges = {}
+        for peer in active_peers:
+            if not self._tp_scopes_intersect(my_sig, peer._tp_scope_signature()):
+                continue
+            peer_depts = set(peer.department_ids.ids)
+            if my_depts and peer_depts and not (my_depts & peer_depts):
+                continue
+            edges.setdefault(peer.delegator_id.id, []).append(peer.delegate_id.id)
+
+        target_start = self.delegator_id.id
+        queue = [(self.delegate_id.id, [target_start, self.delegate_id.id])]
+        visited = {self.delegate_id.id}
+        while queue:
+            curr, path = queue.pop(0)
+            for nxt in edges.get(curr, ()):
+                if nxt == target_start:
+                    cycle_uids = path + [target_start]
+                    names_by_id = {
+                        u.id: u.name
+                        for u in self.env['res.users'].sudo().browse(list(set(cycle_uids)))
+                    }
+                    chain = ' → '.join(names_by_id.get(uid, f'#{uid}') for uid in cycle_uids)
+                    raise ValidationError(_(
+                        'Không thể tạo ủy quyền phê duyệt vòng tròn (%s) trong cùng khoảng thời gian hiệu lực.',
+                        chain,
+                    ))
+                if nxt not in visited:
+                    visited.add(nxt)
+                    queue.append((nxt, path + [nxt]))
 
     def _tp_push_delegation_bus(self, event_type='delegation_updated'):
         if 'bus.bus' not in self.env or not self:

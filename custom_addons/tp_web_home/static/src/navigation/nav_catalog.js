@@ -211,7 +211,7 @@ export const NAV_GROUPS = [
                 label: "Thông báo",
                 icon: "campaign",
                 slug: "thong-bao-noi-bo",
-                description: "Thông báo nhận, cần xác nhận, thông báo đã tạo và quản trị thông báo.",
+                description: "Thông báo nội bộ chính thức, tệp đính kèm và xác nhận đã đọc theo phạm vi được phân quyền.",
                 feature: "digital_office.announcements",
                 leaves: [
                     annLeaf("inbox", "Thông báo nhận", "nhan"),

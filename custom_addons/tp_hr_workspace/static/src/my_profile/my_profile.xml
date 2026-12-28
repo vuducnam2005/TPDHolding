@@ -117,7 +117,7 @@
                                 </div>
                             </div>
 
-                            <InlineErrors errors="[]" server="this.state.profileSaveError" attempt="this.state.profileAttempt"/><div class="tp-myprofile-sync-banner">
+                            <InlineErrors errors="this.state.profileClientErrors" server="this.state.profileSaveError" attempt="this.state.profileAttempt"/><div class="tp-myprofile-sync-banner">
                                 <span>Mọi thông tin bạn chỉnh sửa và lưu tại đây sẽ được đồng bộ trực tiếp vào Hồ sơ nhân sự của công ty. Thông tin tổ chức, chức vụ và hợp đồng lao động do HR quản lý ở chế độ chỉ đọc.</span>
                             </div>
 

@@ -1271,18 +1271,33 @@ class AttendanceDayOverview(models.Model):
         return items
 
     @api.model
-    def _tp_flags(self, company):
+    def _tp_flags(self, company, departments=None):
         user = self.env.user
         return {
             'processor': user.has_group(HR_MANAGER),
-            'can_export': self._tp_can_export_shared(company),
+            'can_export': self._tp_can_export_shared(company, departments=departments),
             'reference_hours': self._tp_reference_hours(),
         }
 
     @api.model
     def _tp_can_export_shared(self, company, departments=None):
-        """Company-wide export stays with HR managers of a company the user works in."""
-        return bool(company) and company in self.env.companies and self.env.user.has_group(HR_MANAGER)
+        """Company-wide export stays with HR managers/admins; Department Managers may export strictly within their managed department tree."""
+        if not company or company not in self.env.companies:
+            return False
+        if self.env.user.has_group(HR_MANAGER) or is_correction_admin(self.env, company):
+            return True
+        if departments:
+            Dept = self.env['hr.department'].sudo()
+            managed = Dept.search([
+                ('company_id', 'in', [company.id, False]),
+                ('active', '=', True),
+                ('manager_id.user_id', '=', self.env.uid),
+            ])
+            if managed:
+                allowed = Dept.search([('id', 'child_of', managed.ids)])
+                if set(departments.ids).issubset(set(allowed.ids)):
+                    return True
+        return False
 
     # ------------------------------------------------------------ overview
     @staticmethod
@@ -1673,11 +1688,16 @@ class AttendanceDayOverview(models.Model):
         state_filter = (params.get('state') or '').strip()
         people = self._tp_people(company, department_id, term, start, end, unit_scope=unit_scope)
         ordered = list(people.values())
+        sheet_depts = self.env['hr.department'].browse(
+            {person['department_id'] for person in ordered if person.get('department_id')}
+        )
+        if not sheet_depts and department_id:
+            sheet_depts = self.env['hr.department'].browse(department_id).exists()
         result = {'mode': mode, 'date': anchor.isoformat(), 'start': start.isoformat(), 'end': end.isoformat(), 'today': today.isoformat(),
                   'labels': LABELS, 'departments': self._tp_departments(company),
                   'units': self._tp_unit_options(company), 'unit_scope': unit_scope,
                   'source': self._tp_source_strip(company, today), 'state': state_filter}
-        result.update(self._tp_flags(company))
+        result.update(self._tp_flags(company, departments=sheet_depts if department_id else None))
         cells, has_leave = self._tp_presence(company, people, start, end, today)
         result['has_leave_source'] = has_leave
         filtered_people = self._tp_filter_sheet_people(ordered, cells, start, end, state_filter)
@@ -2165,7 +2185,7 @@ class AttendanceDayOverview(models.Model):
         if not departments and department_id:
             departments = self.env['hr.department'].browse(department_id).exists()
         if not self._tp_can_export_shared(company, departments):
-            raise AccessError(self.env._('Người chỉ đọc không xuất dữ liệu chung. Chỉ Quản lý nhân sự được xuất dữ liệu chung.'))
+            raise AccessError(self.env._('Bạn chỉ được xuất dữ liệu bảng công trong đúng phạm vi phòng ban mình quản lý hoặc khi có quyền Quản lý nhân sự / Admin.'))
         ordered = list(people.values())
         state_filter = (params.get('state') or '').strip()
         if state_filter and ordered:

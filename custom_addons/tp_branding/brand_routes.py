@@ -985,7 +985,7 @@ ROUTE_DEFINITIONS = [
         "name": "Tổng quan báo cáo",
         "module": "tp_reporting",
         "has_detail": False,
-        "aliases": ["/app/bao-cao-tong-quan"],
+        "aliases": ["/app/bao-cao", "/app/bao-cao-tong-quan"],
     },
     {
         "url": "/app/bao-cao/muc-tieu",

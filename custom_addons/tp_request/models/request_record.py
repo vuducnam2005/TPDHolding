@@ -624,7 +624,7 @@ class TpRequest(models.Model):
         html_body = Markup(
             '<p><strong>%s</strong> — <a href="%s">%s: %s</a></p><p>%s</p>',
         ) % (escape(subject), escape(url), escape(self.code), escape(self.title), escape(body_text))
-        internal(self).with_context(
+        msg = internal(self).with_context(
             mail_notify_noemail=True,
             mail_post_autofollow=False,
         ).message_post(
@@ -634,6 +634,23 @@ class TpRequest(models.Model):
             message_type='notification',
             subtype_xmlid='mail.mt_note',
         )
+        bell_targets = (users - self.env.user).sudo().filtered(lambda u: u.partner_id)
+        if msg and bell_targets:
+            Notif = self.env['mail.notification'].sudo()
+            existing_pids = set(msg.sudo().notification_ids.mapped('res_partner_id').ids)
+            notif_vals = [
+                {
+                    'mail_message_id': msg.id,
+                    'res_partner_id': u.partner_id.id,
+                    'notification_type': 'inbox',
+                    'notification_status': 'sent',
+                    'is_read': False,
+                }
+                for u in bell_targets
+                if u.partner_id.id not in existing_pids
+            ]
+            if notif_vals:
+                Notif.create(notif_vals)
         bus = self.env['bus.bus'].sudo()
         for user in users:
             bus._sendone(user, 'tp_request/updated', {
@@ -667,7 +684,6 @@ class TpRequest(models.Model):
         notifs = self.env['mail.notification'].sudo().search([
             ('mail_message_id.model', '=', self._name),
             ('mail_message_id.res_id', '=', self.id),
-            ('mail_message_id.message_type', '=', 'notification'),
             ('res_partner_id', 'in', users.partner_id.ids),
             ('is_read', '=', False),
         ])
@@ -2579,11 +2595,14 @@ class TpRequest(models.Model):
             raise UserError(_('Loại đề nghị này không cho phép rút hồ sơ.'))
         if self.approval_state not in ('draft', 'pending', 'returned'):
             raise UserError(_('Hồ sơ đã có quyết định cuối cùng hoặc đã chuyển thực hiện nên không thể rút.'))
+        clean_reason = (reason or '').strip()
+        if self.approval_state != 'draft' and not clean_reason:
+            raise UserError(_('Bắt buộc nhập lý do rút / hủy đề nghị khi hồ sơ đã được gửi đi.'))
 
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 if self.attendance_correction_id.state == 'submitted':
-                    self.attendance_correction_id.action_withdraw(reason=reason)
+                    self.attendance_correction_id.action_withdraw(reason=clean_reason)
                 else:
                     self.attendance_correction_id.action_cancel()
                 self.invalidate_recordset()
@@ -2594,7 +2613,6 @@ class TpRequest(models.Model):
         open_steps = self.step_ids.filtered(lambda s: s.state in ('waiting', 'pending'))
         if open_steps:
             internal(open_steps).write({'state': 'skipped'})
-        clean_reason = (reason or '').strip()
         internal(self).write({
             'approval_state': 'withdrawn',
             'execution_state': 'not_applicable',
@@ -4501,6 +4519,9 @@ class TpRequest(models.Model):
         for t in types:
             if not t._tp_user_can_submit(user, employee=emp):
                 continue
+            readiness = t._tp_readiness_info(company=company)
+            if not readiness.get('ready'):
+                continue
             preview = t._tp_resolve_route_preview(requester_user=user, company=company, employee=emp)
             def_f, rule_f = t._tp_resolve_rule_followers(user, employee=emp, company=company)
             auto_f = def_f | rule_f
@@ -5050,6 +5071,23 @@ class TpRequest(models.Model):
                 elif eff_in is not None and eff_out <= eff_in:
                     att_errors.append({'id': 'req_att_out', 'label': 'Giờ ra đúng', 'location': loc_lbl,
                                        'message': 'Giờ ra phải sau giờ vào trong cùng ngày công.'})
+            if not att_errors and wd_raw:
+                comp = rec.company_id if rec else self.env.company
+                emp_now = self._tp_own_employee(self.env.user, comp)
+                checker = rec if rec else self.new({'company_id': comp.id, 'requester_user_id': self.env.uid})
+                cross_err = checker._tp_check_cross_attendance_conflict(
+                    emp_now,
+                    {fields.Date.from_string(wd_raw)},
+                    rtype.handler_kind,
+                    exclude_id=rec.id if rec else 0,
+                )
+                if cross_err:
+                    att_errors.append({
+                        'id': 'req_att_work_date',
+                        'label': 'Xung đột đơn chấm công',
+                        'location': loc_lbl,
+                        'message': cross_err,
+                    })
             if att_errors:
                 return {'ok': False, 'field_errors': att_errors}
             # Atomic savepoint so failed submit NEVER creates an orphan draft record!
@@ -5157,7 +5195,12 @@ class TpRequest(models.Model):
         rec = self.browse(int(request_id or 0)).exists()
         if not rec:
             raise UserError(_('Không tìm thấy hồ sơ đề nghị hoặc bạn không có quyền xem.'))
-        rec.check_access('read')
+        try:
+            rec.check_access('read')
+        except AccessError as exc:
+            raise AccessError(_('Bạn không có quyền truy cập hồ sơ đề nghị này.')) from exc
+        rec._tp_close_stale_notifications(self.env.user)
+        rec._tp_push_request_bus(self.env.user, 'bell_read')
 
         uid = self.env.uid
         user = self.env.user
@@ -5419,14 +5462,26 @@ class TpRequest(models.Model):
                 })
 
         # Immutable system audit history
+        exec_actions = {
+            'start_execution', 'update_execution', 'complete_execution',
+            'cancel_execution', 'assign_executor', 'link_result',
+        }
+
+        def _fmt_hist_state(action_key, raw_state):
+            if not raw_state:
+                return ''
+            if action_key in exec_actions:
+                return EXEC_LABELS.get(raw_state, STATE_LABELS.get(raw_state, raw_state))
+            return STATE_LABELS.get(raw_state, EXEC_LABELS.get(raw_state, raw_state))
+
         history = [{
             'id': h.id,
             'created_at': format_dt_local(h.created_at),
             'actor_name': h.actor_name,
             'action': h.action,
             'action_label': dict(h._fields['action'].selection).get(h.action, h.action),
-            'state_before': STATE_LABELS.get(h.state_before, EXEC_LABELS.get(h.state_before, h.state_before)),
-            'state_after': STATE_LABELS.get(h.state_after, EXEC_LABELS.get(h.state_after, h.state_after)),
+            'state_before': _fmt_hist_state(h.action, h.state_before),
+            'state_after': _fmt_hist_state(h.action, h.state_after),
             'step_name': h.step_name or '',
             'note': h.note or '',
             'request_version': h.request_version,
@@ -5903,19 +5958,163 @@ class TpRequest(models.Model):
         rec = self.browse(int(request_id or 0)).exists()
         if not rec:
             raise UserError(_('Không tìm thấy hồ sơ đề nghị.'))
-        rec.check_access('read')
+        try:
+            rec.check_access('read')
+        except AccessError as exc:
+            raise AccessError(_('Bạn không có quyền truy cập hồ sơ đề nghị này.')) from exc
         text = (body or '').strip()
         if not text:
             raise UserError(_('Nhập nội dung trao đổi trước khi gửi.'))
         recipients = (rec.requester_user_id | rec.current_approver_ids | rec.assigned_executor_id | rec.follower_user_ids) - self.env.user
         recipients = active_internal_users(recipients, company=rec.company_id)
-        rec.with_context(mail_notify_noemail=True, mail_post_autofollow=False).message_post(
+        msg = internal(rec).with_context(mail_notify_noemail=True, mail_post_autofollow=False).message_post(
             body=Markup('<p>%s</p>') % escape(text),
+            author_id=self.env.user.partner_id.id,
             message_type='comment',
             subtype_xmlid='mail.mt_comment',
             partner_ids=recipients.mapped('partner_id').ids,
         )
+        if msg and recipients:
+            Notif = self.env['mail.notification'].sudo()
+            existing_pids = set(msg.sudo().notification_ids.mapped('res_partner_id').ids)
+            notif_vals = [
+                {
+                    'mail_message_id': msg.id,
+                    'res_partner_id': u.partner_id.id,
+                    'notification_type': 'inbox',
+                    'notification_status': 'sent',
+                    'is_read': False,
+                }
+                for u in recipients.sudo()
+                if u.partner_id and u.partner_id.id not in existing_pids
+            ]
+            if notif_vals:
+                Notif.create(notif_vals)
+            rec._tp_push_request_bus(recipients, 'commented')
         return True
+
+    @api.model
+    def tp_request_bell_data(self, limit=8):
+        """Lightweight summary of unread & recent tp.request inbox notifications for the Navbar Bell."""
+        user = self.env.user
+        partner = user.partner_id
+        company = self.env.company
+        if not partner or user.share:
+            return {'unread_count': 0, 'items': []}
+
+        Notif = self.env['mail.notification'].sudo()
+        notifs = Notif.search([
+            ('res_partner_id', '=', partner.id),
+            ('mail_message_id.model', '=', 'tp.request'),
+            ('mail_message_id.res_id', '>', 0),
+        ], order='is_read asc, id desc', limit=60)
+        if not notifs:
+            return {'unread_count': 0, 'items': []}
+
+        req_ids = list({n.mail_message_id.res_id for n in notifs if n.mail_message_id.res_id})
+        accessible_reqs = self.search([
+            ('id', 'in', req_ids),
+            ('company_id', '=', company.id),
+        ])
+        req_by_id = {r.id: r for r in accessible_reqs}
+
+        seen_req_ids = set()
+        unread_req_ids = set()
+        items = []
+        max_items = max(1, min(15, int(limit or 8)))
+        for n in notifs:
+            msg = n.mail_message_id
+            rec = req_by_id.get(msg.res_id)
+            if not rec:
+                continue
+            if not n.is_read:
+                unread_req_ids.add(rec.id)
+            if rec.id in seen_req_ids or len(items) >= max_items:
+                continue
+            seen_req_ids.add(rec.id)
+            is_att = rec.handler_kind in ALL_ATTENDANCE_HANDLER_KINDS
+            items.append({
+                'id': n.id,
+                'request_id': rec.id,
+                'code': rec.code or '',
+                'title': rec.title or '',
+                'subject': msg.subject or ('Bình luận mới' if msg.message_type == 'comment' else rec.type_id.sudo().name),
+                'date_display': format_dt_local(msg.date),
+                'is_unread': not n.is_read,
+                'is_attendance': is_att,
+                'url': f'/app/cham-cong/yeu-cau?don={rec.id}' if is_att else f'/app/de-nghi/ho-so/{rec.id}',
+            })
+        return {
+            'unread_count': len(unread_req_ids),
+            'items': items,
+        }
+
+    @api.model
+    def tp_mark_request_bell_read(self, request_id=0):
+        """Mark unread tp.request Bell notifications read for the current user."""
+        partner = self.env.user.partner_id
+        if not partner:
+            return {'ok': True}
+        dom = [
+            ('res_partner_id', '=', partner.id),
+            ('mail_message_id.model', '=', 'tp.request'),
+            ('is_read', '=', False),
+        ]
+        if int(request_id or 0) > 0:
+            dom.append(('mail_message_id.res_id', '=', int(request_id)))
+        notifs = self.env['mail.notification'].sudo().search(dom)
+        if notifs:
+            notifs.write({'is_read': True})
+        return {'ok': True}
+
+    @api.model
+    def _tp_handle_locked_approver(self, locked_user, reason=''):
+        """Safeguard pending requests when an approver's account is locked."""
+        if not locked_user:
+            return 0
+        pending_reqs = self.sudo().search([
+            ('approval_state', '=', 'pending'),
+            ('current_approver_ids', 'in', [locked_user.id]),
+        ])
+        if not pending_reqs:
+            return 0
+        handled = 0
+        for rec in pending_reqs:
+            remaining = rec.current_approver_ids - locked_user
+            sys_admins = original_admin_users(self.env, company=rec.company_id) - locked_user - rec.requester_user_id
+            if remaining:
+                internal(rec).write({'current_approver_ids': [Command.set(remaining.ids)]})
+                rec._tp_record_history(
+                    'reroute',
+                    state_before='pending',
+                    state_after='pending',
+                    note=_('Gỡ người duyệt %s khỏi danh sách chờ do tài khoản bị khóa.', locked_user.name),
+                )
+            else:
+                fallback = sys_admins
+                vals = {
+                    'route_needs_review': True,
+                    'routing_alert_at': fields.Datetime.now(),
+                }
+                if fallback:
+                    vals['current_approver_ids'] = [Command.set(fallback.ids)]
+                internal(rec).write(vals)
+                rec._tp_record_history(
+                    'reroute',
+                    state_before='pending',
+                    state_after='pending',
+                    note=_('Người duyệt %s bị khóa tài khoản; hồ sơ được chuyển cảnh báo tới Admin hệ thống để xử lý.', locked_user.name),
+                )
+                if fallback:
+                    rec._tp_notify_internal(
+                        fallback,
+                        _('Đề nghị cần xử lý do người duyệt bị khóa tài khoản'),
+                        _('Hồ sơ %(code)s ("%(title)s") đang chờ %(locked)s duyệt; tài khoản người duyệt vừa bị khóa.',
+                          code=rec.code, title=rec.title, locked=locked_user.name),
+                        event_type='pending_approval',
+                    )
+            handled += 1
+        return handled
 
     # ------------------------------------------------------------------ Admin Console RPCs
     @api.model

@@ -88,6 +88,8 @@ class TestPartnerDashboard(PartnerCommon):
         self.assertEqual(self.dash(self.leader, period="quarter")["period"]["key"], "quarter")
 
     def test_viewer_payload_hides_restricted_cards(self):
+        with self.assertRaises(AccessError):
+            self.dash(self.non_crm_staff)
         payload = self.dash(self.viewer)
         cards = {c["key"]: c for c in payload["cards"]}
         for key in ("total", "customer", "partner", "subcontractor", "investor", "attention"):

@@ -791,6 +791,90 @@ class AdminDelegation(models.Model):
         """Compatibility entry point delegating to idempotent `_migrate_admin_system_001`."""
         return self._migrate_admin_system_001()
 
+    @api.model
+    def _cleanup_stale_technical_and_inactive_groups(self):
+        """Audit-logged cleanup of lingering technical groups on non-System-Admins and admin groups on inactive users."""
+        protected = _system_protected_users(self.env)
+        grp_no_one = self.env.ref('base.group_no_one', raise_if_not_found=False)
+        grp_cv = self.env.ref('hr_recruitment.group_applicant_cv_display', raise_if_not_found=False)
+        grp_rec_user = self.env.ref('hr_recruitment.group_hr_recruitment_user', raise_if_not_found=False)
+        grp_rec_mgr = self.env.ref('hr_recruitment.group_hr_recruitment_manager', raise_if_not_found=False)
+        grp_full = self.env.ref('tp_admin_delegation.group_full_admin', raise_if_not_found=False)
+
+        inactive_strip_xmlids = (
+            'tp_admin_delegation.group_supreme_admin',
+            'tp_admin_delegation.group_original_admin',
+            'tp_admin_delegation.group_full_admin',
+            'base.group_system',
+            'base.group_erp_manager',
+            'hr.group_hr_manager',
+        )
+        inactive_strip_groups = self.env['res.groups'].sudo().browse()
+        for xid in inactive_strip_xmlids:
+            g = self.env.ref(xid, raise_if_not_found=False)
+            if g and g._name == 'res.groups':
+                inactive_strip_groups |= g.sudo()
+
+        active_grant_uids = set(
+            self.sudo().search([('state', '=', 'active')]).mapped('user_id').ids
+        )
+        internal_users = self.env['res.users'].sudo().with_context(active_test=False).search([
+            ('share', '=', False),
+        ])
+
+        cleaned_technical = []
+        cleaned_inactive = []
+        for u in internal_users:
+            if u in protected:
+                continue
+            direct_gids = set(u.group_ids.ids)
+            cmds = []
+            removed_names = []
+
+            if not u._tp_is_system_admin():
+                if grp_no_one and grp_no_one.id in direct_gids:
+                    cmds.append(Command.unlink(grp_no_one.id))
+                    removed_names.append('base.group_no_one')
+                if grp_cv and grp_cv.id in direct_gids:
+                    allowed_cv = any(
+                        rg and rg.sudo() in u.all_group_ids
+                        for rg in (grp_rec_user, grp_rec_mgr, grp_full)
+                    )
+                    if not allowed_cv:
+                        cmds.append(Command.unlink(grp_cv.id))
+                        removed_names.append('hr_recruitment.group_applicant_cv_display')
+
+            if not u.active and u.id not in active_grant_uids:
+                for sg in inactive_strip_groups:
+                    if sg.id in direct_gids:
+                        cmds.append(Command.unlink(sg.id))
+                        removed_names.append(sg.full_name)
+
+            if cmds:
+                u.with_context(_tp_admin_provision=_ADMIN_PROVISION, _tp_admin_migrate=_MIGRATE).write({
+                    'group_ids': cmds,
+                })
+                self.env.cr.execute(
+                    'UPDATE res_users SET tp_admin_scope_revision=COALESCE(tp_admin_scope_revision, 0)+1 WHERE id=%s',
+                    [u.id],
+                )
+                entry = {'uid': u.id, 'login': u.login, 'active': u.active, 'removed': removed_names}
+                if u.active:
+                    cleaned_technical.append(entry)
+                else:
+                    cleaned_inactive.append(entry)
+                _logger.info(
+                    'RBAC-AUDIT-001 group hygiene cleaned uid=%s login=%s active=%s removed=%s',
+                    u.id, u.login, u.active, removed_names,
+                )
+
+        if cleaned_technical or cleaned_inactive:
+            self._invalidate_security_and_sessions()
+        return {
+            'cleaned_technical': cleaned_technical,
+            'cleaned_inactive': cleaned_inactive,
+        }
+
 
 class AdminDelegationHistory(models.Model):
     _name = 'tp.admin.delegation.history'
@@ -845,6 +929,13 @@ class AdminDelegationHistory(models.Model):
         default='ui',
         readonly=True,
     )
+
+    def check_access(self, operation):
+        if not self.env.su:
+            caller = self.env['res.users'].browse(self.env.uid)
+            if not caller.exists() or not caller._tp_is_system_admin():
+                raise AccessError(self.env._('Nhật ký phân quyền quản trị chỉ dành cho Admin hệ thống.'))
+        return super().check_access(operation)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -1050,6 +1141,13 @@ class AdminDelegationWizard(models.TransientModel):
                 choice = 'admin'
         return choice
 
+    def check_access(self, operation):
+        if not self.env.su:
+            caller = self.env['res.users'].browse(self.env.uid)
+            if not caller.exists() or not caller._tp_is_system_admin():
+                raise AccessError(self.env._('Chỉ Admin hệ thống được cấp, thay đổi hoặc thu hồi quyền quản trị viên.'))
+        return super().check_access(operation)
+
     @api.model_create_multi
     def create(self, vals_list):
         caller = self.env['res.users'].browse(self.env.uid)
@@ -1125,8 +1223,8 @@ class AdminDelegationWizard(models.TransientModel):
             after_label = BUSINESS_USER_LABEL if choice == 'revoke' else level_labels[choice]
             if choice == 'admin':
                 scope_detail = (
-                    '• Toàn quyền quản trị nghiệp vụ các phòng ban (gồm phòng của chính mình): HR, KH-KD, Dự án, Hợp đồng, Kho, Báo cáo, Yêu cầu, Chấm công (duyệt đề nghị), Thông báo được cấp.\n'
-                    '• Giữ nguyên chức vụ và phòng ban nhân sự; không được cấp/thu quyền quản trị hoặc dùng chức năng cấu hình/kỹ thuật chỉ dành cho Admin hệ thống.'
+                    '• Toàn quyền quản trị nghiệp vụ các phòng ban (gồm phòng của chính mình): HR, KH-KD, Dự án, Hợp đồng, Kho, Báo cáo, Yêu cầu, Chấm công (duyệt đề nghị & dữ liệu khuôn mặt nhân viên), Thông báo được cấp.\n'
+                    '• Giữ nguyên chức vụ và phòng ban nhân sự; không được cấp/thu quyền quản trị hoặc dùng chức năng cấu hình/kỹ thuật chỉ dành cho Admin hệ thống (Quản trị chấm công & sửa công trực tiếp, Cài đặt hệ thống).'
                 )
             elif choice == 'system_admin':
                 scope_detail = (

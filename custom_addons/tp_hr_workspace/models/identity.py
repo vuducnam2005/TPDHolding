@@ -423,10 +423,17 @@ class EmployeeIdentity(models.Model):
     def create(self, vals_list):
         internal = self.env.context.get('_tp_identity') is _IDENTITY
         enti_sync = self.env.context.get('_tp_enti_image_sync') is _ENTI_IMAGE_SYNC
+        meta_keys = {'tp_avatar_seq', 'tp_avatar_version', 'tp_avatar_manual'}
         cleaned_list = []
         for vals in vals_list:
-            if set(vals) & {'tp_avatar_seq', 'tp_avatar_version', 'tp_avatar_manual'} and not internal and not enti_sync and not self.env.su:
-                raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
+            present_meta = set(vals) & meta_keys
+            if present_meta and not internal and not enti_sync and not self.env.su:
+                vals = dict(vals)
+                for mk in present_meta:
+                    if vals.get(mk) in (False, None, 0, ''):
+                        vals.pop(mk, None)
+                    else:
+                        raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
             if 'image_1920' in vals and vals['image_1920'] and not internal and not enti_sync:
                 vals = dict(
                     vals,
@@ -462,8 +469,22 @@ class EmployeeIdentity(models.Model):
     def write(self, vals):
         internal = self.env.context.get('_tp_identity') is _IDENTITY
         enti_sync = self.env.context.get('_tp_enti_image_sync') is _ENTI_IMAGE_SYNC
-        if set(vals) & {'tp_avatar_seq', 'tp_avatar_version', 'tp_avatar_manual'} and not internal and not enti_sync and not self.env.su:
-            raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
+        present_meta = set(vals) & {'tp_avatar_seq', 'tp_avatar_version', 'tp_avatar_manual'}
+        if present_meta and not internal and not enti_sync and not self.env.su:
+            vals = dict(vals)
+            recs_su = self.sudo()
+            for mk in present_meta:
+                incoming = vals.get(mk)
+                if mk == 'tp_avatar_seq':
+                    same = all(int(r.tp_avatar_seq or 0) == int(incoming or 0) for r in recs_su)
+                elif mk == 'tp_avatar_manual':
+                    same = all(bool(r.tp_avatar_manual) == bool(incoming) for r in recs_su)
+                else:
+                    same = all((r.tp_avatar_version or False) == (incoming or False) for r in recs_su)
+                if same:
+                    vals.pop(mk, None)
+                else:
+                    raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
         if 'work_contact_id' in vals and any(e.user_id and vals['work_contact_id'] != e.user_id.partner_id.id for e in self):
             raise AccessError(self.env._('Liên hệ công việc phải khớp liên hệ của tài khoản đã liên kết.'))
         if not internal and set(vals) & {'name', 'image_1920'}:
@@ -712,9 +733,19 @@ class PartnerIdentity(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         internal = self.env.context.get('_tp_identity') is _IDENTITY
+        meta_keys = {'tp_avatar_seq', 'tp_avatar_version'}
+        cleaned_list = []
         for vals in vals_list:
-            if set(vals) & {'tp_avatar_seq', 'tp_avatar_version'} and not internal and not self.env.su:
-                raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
+            present_meta = set(vals) & meta_keys
+            if present_meta and not internal and not self.env.su:
+                vals = dict(vals)
+                for mk in present_meta:
+                    if vals.get(mk) in (False, None, 0, ''):
+                        vals.pop(mk, None)
+                    else:
+                        raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
+            cleaned_list.append(vals)
+        vals_list = cleaned_list
         partners = super().create(vals_list)
         prt_rows = []
         changed_partners = []
@@ -734,8 +765,20 @@ class PartnerIdentity(models.Model):
     def write(self, vals):
         internal = self.env.context.get('_tp_identity') is _IDENTITY
         enti_sync = self.env.context.get('_tp_enti_image_sync') is _ENTI_IMAGE_SYNC
-        if set(vals) & {'tp_avatar_seq', 'tp_avatar_version'} and not internal and not self.env.su:
-            raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
+        present_meta = set(vals) & {'tp_avatar_seq', 'tp_avatar_version'}
+        if present_meta and not internal and not self.env.su:
+            vals = dict(vals)
+            recs_su = self.sudo()
+            for mk in present_meta:
+                incoming = vals.get(mk)
+                if mk == 'tp_avatar_seq':
+                    same = all(int(r.tp_avatar_seq or 0) == int(incoming or 0) for r in recs_su)
+                else:
+                    same = all((r.tp_avatar_version or False) == (incoming or False) for r in recs_su)
+                if same:
+                    vals.pop(mk, None)
+                else:
+                    raise AccessError(self.env._('Trạng thái phiên bản ảnh do hệ thống quản lý.'))
         employees = self.env['hr.employee'].sudo().with_context(active_test=False, bin_size=False).search([
             ('user_id.partner_id', 'in', self.ids),
         ]) if not internal and set(vals) & {'name', 'image_1920'} else self.env['hr.employee']

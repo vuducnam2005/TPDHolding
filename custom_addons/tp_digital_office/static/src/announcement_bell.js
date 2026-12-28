@@ -3,10 +3,19 @@ import { signal } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { patch } from "@web/core/utils/patch";
+import { session } from "@web/session";
 import { MessagingMenu as MailMessagingMenuModel } from "@mail/core/public_web/messaging_menu/messaging_menu_model";
 import { MessagingMenu as MailMessagingMenuComponent } from "@mail/core/public_web/messaging_menu/messaging_menu";
 
 const PRESET_STORAGE_KEY = "tp_do_ann_preset_v1";
+
+function isDiscussReleased() {
+    const rel = session?.tp_release;
+    if (!rel || !rel.is_production) {
+        return Boolean(rel?.features?.["personal_tools.discuss"] ?? false);
+    }
+    return Boolean(rel.features?.["personal_tools.discuss"]);
+}
 
 export const tpAnnouncementBellState = signal({
     loaded: false,
@@ -14,6 +23,8 @@ export const tpAnnouncementBellState = signal({
     unreadCount: 0,
     needAckCount: 0,
     items: [],
+    reqUnreadCount: 0,
+    reqItems: [],
 });
 
 let _bellServiceRef = null;
@@ -29,13 +40,18 @@ const tpAnnouncementBellService = {
             tpAnnouncementBellState.set({ ...prev, loading: !prev.loaded });
             inflight = (async () => {
                 try {
-                    const data = await orm.call("tp.announcement", "tp_announcement_bell_data", [8]);
+                    const [annRes, reqRes] = await Promise.all([
+                        orm.call("tp.announcement", "tp_announcement_bell_data", [8]).catch(() => null),
+                        orm.call("tp.request", "tp_request_bell_data", [8]).catch(() => null),
+                    ]);
                     const next = {
                         loaded: true,
                         loading: false,
-                        unreadCount: Number(data?.unread_count || 0),
-                        needAckCount: Number(data?.need_ack_count || 0),
-                        items: Array.isArray(data?.items) ? data.items : [],
+                        unreadCount: annRes ? Number(annRes.unread_count || 0) : prev.unreadCount,
+                        needAckCount: annRes ? Number(annRes.need_ack_count || 0) : prev.needAckCount,
+                        items: annRes && Array.isArray(annRes.items) ? annRes.items : prev.items,
+                        reqUnreadCount: reqRes ? Number(reqRes.unread_count || 0) : prev.reqUnreadCount,
+                        reqItems: reqRes && Array.isArray(reqRes.items) ? reqRes.items : prev.reqItems,
                     };
                     tpAnnouncementBellState.set(next);
                     return next;
@@ -81,6 +97,37 @@ const tpAnnouncementBellService = {
             });
         };
 
+        const openAllRequests = async () => {
+            await action.doAction("tp_request.action_overview", {
+                clearBreadcrumbs: true,
+            });
+        };
+
+        const openRequest = async (item) => {
+            const reqId = Number(item?.request_id || 0);
+            if (!reqId) {
+                return openAllRequests();
+            }
+            orm.call("tp.request", "tp_mark_request_bell_read", [reqId]).then(() => refresh()).catch(() => {});
+            if (item?.is_attendance) {
+                await action.doAction("tp_request.action_att_requests_hub", {
+                    clearBreadcrumbs: true,
+                    additionalContext: { tp_request_id: reqId },
+                });
+                return;
+            }
+            await action.doAction(
+                {
+                    type: "ir.actions.client",
+                    tag: "tp_request.detail",
+                    name: item?.code || "Hồ sơ đề nghị",
+                    context: { tp_request_id: reqId },
+                    params: { request_id: reqId, resId: reqId },
+                },
+                { clearBreadcrumbs: true },
+            );
+        };
+
         const onBusEvent = async (ev) => {
             const payload = ev?.detail || ev;
             if (!payload || !payload.type) return;
@@ -105,8 +152,13 @@ const tpAnnouncementBellService = {
             }
         };
 
+        const onRequestBusEvent = () => {
+            refresh();
+        };
+
         if (bus_service && typeof bus_service.subscribe === "function") {
             bus_service.subscribe("tp_digital_office/announcement_updated", onBusEvent);
+            bus_service.subscribe("tp_request/updated", onRequestBusEvent);
         }
 
         const api = {
@@ -114,6 +166,8 @@ const tpAnnouncementBellService = {
             refresh,
             openAllAnnouncements,
             openAnnouncement,
+            openAllRequests,
+            openRequest,
         };
         _bellServiceRef = api;
 
@@ -127,9 +181,14 @@ registry.category("services").add("tp_announcement_bell", tpAnnouncementBellServ
 
 patch(MailMessagingMenuModel.prototype, {
     _computeGlobalCounter() {
+        const st = tpAnnouncementBellState();
+        const annUnread = Number(st?.unreadCount || 0);
+        const reqUnread = Number(st?.reqUnreadCount || 0);
+        if (!isDiscussReleased()) {
+            return annUnread + reqUnread;
+        }
         const baseCount = super._computeGlobalCounter(...arguments);
-        const annUnread = Number(tpAnnouncementBellState()?.unreadCount || 0);
-        return baseCount + annUnread;
+        return baseCount + annUnread + reqUnread;
     },
 });
 
@@ -139,11 +198,28 @@ patch(MailMessagingMenuComponent.prototype, {
         _bellServiceRef?.refresh();
     },
 
+    get threads() {
+        const base = super.threads || [];
+        if (!isDiscussReleased()) {
+            return base.filter((th) => th?.model !== "discuss.channel" && th?.model !== "tp.request");
+        }
+        return base.filter((th) => th?.model !== "tp.request");
+    },
+
     get showTpAnnouncementsSection() {
         if (this.env?.inDiscussApp) return false;
         const term = (this.state?.().searchTerm || "").trim().toLowerCase();
         if (term) {
             return this.tpAnnouncementItems.length > 0;
+        }
+        return true;
+    },
+
+    get showTpRequestsSection() {
+        if (this.env?.inDiscussApp) return false;
+        const term = (this.state?.().searchTerm || "").trim().toLowerCase();
+        if (term) {
+            return this.tpRequestItems.length > 0;
         }
         return true;
     },
@@ -164,9 +240,24 @@ patch(MailMessagingMenuComponent.prototype, {
         );
     },
 
+    get tpRequestItems() {
+        const items = tpAnnouncementBellState()?.reqItems || [];
+        const term = (this.state?.().searchTerm || "").trim().toLowerCase();
+        if (!term) return items;
+        return items.filter(
+            (it) =>
+                (it.title || "").toLowerCase().includes(term) ||
+                (it.subject || "").toLowerCase().includes(term) ||
+                (it.code || "").toLowerCase().includes(term)
+        );
+    },
+
     get isEmpty() {
-        if (!this.env?.inDiscussApp && this.tpAnnouncementItems.length > 0) {
+        if (!this.env?.inDiscussApp && (this.tpAnnouncementItems.length > 0 || this.tpRequestItems.length > 0)) {
             return false;
+        }
+        if (!isDiscussReleased()) {
+            return this.threads.length === 0;
         }
         return super.isEmpty;
     },
@@ -179,5 +270,15 @@ patch(MailMessagingMenuComponent.prototype, {
     onClickTpViewAllAnnouncements() {
         this.close?.();
         _bellServiceRef?.openAllAnnouncements({ subtab: "my", read_state: "all" });
+    },
+
+    onClickTpRequest(item) {
+        this.close?.();
+        _bellServiceRef?.openRequest(item);
+    },
+
+    onClickTpViewAllRequests() {
+        this.close?.();
+        _bellServiceRef?.openAllRequests();
     },
 });

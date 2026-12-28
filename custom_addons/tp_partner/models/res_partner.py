@@ -367,6 +367,45 @@ class ResPartner(models.Model):
 
     # ------------------------------------------------------------------ rights
     @api.model
+    def _tp_is_viewer(self):
+        return bool(
+            self.env.su
+            or self.env.user.has_group("tp_partner.group_partner_viewer")
+            or self.env.user.has_group("base.group_system")
+        )
+
+    @api.model
+    def _tp_require_crm_viewer(self):
+        if not self._tp_is_viewer():
+            raise AccessError(
+                self.env._("Bạn không có quyền truy cập phân hệ CRM. Vui lòng liên hệ quản trị viên nếu cần cấp quyền.")
+            )
+
+    @api.model
+    def get_views(self, views, options=None):
+        ctx = self.env.context
+        is_crm_view = bool(
+            ctx.get(DIRECTORY_CONTEXT)
+            or ctx.get("tp_filter_profile") in ("partner_directory", "partner_contacts")
+            or str(ctx.get("tp_partner_leaf") or "").startswith("tp_partner.")
+        )
+        if not is_crm_view and views:
+            crm_vids = {
+                v.id
+                for xid in (
+                    "tp_partner.partner_directory_list",
+                    "tp_partner.partner_directory_form",
+                    "tp_partner.partner_contact_list",
+                    "tp_partner.partner_contact_form",
+                )
+                if (v := self.env.ref(xid, raise_if_not_found=False))
+            }
+            is_crm_view = any(vid in crm_vids for vid, _vtype in views if vid)
+        if is_crm_view:
+            self._tp_require_crm_viewer()
+        return super().get_views(views, options=options)
+
+    @api.model
     def _tp_is_editor(self):
         return self.env.user.has_group("tp_partner.group_partner_editor")
 

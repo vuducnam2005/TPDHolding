@@ -568,7 +568,8 @@ class AttendanceSourceGateway(models.Model):
         source = self._tp_find_gateway_source(gateway_id=gateway_id, device_serial=serial)
         if not source:
             return {"ok": False, "error": "gateway_source_not_configured"}
-        source._lock_source_sync()
+        if not source._tp_try_lock_source_sync(nowait=True):
+            return {"ok": True, "skipped": "busy", "source_id": source.id}
 
         now = fields.Datetime.now()
         gw_status = str(snapshot.get("status") or "ok")

@@ -87,7 +87,11 @@ export function parseSafeMarkdownBlocks(rawText) {
                 i++;
             }
             i--;
-            blocks.push({ kind: "table", headers, rows });
+            const nextTable = { kind: "table", headers, rows };
+            const prevBlock = blocks[blocks.length - 1];
+            if (!prevBlock || prevBlock.kind !== "table" || JSON.stringify(prevBlock) !== JSON.stringify(nextTable)) {
+                blocks.push(nextTable);
+            }
             continue;
         }
         if (/^#{1,4}\s+/.test(trimmed)) {

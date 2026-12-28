@@ -181,10 +181,12 @@ class TestReleasePruning(HttpCase):
             if do_menu.id in menus_dict:
                 self.assertEqual(menus_dict[do_menu.id]['name'], 'Thông báo nội bộ')
 
-            if user._is_system():
+            if user._tp_is_system_admin():
                 self.assertIn('base.menu_management', xmlids, role_name)
+                self.assertIn('base.menu_administration', xmlids, role_name)
             else:
                 self.assertNotIn('base.menu_management', xmlids, role_name)
+                self.assertNotIn('base.menu_administration', xmlids, role_name)
 
         # User groups were NOT altered to hide menus.
         self.assertTrue(self.supreme_admin._tp_is_supreme_admin())

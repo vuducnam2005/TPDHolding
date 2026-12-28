@@ -343,12 +343,23 @@ class TpProjectDossier(models.Model):
                 'retry_count': j.retry_count,
                 'can_retry': can_retry,
             })
+        can_create_any = False
+        for p in projs:
+            try:
+                p._tp_check_pm_or_admin()
+                can_create_any = True
+                break
+            except AccessError:
+                continue
+        if not can_create_any and any(r.get('can_upload') for r in rows):
+            can_create_any = True
         return {
             'rows': rows,
             'total': total,
             'page': page,
             'page_size': page_size,
             'max_page': max_page,
+            'can_create': can_create_any,
             'projects': [{'id': p.id, 'name': f"{p.tp_code + ' · ' if p.tp_code else ''}{p.name}"} for p in projs],
             'phases': [{'key': k, 'label': v} for k, v in DOSSIER_PHASES],
             'states': [{'key': k, 'label': v} for k, v in DOSSIER_STATES],

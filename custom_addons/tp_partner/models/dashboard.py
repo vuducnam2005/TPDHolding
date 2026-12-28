@@ -124,6 +124,7 @@ class PartnerDashboard(models.Model):
     # ------------------------------------------------------------------ payload
     @api.model
     def get_tp_partner_dashboard(self, filters=None):
+        self._tp_require_crm_viewer()
         filters = dict(filters or {})
         self.check_access("read")
         period, start, end = self._tp_dash_period(filters)
@@ -427,6 +428,7 @@ class PartnerDashboard(models.Model):
     # ------------------------------------------------------------------ drill-down
     @api.model
     def action_tp_partner_open_kpi(self, key, filters=None):
+        self._tp_require_crm_viewer()
         filters = dict(filters or {})
         if key not in KPI_KEYS:
             raise UserError(self.env._("Thẻ không hợp lệ."))
@@ -475,6 +477,7 @@ class PartnerDashboard(models.Model):
     def action_tp_partner_open_segment(self, kind, value=None, filters=None):
         """Open the directory narrowed to one chart segment (role slice, specialty, province) or the
         leaders' "subcontractors to watch" table, with the same filters as the dashboard."""
+        self._tp_require_crm_viewer()
         filters = dict(filters or {})
         if kind not in SEGMENT_KINDS:
             raise UserError(self.env._("Phân đoạn không hợp lệ."))
@@ -531,6 +534,7 @@ class PartnerDashboard(models.Model):
     @api.model
     def action_tp_partner_open_record(self, partner_id):
         """Open one directory partner in the profile form (/app/crm/<id>)."""
+        self._tp_require_crm_viewer()
         partner = self.browse(int(partner_id)).exists()
         if not partner or not partner.tp_in_directory:
             raise UserError(self.env._("Đối tác không còn trong danh bạ."))
@@ -543,6 +547,7 @@ class PartnerDashboard(models.Model):
     @api.model
     def get_tp_partner_role_counts(self, domain=None):
         """Directory header chips: partners per role inside the action scope, read with the user's rights."""
+        self._tp_require_crm_viewer()
         base = Domain(domain or []) & directory_domain()
         rows = []
         for role in self.env["tp.partner.role"].search([]):

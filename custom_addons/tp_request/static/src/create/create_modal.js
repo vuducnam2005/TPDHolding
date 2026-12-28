@@ -538,25 +538,26 @@ export class TpRequestCreateModal extends Component {
     }
 
     async save(submit = false, { skipRedirect = false } = {}) {
-        if (this.state.submitting || !this.state.selectedType) return false;
-        this.state.attempt += 1;
-        this.state.fieldErrors = [];
-        this.state.serverError = null;
-        if (submit) {
-            const routeErrors = this.routeChoiceErrors();
-            const customErrors = collectCustomFieldErrors(
-                this.requesterSchema,
-                this.state.customValues
-            );
-            const preErrors = [...routeErrors, ...customErrors];
-            if (preErrors.length) {
-                this.state.fieldErrors = preErrors;
-                this.focusFirstError(preErrors);
-                return false;
-            }
-        }
-        this.state.submitting = true;
+        if (this._saveSyncLock || this.state.submitting || !this.state.selectedType) return false;
+        this._saveSyncLock = true;
         try {
+            this.state.attempt += 1;
+            this.state.fieldErrors = [];
+            this.state.serverError = null;
+            if (submit) {
+                const routeErrors = this.routeChoiceErrors();
+                const customErrors = collectCustomFieldErrors(
+                    this.requesterSchema,
+                    this.state.customValues
+                );
+                const preErrors = [...routeErrors, ...customErrors];
+                if (preErrors.length) {
+                    this.state.fieldErrors = preErrors;
+                    this.focusFirstError(preErrors);
+                    return false;
+                }
+            }
+            this.state.submitting = true;
             const payload = {
                 ...this.state.form,
                 type_id: this.state.selectedType.id,
@@ -594,6 +595,7 @@ export class TpRequestCreateModal extends Component {
             return false;
         } finally {
             this.state.submitting = false;
+            this._saveSyncLock = false;
         }
     }
 

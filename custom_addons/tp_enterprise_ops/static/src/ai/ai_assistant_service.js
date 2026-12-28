@@ -569,6 +569,7 @@ export const tpAiAssistantService = {
                 return;
             }
             state.adminModalOpen = true;
+            env.bus.trigger("TP_AI:OPEN_TECH_CONFIG");
         }
 
         function closeAdminConfigModal() {

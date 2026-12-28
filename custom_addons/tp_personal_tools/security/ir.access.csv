@@ -6,5 +6,6 @@ access_tp_meeting_room_user_read,tp.meeting.room internal read,tp.meeting.room,b
 access_tp_meeting_room_admin_write,tp.meeting.room system admin crud,tp.meeting.room,base.group_system,crud,"[('company_id', 'in', company_ids)]"
 access_tp_meeting_room_full_admin_write,tp.meeting.room full admin crud,tp.meeting.room,tp_admin_delegation.group_full_admin,crud,"[('company_id', 'in', company_ids)]"
 rule_tp_meeting_room_company,tp.meeting.room company isolation,tp.meeting.room,,crud,"[('company_id', 'in', company_ids)]"
+access_tp_personal_assigner_verifier_user,Personal task assigner and verifier access,project.task,base.group_user,crud,"[('project_id', '=', False), ('parent_id', '=', False), '|', ('tp_assigner_user_id', '=', user.id), ('tp_verifier_user_id', '=', user.id)]"
 rule_tp_personal_private_task_read,Personal task read isolation,project.task,,r,"['|', '|', ('project_id', '!=', False), ('is_template', '=', True), '|', '|', '|', ('user_ids', 'in', [user.id]), ('tp_assigner_user_id', '=', user.id), ('tp_verifier_user_id', '=', user.id), ('message_partner_ids', 'in', [user.partner_id.id])]"
 rule_tp_personal_private_task_write,Personal task write isolation,project.task,,cud,"['|', '|', ('project_id', '!=', False), ('is_template', '=', True), '|', '|', ('user_ids', 'in', [user.id]), ('tp_assigner_user_id', '=', user.id), ('tp_verifier_user_id', '=', user.id)]"

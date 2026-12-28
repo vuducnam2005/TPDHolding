@@ -11,6 +11,7 @@ from .request_common import (
     APPROVAL_STATES,
     DEFAULT_CATEGORY_BY_HANDLER,
     DEFAULT_TZ,
+    EXECUTION_STATES,
     HISTORY_ACTIONS,
     UTC,
     active_internal_users,
@@ -242,6 +243,7 @@ class TpRequestAnalyticsAndNudge(models.Model):
         action_labels = dict(HISTORY_ACTIONS)
         source_labels = dict(AUDIT_SOURCES)
         state_labels = dict(APPROVAL_STATES)
+        EXEC_LABELS = dict(EXECUTION_STATES)
 
         # Cache project read rights per referenced project id so private project titles never leak
         proj_access_cache = {}
@@ -298,8 +300,16 @@ class TpRequestAnalyticsAndNudge(models.Model):
                 'represented_user_name': h.represented_user_id.sudo().name if h.represented_user_id else '',
                 'action': h.action,
                 'action_label': action_labels.get(h.action, h.action),
-                'state_before': state_labels.get(h.state_before, h.state_before or ''),
-                'state_after': state_labels.get(h.state_after, h.state_after or ''),
+                'state_before': (
+                    EXEC_LABELS.get(h.state_before, state_labels.get(h.state_before, h.state_before or ''))
+                    if h.action in ('start_execution', 'update_execution', 'complete_execution', 'cancel_execution', 'assign_executor', 'link_result')
+                    else state_labels.get(h.state_before, EXEC_LABELS.get(h.state_before, h.state_before or ''))
+                ),
+                'state_after': (
+                    EXEC_LABELS.get(h.state_after, state_labels.get(h.state_after, h.state_after or ''))
+                    if h.action in ('start_execution', 'update_execution', 'complete_execution', 'cancel_execution', 'assign_executor', 'link_result')
+                    else state_labels.get(h.state_after, EXEC_LABELS.get(h.state_after, h.state_after or ''))
+                ),
                 'step_name': h.step_name or '',
                 'note': h.note or '',
                 'request_version': h.request_version or 1,

@@ -4,18 +4,21 @@
          Every internal user sees it; its default screen is the CRM Overview. -->
     <record id="crm.crm_menu_root" model="ir.ui.menu">
         <field name="action" ref="action_dashboard"/>
-        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="group_ids" eval="[Command.set([ref('tp_partner.group_partner_viewer')])]"/>
+    </record>
+    <record id="contacts.menu_contacts" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('tp_partner.group_partner_viewer')])]"/>
     </record>
 
-    <menuitem id="menu_overview" name="Tổng quan" parent="crm.crm_menu_root" action="action_dashboard" sequence="1"/>
+    <menuitem id="menu_overview" name="Tổng quan" parent="crm.crm_menu_root" action="action_dashboard" sequence="1" groups="tp_partner.group_partner_viewer"/>
 
-    <menuitem id="menu_group_directory" name="Danh bạ" parent="crm.crm_menu_root" sequence="10"/>
-    <menuitem id="menu_partners_all" name="Tất cả hồ sơ" parent="menu_group_directory" action="action_partners" sequence="1"/>
-    <menuitem id="menu_partners_customer" name="Khách hàng" parent="menu_group_directory" action="action_partners_customer" sequence="2"/>
-    <menuitem id="menu_partners_collaborators" name="Đối tác" parent="menu_group_directory" action="action_partners_collaborators" sequence="3"/>
-    <menuitem id="menu_partners_subcontractor" name="Nhà thầu phụ" parent="menu_group_directory" action="action_partners_subcontractor" sequence="4"/>
-    <menuitem id="menu_partners_investor" name="Chủ đầu tư" parent="menu_group_directory" action="action_partners_investor" sequence="5"/>
-    <menuitem id="menu_contacts" name="Người liên hệ" parent="menu_group_directory" action="action_contacts" sequence="6"/>
+    <menuitem id="menu_group_directory" name="Danh bạ" parent="crm.crm_menu_root" sequence="10" groups="tp_partner.group_partner_viewer"/>
+    <menuitem id="menu_partners_all" name="Tất cả hồ sơ" parent="menu_group_directory" action="action_partners" sequence="1" groups="tp_partner.group_partner_viewer"/>
+    <menuitem id="menu_partners_customer" name="Khách hàng" parent="menu_group_directory" action="action_partners_customer" sequence="2" groups="tp_partner.group_partner_viewer"/>
+    <menuitem id="menu_partners_collaborators" name="Đối tác" parent="menu_group_directory" action="action_partners_collaborators" sequence="3" groups="tp_partner.group_partner_viewer"/>
+    <menuitem id="menu_partners_subcontractor" name="Nhà thầu phụ" parent="menu_group_directory" action="action_partners_subcontractor" sequence="4" groups="tp_partner.group_partner_viewer"/>
+    <menuitem id="menu_partners_investor" name="Chủ đầu tư" parent="menu_group_directory" action="action_partners_investor" sequence="5" groups="tp_partner.group_partner_viewer"/>
+    <menuitem id="menu_contacts" name="Người liên hệ" parent="menu_group_directory" action="action_contacts" sequence="6" groups="tp_partner.group_partner_viewer"/>
 
     <!-- Superseded sub-menus archived (actions stay for backward-compatible links). -->
     <menuitem id="menu_partners_contractor" name="Tổng thầu &amp; Liên danh" parent="menu_group_directory" action="action_partners_contractor" sequence="91" active="False"/>

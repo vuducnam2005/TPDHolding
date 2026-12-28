@@ -125,6 +125,7 @@ class TpEnterpriseOpsBase extends Component {
             payrollYear: String(curYear),
             payrollMonthNum: curMonth,
             payrollMonth: `${curYear}-${curMonth}`,
+            payrollCanAccess: false,
             payrollSheetExists: false,
             payrollSheetId: 0,
             payrollSheetState: false,
@@ -243,11 +244,13 @@ class TpEnterpriseOpsBase extends Component {
                 this.state.surveyCanManage = Boolean(data.can_manage);
             } else if (this.state.tab === "payroll") {
                 // F-A03-0001: Strictly read-only load! Never create/write/unlink on view or month switch.
+                this.state.payrollCanAccess = false;
                 const res = await this.orm.call(
                     "tp.payroll.input.sheet",
                     "tp_get_input_reconciliation",
                     [this.state.payrollMonth]
                 );
+                this.state.payrollCanAccess = true;
                 this.state.payrollSheetExists = Boolean(res.exists);
                 this.state.payrollSheetId = res.sheet_id || 0;
                 this.state.payrollSheetState = res.state || false;

@@ -313,7 +313,12 @@ class TpAiTools(models.AbstractModel):
             and is_feature_released(self.env, 'reporting.workspace'),
         )
         can_public_org = bool(user.active and not user.share and company in user.company_ids)
-        can_crm_dir = bool(user.active and not user.share and 'tp.partner.role' in self.env)
+        can_crm_dir = bool(
+            user.active
+            and not user.share
+            and 'tp.partner.role' in self.env
+            and (is_admin or user.has_group('tp_partner.group_partner_viewer')),
+        )
         can_crm_editor = bool(
             can_crm_dir and (is_admin or user.has_group('tp_partner.group_partner_editor')),
         )
@@ -365,7 +370,7 @@ class TpAiTools(models.AbstractModel):
             f"{sorted(user_sudo.all_group_ids.ids)}|{emp.id if emp else 0}|"
             f"{sorted(managed_dept_ids)}|{int(is_orig_admin)}|{int(is_delegated_admin)}|"
             f"{int(can_hr_all)}|{int(can_att_all)}|{int(can_equip_all)}|{int(can_proj_all)}|{int(can_exec_fin)}|"
-            f"{int(can_crm_editor)}|{int(can_crm_manager)}"
+            f"{int(can_crm_dir)}|{int(can_crm_editor)}|{int(can_crm_manager)}"
         )
         perm_signature = hashlib.sha256(sig_raw.encode('utf-8')).hexdigest()[:24]
         del json_sig

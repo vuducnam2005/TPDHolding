@@ -73,7 +73,7 @@
                                     t-on-click="this.openCreateAnnouncement">
                                 + Soạn thông báo mới
                             </button>
-                            <button t-if="this.state.tab === 'minutes'"
+                            <button t-if="this.state.tab === 'minutes' and this.state.canCreate and !this.state.serverError"
                                     type="button" class="tp-do-btn tp-do-btn-primary"
                                     t-on-click="() => this.openCreateMinute()">
                                 + Lập biên bản họp

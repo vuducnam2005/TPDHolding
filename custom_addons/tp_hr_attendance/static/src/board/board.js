@@ -332,7 +332,16 @@ export class AttendanceBoard extends Component {
         return this.load();
     }
     setMode(mode) {
-        const anchor = this.state.mode === "range" ? this.state.from : this.state.date;
+        let anchor = this.state.mode === "range" ? this.state.from : this.state.date;
+        const today = this.data?.today || "";
+        if (
+            this.state.mode === "month" &&
+            (mode === "week" || mode === "day") &&
+            today &&
+            (!anchor || anchor.slice(0, 7) === today.slice(0, 7))
+        ) {
+            anchor = today;
+        }
         return this.reset({ mode, date: anchor || "" });
     }
     step(delta) {

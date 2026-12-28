@@ -244,6 +244,11 @@ class TpEquipmentSecureMixin(models.AbstractModel):
     _description = "Kho thiết bị — bảo vệ chatter và quyền"
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
+    @api.model
+    def get_views(self, views, options=None):
+        check_admin(self.env, self)
+        return super().get_views(views, options=options)
+
     def _make_access_error_message(self, operation, domain):
         if not is_admin(self.env):
             return AccessError(GENERIC_DENIED)
@@ -275,6 +280,11 @@ class TpEquipmentSecureMixin(models.AbstractModel):
 def guard_native_mail(cls):
     """Add the same guards to a native model extension class (maintenance.*)."""
 
+    @api.model
+    def get_views(self, views, options=None):
+        check_admin(self.env, self)
+        return super(cls, self).get_views(views, options=options)
+
     def _make_access_error_message(self, operation, domain):
         if not is_admin(self.env):
             return AccessError(GENERIC_DENIED)
@@ -303,6 +313,7 @@ def guard_native_mail(cls):
         return []
 
     for name, func in {
+        "get_views": get_views,
         "_make_access_error_message": _make_access_error_message,
         "_message_subscribe": _message_subscribe,
         "message_post": message_post,

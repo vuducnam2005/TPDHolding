@@ -98,6 +98,8 @@ export class TpRequestDetail extends Component {
             // Withdraw panel
             showWithdraw: false,
             withdrawReason: "",
+            withdrawErrors: [],
+            withdrawAttempt: 0,
             // Recall to draft, Duplicate, Invalidate, Archive panels
             showRecall: false,
             recallReason: "",
@@ -134,6 +136,8 @@ export class TpRequestDetail extends Component {
             execFulfilledEquipId: "",
             execOldCondition: "",
             execError: "",
+            execErrors: [],
+            execAttempt: 0,
             assignExecutorUserId: "",
             assignExecutorNote: "",
             assignExecutorError: "",
@@ -691,6 +695,19 @@ export class TpRequestDetail extends Component {
     async confirmWithdraw() {
         const d = this.state.data;
         if (!d || this.state.busy) return;
+        this.state.withdrawErrors = [];
+        if (d.approval_state !== "draft" && !(this.state.withdrawReason || "").trim()) {
+            this.state.withdrawErrors = [
+                {
+                    id: "req_withdraw_reason",
+                    label: "Lý do rút / hủy đề nghị",
+                    location: "Rút / hủy đề nghị",
+                    message: "Bắt buộc nhập lý do rút / hủy đề nghị khi hồ sơ đã được gửi đi.",
+                },
+            ];
+            this.state.withdrawAttempt += 1;
+            return;
+        }
         this.state.busy = true;
         this.state.decisionError = "";
         try {
@@ -700,6 +717,7 @@ export class TpRequestDetail extends Component {
             });
             this.state.showWithdraw = false;
             this.state.withdrawReason = "";
+            this.state.withdrawErrors = [];
             this.state.bannerMessage = "Hồ sơ đã được rút / hủy.";
             this.notification.add("Đã rút đề nghị.", { type: "info" });
             await this.load();
@@ -1125,28 +1143,40 @@ export class TpRequestDetail extends Component {
     async completeExecution() {
         const d = this.state.data;
         if (!d || this.state.busy) return;
-        if (!this.state.execResultNote.trim()) {
-            this.state.execError = "Bắt buộc nhập kết quả thực hiện trước khi xác nhận hoàn thành.";
-            return;
-        }
+        const collectedErrors = [];
         const extra = {};
         if (d.handler_kind === "equipment_assign") {
             if (!this.state.execFulfilledEquipId) {
-                this.state.execError = "Vui lòng chọn thiết bị đủ điều kiện trong kho để cấp phát.";
-                return;
+                collectedErrors.push({
+                    id: "req_exec_equip",
+                    label: "Thiết bị trong kho để cấp phát",
+                    location: "Thực hiện sau duyệt",
+                    message: "Vui lòng chọn thiết bị đủ điều kiện trong kho để cấp phát.",
+                });
+            } else {
+                extra.fulfilled_equipment_id = Number(this.state.execFulfilledEquipId);
             }
-            extra.fulfilled_equipment_id = Number(this.state.execFulfilledEquipId);
         } else if (d.handler_kind === "equipment_swap") {
             if (!this.state.execFulfilledEquipId) {
-                this.state.execError = "Vui lòng chọn thiết bị mới đủ điều kiện trong kho để đổi.";
-                return;
+                collectedErrors.push({
+                    id: "req_exec_equip",
+                    label: "Thiết bị mới trong kho để đổi",
+                    location: "Thực hiện sau duyệt",
+                    message: "Vui lòng chọn thiết bị mới đủ điều kiện trong kho để đổi.",
+                });
+            } else {
+                extra.fulfilled_equipment_id = Number(this.state.execFulfilledEquipId);
             }
             if (!this.state.execOldCondition) {
-                this.state.execError = "Bắt buộc xác nhận tình trạng thực tế của thiết bị cũ khi thu hồi.";
-                return;
+                collectedErrors.push({
+                    id: "req_exec_old_cond",
+                    label: "Tình trạng thiết bị cũ khi thu hồi",
+                    location: "Thực hiện sau duyệt",
+                    message: "Bắt buộc xác nhận tình trạng thực tế của thiết bị cũ khi thu hồi.",
+                });
+            } else {
+                extra.old_equipment_condition = this.state.execOldCondition;
             }
-            extra.fulfilled_equipment_id = Number(this.state.execFulfilledEquipId);
-            extra.old_equipment_condition = this.state.execOldCondition;
         }
 
         this.state.execStepFieldErrors = [];
@@ -1155,13 +1185,27 @@ export class TpRequestDetail extends Component {
             const execErrs = collectCustomFieldErrors(execSchema, this.state.execStepValues || {});
             if (execErrs.length) {
                 this.state.execStepFieldErrors = execErrs;
-                this.state.execError = execErrs[0].message;
-                return;
+                collectedErrors.push(...execErrs);
             }
+        }
+        if (!this.state.execResultNote.trim()) {
+            collectedErrors.push({
+                id: "req_exec_result",
+                label: "Kết quả thực hiện / biên bản xử lý",
+                location: "Thực hiện sau duyệt",
+                message: "Bắt buộc nhập kết quả thực hiện trước khi xác nhận hoàn thành.",
+            });
+        }
+        if (collectedErrors.length) {
+            this.state.execError = "";
+            this.state.execErrors = collectedErrors;
+            this.state.execAttempt += 1;
+            return;
         }
 
         this.state.busy = true;
         this.state.execError = "";
+        this.state.execErrors = [];
         try {
             const res = await this.orm.call("tp.request", "action_complete_execution", [[d.id]], {
                 result_note: this.state.execResultNote,

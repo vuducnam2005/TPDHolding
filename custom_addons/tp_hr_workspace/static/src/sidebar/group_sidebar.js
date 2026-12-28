@@ -581,6 +581,7 @@ export class TpGroupSidebar extends TpHrSidebar {
         }
         this.pendingKey = leaf.navKey;
         this.closeDrawer();
+        this.env.bus.trigger("TP_NAV:LEAF_CLICKED", { leaf });
         Promise.resolve(openNavLeaf({ menu: this.menu, action: this.action }, leaf)).finally(() => {
             this.pendingKey = "";
         });

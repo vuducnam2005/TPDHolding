@@ -1809,6 +1809,8 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
         max-height: 88vh;
         border-radius: 12px;
         background: #FFFFFF;
+        background-color: #FFFFFF !important;
+        opacity: 1;
         box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
         &.is-wide { max-width: 760px; }
     }

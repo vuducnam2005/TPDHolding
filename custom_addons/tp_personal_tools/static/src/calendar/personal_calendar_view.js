@@ -89,6 +89,31 @@ export class TpPersonalCalendarCommonRenderer extends AttendeeCalendarCommonRend
         this.tpScope = useScope();
         // Force 24-hour clock across all TANPHAT ONE Calendar views
         this.timeFormat = "HH:mm";
+        // CalendarModel.load() notifies twice (before and after updateData); inside ActionSwiper's
+        // slot, onPatched() may not fire on the second notify when props references stay identical.
+        // Sync FullCalendar's active date and refetch events explicitly on every model bus update.
+        useBus(this.props.model.bus, "update", () => {
+            if (this.tpScope.isDestroyed()) {
+                return;
+            }
+            let fcApi = null;
+            try {
+                fcApi = this.fc?.();
+            } catch {
+                fcApi = null;
+            }
+            if (!fcApi) {
+                return;
+            }
+            const targetDate = this.props.model?.date;
+            if (targetDate?.isValid) {
+                const fcCurrentIso = fcApi.getDate ? DateTime.fromJSDate(fcApi.getDate()).toISODate() : "";
+                if (fcCurrentIso !== targetDate.toISODate()) {
+                    fcApi.gotoDate(targetDate.toISO());
+                }
+            }
+            fcApi.refetchEvents();
+        });
     }
 
     get options() {
@@ -525,7 +550,6 @@ export class TpPersonalCalendarController extends AttendeeCalendarController {
             }
             return;
         }
-        this.setDate(direction);
         const nextDt =
             direction === "today"
                 ? DateTime.local()
@@ -533,6 +557,8 @@ export class TpPersonalCalendarController extends AttendeeCalendarController {
                   ? this.model.date.plus({ [`${this.model.scale}s`]: 1 })
                   : this.model.date.minus({ [`${this.model.scale}s`]: 1 });
         this.tpState.miniCursorIso = nextDt.startOf("month").toISODate();
+        await this.model.load({ date: nextDt });
+        if (this.tpScope.isDestroyed()) { return; }
         if (this.tpState.showTaskDeadlines) {
             await this.loadTaskDeadlines(nextDt);
             if (this.tpScope.isDestroyed()) { return; }

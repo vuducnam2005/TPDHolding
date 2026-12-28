@@ -27,17 +27,18 @@
             }
 
             .tp-org-controls {
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                overscroll-behavior-x: contain;
-                scrollbar-width: none;
+                flex-wrap: wrap;
+                overflow-x: visible;
 
                 > * {
-                    flex: 0 0 auto;
+                    flex: 1 1 auto;
                 }
 
                 button {
                     white-space: nowrap;
+                    justify-content: center;
+                    padding-inline: 10px;
+                    font-size: 13px;
                 }
             }
 

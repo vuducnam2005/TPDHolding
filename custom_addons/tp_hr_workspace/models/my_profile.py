@@ -1,6 +1,7 @@
 """Self-service personal profile API strictly scoped to the logged-in user's employee."""
 
 from markupsafe import Markup
+import re
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -53,6 +54,11 @@ DATE_FIELDS = {'birthday', 'passport_expiration_date', 'spouse_birthdate'}
 INT_FIELDS = {'children', 'distance_home_work'}
 BOOL_FIELDS = {'birthday_public_display', 'tp_personal_defaults_confirmed'}
 SELECTION_FIELDS = {'sex', 'marital', 'certificate'}
+EMAIL_FIELDS = {'work_email', 'private_email'}
+PHONE_FIELDS = {'work_phone', 'mobile_phone', 'private_phone', 'emergency_phone'}
+
+_EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+_PHONE_ALLOWED_RE = re.compile(r'^\+?[0-9][0-9\s\-().]{6,22}$')
 
 
 def _selection_label(record, field_name, default=''):
@@ -394,6 +400,12 @@ class ResUsersSelfProfile(models.Model):
                 new_str = '' if raw in (False, None) else str(raw).strip()
                 if len(new_str) > (2000 if key == 'additional_note' else 255):
                     raise ValidationError(self.env._('%s quá dài.', label))
+                if new_str and key in EMAIL_FIELDS and not _EMAIL_RE.match(new_str):
+                    raise ValidationError(self.env._('%s không đúng định dạng email (ví dụ: ten@congty.vn).', label))
+                if new_str and key in PHONE_FIELDS:
+                    digits = re.sub(r'\D', '', new_str)
+                    if not _PHONE_ALLOWED_RE.match(new_str) or not (8 <= len(digits) <= 15):
+                        raise ValidationError(self.env._('%s không đúng định dạng số điện thoại (cần từ 8 đến 15 chữ số).', label))
                 new_val = new_str or False
                 if (emp[key] or False) != new_val:
                     clean_vals[key] = new_val

@@ -96,12 +96,19 @@ class AttendanceSourceSyncBase(models.Model):
     def _lock_enti_sync(self):
         return self._lock_source_sync()
 
-    def _tp_try_lock_source_sync(self):
+    def _tp_try_lock_source_sync(self, nowait=False):
         self.ensure_one()
+        from psycopg2.errors import LockNotAvailable, SerializationFailure  # noqa: PLC0415
+
         self.env.cr.execute("SELECT pg_try_advisory_xact_lock(%s, %s)", [ADVISORY_KEY_SOURCE_SYNC, self.id])
         if not self.env.cr.fetchone()[0]:
             return False
-        self.env.cr.execute("SELECT id FROM tp_nguon_cham_cong WHERE id=%s FOR UPDATE", [self.id])
+        sql = "SELECT id FROM tp_nguon_cham_cong WHERE id=%s FOR UPDATE NOWAIT" if nowait else "SELECT id FROM tp_nguon_cham_cong WHERE id=%s FOR UPDATE"
+        try:
+            with self.env.cr.savepoint():
+                self.env.cr.execute(sql, [self.id])
+        except (LockNotAvailable, SerializationFailure):
+            return False
         self.invalidate_recordset()
         return True
 

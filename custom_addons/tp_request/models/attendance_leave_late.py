@@ -78,6 +78,116 @@ class TpRequestAttendanceLeaveLate(models.Model):
     _inherit = 'tp.request'
 
     # ------------------------------------------------------------------ Validation & Period Lock Helpers
+    def _tp_record_effective_dates(self, rec):
+        """Extract the set of calendar/work dates touched by an attendance request record."""
+        hk = rec.handler_kind
+        out = set()
+        if hk in ('leave_request', 'business_trip'):
+            if hk == 'leave_request' and rec.leave_workdays_detail_json:
+                try:
+                    info = json.loads(rec.leave_workdays_detail_json)
+                    for d_iso in (info.get('working_dates') or []):
+                        out.add(fields.Date.from_string(d_iso))
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    out = set()
+            if not out and rec.leave_date_from and rec.leave_date_to:
+                cur = rec.leave_date_from
+                while cur <= rec.leave_date_to:
+                    out.add(cur)
+                    cur += timedelta(days=1)
+        elif hk == 'late_arrival' and rec.late_date:
+            out.add(rec.late_date)
+        elif hk == 'early_leave' and rec.early_date:
+            out.add(rec.early_date)
+        elif hk in ATTENDANCE_BRIDGE_HANDLER_KINDS and rec.att_work_date:
+            out.add(rec.att_work_date)
+        elif hk == 'overtime_request' and rec.ot_date:
+            out.add(rec.ot_date)
+        elif hk == 'shift_swap':
+            if rec.swap_from_date:
+                out.add(rec.swap_from_date)
+            if rec.swap_to_date:
+                out.add(rec.swap_to_date)
+        return out
+
+    def _tp_check_cross_attendance_conflict(self, employee, target_dates, handler_kind, leave_unit='full_day', exclude_id=None):
+        """Block contradictory cross-type attendance requests on the same employee & date (BUG-014)."""
+        if not employee or not target_dates:
+            return ''
+        norm_dates = {
+            fields.Date.from_string(d) if isinstance(d, str) else d
+            for d in target_dates
+            if d
+        }
+        if not norm_dates:
+            return ''
+        ex_id = exclude_id if exclude_id is not None else (self.id if self.id else 0)
+        dom = [
+            ('company_id', '=', (self.company_id or self.env.company).id),
+            ('requester_employee_id', '=', employee.id),
+            ('handler_kind', 'in', list(ALL_ATTENDANCE_HANDLER_KINDS)),
+            ('approval_state', 'in', ('pending', 'approved')),
+        ]
+        if ex_id:
+            dom.append(('id', '!=', int(ex_id)))
+        existing = self.env['tp.request'].sudo().search(dom, order='id asc')
+        kind_labels = {
+            'leave_request': 'đơn nghỉ phép',
+            'late_arrival': 'đơn xin đi muộn',
+            'early_leave': 'đơn xin về sớm',
+            'attendance_correction': 'đơn điều chỉnh giờ công',
+            'attendance_supplement': 'đơn bổ sung chấm công',
+            'business_trip': 'đơn công tác / làm ngoài văn phòng',
+            'overtime_request': 'đơn đăng ký tăng ca',
+            'shift_swap': 'đơn đổi ca / làm bù',
+        }
+        unit_labels = dict(LEAVE_UNITS)
+
+        for other in existing:
+            if other.handler_kind == handler_kind:
+                continue  # Same-type overlap is checked by dedicated same-type helpers
+            shared = sorted(norm_dates & self._tp_record_effective_dates(other))
+            if not shared:
+                continue
+            conflict = False
+            if handler_kind == 'leave_request':
+                u = leave_unit or 'full_day'
+                if u == 'full_day':
+                    conflict = True
+                elif u == 'half_morning' and other.handler_kind == 'late_arrival':
+                    conflict = True
+                elif u == 'half_afternoon' and other.handler_kind == 'early_leave':
+                    conflict = True
+            elif other.handler_kind == 'leave_request':
+                ou = other.leave_unit or 'full_day'
+                if ou == 'full_day':
+                    conflict = True
+                elif ou == 'half_morning' and handler_kind == 'late_arrival':
+                    conflict = True
+                elif ou == 'half_afternoon' and handler_kind == 'early_leave':
+                    conflict = True
+            elif 'business_trip' in (handler_kind, other.handler_kind) and {
+                handler_kind, other.handler_kind,
+            } <= {'business_trip', 'late_arrival', 'early_leave'}:
+                conflict = True
+
+            if conflict:
+                d_str = format_date_vn(shared[0])
+                st_lbl = 'đang chờ duyệt' if other.approval_state == 'pending' else 'đã duyệt'
+                other_lbl = kind_labels.get(other.handler_kind, 'đơn chấm công')
+                if other.handler_kind == 'leave_request':
+                    u_lbl = unit_labels.get(other.leave_unit or 'full_day', 'Cả ngày')
+                    other_lbl = f'{other_lbl} ({u_lbl})'
+                return _(
+                    'Ngày %(date)s bị xung đột với %(kind)s %(code)s (%(state)s). '
+                    'Không thể gửi đồng thời hai loại đơn chấm công mâu thuẫn trong cùng ngày/buổi.',
+                    date=d_str,
+                    kind=other_lbl,
+                    code=other.code,
+                    state=st_lbl,
+                )
+        return ''
+
     def _tp_check_leave_overlap(self, employee, date_from, date_to, leave_unit='full_day', working_dates=None, exclude_id=None):
         """Block overlapping pending/approved leave requests; allow non-overlapping morning+afternoon halves."""
         if not employee or not date_from or not date_to:
@@ -128,7 +238,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
                     'Vui lòng chọn khoảng ngày khác hoặc thu hồi đơn cũ trước khi gửi.',
                     date=d_str, code=other.code, unit=u_lbl, state=st_lbl,
                 )
-        return ''
+        return self._tp_check_cross_attendance_conflict(
+            employee, target_dates, 'leave_request', leave_unit=leave_unit, exclude_id=ex_id,
+        )
 
     def _tp_check_late_overlap(self, employee, late_date, exclude_id=None):
         """Block duplicate pending/approved late-arrival requests on the same date."""
@@ -155,7 +267,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 time=other.late_expected_time or '—',
                 state=st_lbl,
             )
-        return ''
+        return self._tp_check_cross_attendance_conflict(
+            employee, {late_date}, 'late_arrival', exclude_id=ex_id,
+        )
 
     def _tp_check_early_overlap(self, employee, early_date, exclude_id=None):
         """Block duplicate pending/approved early-leave requests on the same date."""
@@ -182,7 +296,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 time=other.early_expected_time or '—',
                 state=st_lbl,
             )
-        return ''
+        return self._tp_check_cross_attendance_conflict(
+            employee, {early_date}, 'early_leave', exclude_id=ex_id,
+        )
 
     def _tp_check_business_trip_overlap(self, employee, date_from, date_to, exclude_id=None):
         """Block overlapping business trip / onsite work or full-day leave requests."""
@@ -213,7 +329,14 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 d2=format_date_vn(other.leave_date_to),
                 state=st_lbl,
             )
-        return ''
+        trip_dates = set()
+        cur = date_from
+        while cur <= date_to:
+            trip_dates.add(cur)
+            cur += timedelta(days=1)
+        return self._tp_check_cross_attendance_conflict(
+            employee, trip_dates, 'business_trip', exclude_id=ex_id,
+        )
 
     def _tp_check_overtime_overlap(self, employee, ot_date, time_from, time_to, exclude_id=None):
         """Block overlapping pending/approved overtime windows on the same date."""
@@ -246,7 +369,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
                     t=other.ot_time_to or '—',
                     state=st_lbl,
                 )
-        return ''
+        return self._tp_check_cross_attendance_conflict(
+            employee, {ot_date}, 'overtime_request', exclude_id=ex_id,
+        )
 
     def _tp_check_shift_swap_overlap(self, employee, from_date, to_date, exclude_id=None):
         """Block overlapping pending/approved shift swap / comp work touching either date."""
@@ -274,7 +399,9 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 d2=format_date_vn(other.swap_to_date),
                 state=st_lbl,
             )
-        return ''
+        return self._tp_check_cross_attendance_conflict(
+            employee, {from_date, to_date}, 'shift_swap', exclude_id=ex_id,
+        )
 
     @api.model
     def _tp_recorded_day_clocks(self, company, employee, work_date):
@@ -1083,6 +1210,10 @@ class TpRequestAttendanceLeaveLate(models.Model):
                 ], limit=1)
                 if pending_corr and (not req_id or pending_corr.tp_request_id.id != req_id):
                     ov = f'Ngày {format_date_vn(d_work)} đã có phiếu {pending_corr.name} đang chờ duyệt.'
+                if not ov:
+                    ov = checker._tp_check_cross_attendance_conflict(
+                        emp, {d_work}, handler_kind, exclude_id=req_id,
+                    )
             return {
                 'ok': not bool(err or ov),
                 'calculation': {

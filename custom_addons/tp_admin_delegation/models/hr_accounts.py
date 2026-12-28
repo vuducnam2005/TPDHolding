@@ -85,9 +85,74 @@ class DelegatedAccountUser(models.Model):
     @api.model
     def get_view(self, view_id=None, view_type='form', **options):
         result = super().get_view(view_id, view_type, **options)
-        if view_type == 'form':
+        if view_type == 'list':
+            arch = etree.fromstring(result['arch'])
+            arch.set('create', '0')
+            result['arch'] = etree.tostring(arch, encoding='unicode')
+        elif view_type == 'form':
             arch = etree.fromstring(result['arch'])
             arch.set('js_class', 'tp_admin_protected_user_form')
+            arch.set('create', '0')
+            for node in arch.xpath("//field[not(ancestor::field)]"):
+                previous = node.get('readonly', 'False')
+                node.set('readonly', f'({previous}) or tp_account_profile_readonly')
+            for node in arch.xpath(
+                "//button[not(ancestor::field)] | //widget[@name='auth_signup.button_reset_password_link']"
+            ):
+                previous = node.get('invisible', 'False')
+                node.set('invisible', f'({previous}) or tp_account_profile_readonly')
+            sheet = arch.find('sheet')
+            if sheet is not None:
+                sheet.insert(0, etree.Element('field', name='tp_account_profile_readonly', invisible='1'))
+                notice = etree.Element('div', {'class': 'alert alert-info', 'role': 'status',
+                                              'invisible': 'not tp_account_profile_readonly'})
+                notice.text = 'Tài khoản hoặc hồ sơ quản trị viên này được bảo vệ theo chính sách phân quyền.'
+                sheet.insert(1, notice)
+            result['arch'] = etree.tostring(arch, encoding='unicode')
+            result['models'] = {**result['models'], self._name: (
+                set(result['models'].get(self._name, ())) | {'tp_account_profile_readonly'}
+            )}
+        return result
+
+
+class DelegatedAccountPartner(models.Model):
+    _inherit = 'res.partner'
+
+    tp_account_profile_readonly = fields.Boolean(compute='_compute_tp_account_profile_readonly')
+
+    @api.depends('user_ids')
+    @api.depends_context('uid')
+    def _compute_tp_account_profile_readonly(self):
+        actor = self.env['res.users'].browse(account_actor_uid(self.env))
+        is_admin_actor = bool(actor.exists() and actor._tp_is_main_admin())
+        emp_by_partner = {}
+        if self.ids:
+            emps = self.env['hr.employee'].sudo().with_context(active_test=False).search([
+                ('work_contact_id', 'in', self.ids),
+                ('user_id', '!=', False),
+            ])
+            for e in emps:
+                emp_by_partner.setdefault(e.work_contact_id.id, self.env['res.users'].sudo().browse())
+                emp_by_partner[e.work_contact_id.id] |= e.user_id
+        for partner in self:
+            if not is_admin_actor:
+                partner.tp_account_profile_readonly = False
+                continue
+            linked_users = partner.sudo().with_context(active_test=False).user_ids
+            if partner.id in emp_by_partner:
+                linked_users |= emp_by_partner[partner.id]
+            partner.tp_account_profile_readonly = any(
+                u.id != actor.id and not can_manage_account_target(self.env, u)
+                for u in linked_users
+            )
+
+    @api.model
+    def get_view(self, view_id=None, view_type='form', **options):
+        result = super().get_view(view_id, view_type, **options)
+        if view_type == 'form':
+            arch = etree.fromstring(result['arch'])
+            if not arch.get('js_class'):
+                arch.set('js_class', 'tp_admin_protected_user_form')
             for node in arch.xpath("//field[not(ancestor::field)]"):
                 previous = node.get('readonly', 'False')
                 node.set('readonly', f'({previous}) or tp_account_profile_readonly')
@@ -97,8 +162,11 @@ class DelegatedAccountUser(models.Model):
             sheet = arch.find('sheet')
             if sheet is not None:
                 sheet.insert(0, etree.Element('field', name='tp_account_profile_readonly', invisible='1'))
-                notice = etree.Element('div', {'class': 'alert alert-info', 'role': 'status',
-                                              'invisible': 'not tp_account_profile_readonly'})
+                notice = etree.Element('div', {
+                    'class': 'alert alert-info',
+                    'role': 'status',
+                    'invisible': 'not tp_account_profile_readonly',
+                })
                 notice.text = 'Tài khoản hoặc hồ sơ quản trị viên này được bảo vệ theo chính sách phân quyền.'
                 sheet.insert(1, notice)
             result['arch'] = etree.tostring(arch, encoding='unicode')
@@ -155,6 +223,8 @@ class DelegatedAccountUser(models.Model):
                     key: self[key] for key in before
                 }},
             }])
+            if locked and 'tp.request' in self.env:
+                self.env['tp.request'].sudo()._tp_handle_locked_approver(self, reason=reason.strip())
         return result
 
 

@@ -182,8 +182,13 @@ class DeviceGatewayController(http.Controller):
         if err_resp is not None:
             return err_resp
         try:
-            result = request.env["tp.hr.attendance.source"].sudo().tp_receive_gateway_heartbeat(payload)
+            from psycopg2.errors import LockNotAvailable, SerializationFailure  # noqa: PLC0415
+
+            with request.env.cr.savepoint():
+                result = request.env["tp.hr.attendance.source"].sudo().tp_receive_gateway_heartbeat(payload)
             return _json_response(result, status=200)
+        except (LockNotAvailable, SerializationFailure):
+            return _json_response({"ok": True, "skipped": "busy"}, status=200)
         except Exception as exc:  # noqa: BLE001
             _logger.exception("Device gateway heartbeat failed")
             return _json_response({"ok": False, "error": type(exc).__name__}, status=500)
