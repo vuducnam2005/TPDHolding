@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-014 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`) & Production `rel-20261228-003` (`b8d74523c`) lên `https://tpdholding.vn` cho `SUBSIDIARY-ORG-002` (chỉ tài liệu)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ `origin/main`, không rebuild/restart/upgrade ứng dụng).
+- **Biên nhận (`2026-12-28T09:01:26Z`):** DEV kiểm chứng thành công kéo thả sắp xếp (`13` phòng ban / `83` nhân sự, `0` banner khóa), Tổng quan gộp gọn `XN22.12 (44)` / `Công nghệ (4)` / `TACICO (1)`, nhãn `Tấn Phát` & `Công nghệ`; Production (`https://tpdholding.vn`, `rel-20261228-003 / b8d74523c57bcd2252cf751c4d30673cf9149e8c`, `USER-STANDING-20261208-TPD-AUTO`) sao lưu `C:\TANPHAT-backups\prod-env\20261228T160107` (`10,633,609` B, `dump_sha256=4953293C…8BFEF4`, `filestore_sha256=E1C1CA5E…070D75`, `pause=16.36s`), image `tanphat-one-prod:rel-20261228-003`, `verify_public_urls.py` `100% PASS`, bundle công khai CSS `a4bb56b` & JS `92d71a7` `HTTP 200` đủ marker, `PROD_LOG_ERRORS=0`, SQL `PRE → POST` đổi sạch `dept #26` → `Công nghệ` & `dept #27` → `TACICO` (`83/83` NV & mã `TP...`, `2,076` ngày công, `58` yêu cầu), hạ tầng bảo vệ (`tp-9router`, `tp-device-gateway`, laptop `9router`, `vmms`) nguyên vẹn.
+
 ## CHG-20261228-013 — 2026-12-28 — `GOOGLE-CALENDAR-AUTO-SYNC-001` (gói `main` cô lập từ DEV `4e5a99dc0`): Tự động đồng bộ “Đặt lịch họp và công tác” sang Google Calendar theo Email trong Thông tin cá nhân (`tp_hr_workspace 20.0.2.1.1`, `tp_personal_tools 20.0.3.3.0`, `scripts/tp_dev_refresh.py`)
 
 - **Nhận diện Email cá nhân & UX Hồ sơ của tôi (`tp_hr_workspace 20.0.2.1.1`):** thêm `_tp_normalize_calendar_email` / `_tp_resolve_employee_calendar_email` (`@api.private`, lọc domain giả/nội bộ, ưu tiên `@gmail.com` / `private_email`, dự phòng `work_email`, chặn nhân sự nghỉ việc hoặc tài khoản bị khóa) và hiển thị dòng chú thích kết nối tự động ngay dưới *Email cá nhân* tại `/app/nhan-su/ho-so-cua-toi`.
