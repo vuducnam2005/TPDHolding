@@ -374,6 +374,7 @@ class TpGoogleCalendarOutbox(models.Model):
             }
 
         now = fields.Datetime.now()
+        self.sudo().flush_model()
         self.env.cr.execute(
             """
             SELECT id

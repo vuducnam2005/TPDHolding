@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-013 — 2026-12-28 — `GOOGLE-CALENDAR-AUTO-SYNC-001`: Gọi `flush_model()` trước `SELECT ... FOR UPDATE SKIP LOCKED` trong `_process_pending_jobs` (`tp_personal_tools 20.0.3.3.0`)
+
+- Đảm bảo mọi thay đổi hàng đợi `tp.google.calendar.outbox` vừa ghi trong cùng giao dịch (như bấm *Kiểm tra kết nối & Đẩy lại hàng đợi lỗi*) được đẩy xuống PostgreSQL trước truy vấn khóa dòng `SKIP LOCKED`.
+
 ## CHG-20261228-012 — 2026-12-28 — `RBAC-AUDIT-001-REMEDIATION`: Chuẩn hóa đơn vị giờ thập phân `parse_hhmm_strict` (`< 12.0` / `>= 12.0`) trong `_tp_check_cross_attendance_conflict` (`tp_request`)
 
 - So sánh đúng giá trị `hour_float` trả về từ `parse_hhmm_strict` để Nghỉ phép nửa ngày buổi sáng kết hợp Xin đi muộn ca chiều (`13:30`) vượt qua đầy đủ `TestAttendanceLeaveLate`.
