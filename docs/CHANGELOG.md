@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261228-012 — 2026-12-28 — `RBAC-AUDIT-001-REMEDIATION`: Chuẩn hóa đơn vị giờ thập phân `parse_hhmm_strict` (`< 12.0` / `>= 12.0`) trong `_tp_check_cross_attendance_conflict` (`tp_request`)
+
+- So sánh đúng giá trị `hour_float` trả về từ `parse_hhmm_strict` để Nghỉ phép nửa ngày buổi sáng kết hợp Xin đi muộn ca chiều (`13:30`) vượt qua đầy đủ `TestAttendanceLeaveLate`.
+
 ## CHG-20261228-011 — 2026-12-28 — `GOOGLE-CALENDAR-AUTO-SYNC-001`: Sửa gọi API `ir.config_parameter` chuẩn Odoo 20 (`get_str`/`set_str`) trong `google_calendar_sync.py` & `test_google_calendar_sync.py` (`tp_personal_tools 20.0.3.3.0`)
 
 - Thay `get_param`/`set_param` (API Odoo cũ gây `AttributeError` khi chạy kiểm thử thực tế trên DEV Odoo 20) sang `get_str`/`set_str` trong `_is_gcal_neutralized` và bộ kiểm thử `TestGoogleCalendarSync`.

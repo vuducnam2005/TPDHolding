@@ -146,14 +146,14 @@ class TpRequestAttendanceLeaveLate(models.Model):
         unit_labels = dict(LEAVE_UNITS)
 
         def _half_conflicts_with_punctuality(half_unit, punct_kind, hhmm):
-            mins, _ = parse_hhmm_strict(hhmm or '')
-            if mins is None:
+            hour_val, _ = parse_hhmm_strict(hhmm or '')
+            if hour_val is None:
                 # Without a concrete target time yet (e.g. initial modal open), only flag default-session clash
                 return False
             if half_unit == 'half_morning':
-                return mins < 12 * 60
+                return hour_val < 12.0
             if half_unit == 'half_afternoon':
-                return mins >= 12 * 60
+                return hour_val >= 12.0
             return True
 
         for other in existing:

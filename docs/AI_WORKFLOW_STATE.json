@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T08:55:12.575849+00:00",
-  "last_change_id": "CHG-20261228-011",
-  "code_digest": "6ceeec398a9d9c0dcd1cd1ac3e3b32d696239706e37b75f89a0e9c6e6af6c495",
+  "updated_at": "2026-12-28T08:57:05.101500+00:00",
+  "last_change_id": "CHG-20261228-012",
+  "code_digest": "7c42820ce3396f8a2d0a6ca63b91cae0c17ecf595f4fcddbb88e68bcf18732fe",
   "code_file_count": 1081,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "b36f0c6a663ed8c45404ee3521b7cf8adcc4e78823b1234b1a9ed91c062a370e",
-    "docs/CHANGELOG.md": "d5674c1fa7d4e52dc3aa6a580676e85082f1c86a71f61466f2bc089b70d509d6",
+    "docs/PROJECT_STATUS.md": "556f1088678555be2929a72a982a6436868fe40798231cafabe3d6c1f984fa47",
+    "docs/CHANGELOG.md": "dc5ffdff74d90c1991f6b81d0e902be440afac8ec1daf46946266e21cd9fa78d",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "py_compile + ruff 0 errors on get_str/set_str fix; running 34 Odoo tests on DEV"
+    "py_compile & ruff PASS on attendance_leave_late.py; TestAdminDelegation 7/7, TestPartnerDirectory 13/13, TestDeviceGateway.test_08 PASS"
   ]
 }
