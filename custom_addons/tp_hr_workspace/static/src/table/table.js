@@ -637,7 +637,7 @@ export class HrListRenderer extends ListRenderer {
         if (ctxScope !== undefined && ctxScope !== null && ctxScope !== "") {
             return ctxScope;
         }
-        return "mother";
+        return isEmployeeListModel(this.props.list?.resModel) ? "all" : "mother";
     }
 
     deptSubName(deptId) {
@@ -1433,7 +1433,12 @@ export class HrListRenderer extends ListRenderer {
             group?.groupByField?.name === "department_id"
         ) {
             const subName = this.deptSubName(this.hrGroupDeptId(group));
-            if (subName && baseLabel && !baseLabel.startsWith(`${subName} · `)) {
+            if (
+                subName &&
+                baseLabel &&
+                baseLabel.trim().toLowerCase() !== subName.trim().toLowerCase() &&
+                !baseLabel.startsWith(`${subName} · `)
+            ) {
                 return `${subName} · ${baseLabel}`;
             }
         }
@@ -1570,12 +1575,13 @@ export class HrListController extends ListController {
         this._tpBaseGlobalDomain = stripSubsidiaryFromDomain(rawDomain);
         const ctxScope = this.props.context?.tp_unit_scope;
         const domScope = parseUnitScopeFromDomain(rawDomain);
+        const defaultScope = isEmployeeListModel(this.props.resModel) ? "all" : "mother";
         const initialScope =
             ctxScope !== undefined && ctxScope !== null && ctxScope !== ""
                 ? ctxScope
                 : domScope !== null
                 ? domScope
-                : "mother";
+                : defaultScope;
         this.unitScopeState = proxy({
             tabs: [],
             activeScope: initialScope,
@@ -1651,7 +1657,8 @@ export class HrListController extends ListController {
     }
 
     get activeUnitScope() {
-        return this.unitScopeState?.activeScope ?? "mother";
+        const defaultScope = isEmployeeListModel(this.props.resModel) ? "all" : "mother";
+        return this.unitScopeState?.activeScope ?? defaultScope;
     }
 
     get activeSubsidiaryId() {

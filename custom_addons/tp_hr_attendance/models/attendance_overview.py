@@ -329,9 +329,13 @@ class AttendanceDayOverview(models.Model):
     @api.model
     def _tp_unit_options(self, company):
         """Unit dropdown options for Attendance board/overview."""
+        mother_label = company.name or 'Tấn Phát'
+        if 'tp.subsidiary' in self.env:
+            from odoo.addons.tp_organization.models.subsidiary import mother_company_short_name
+            mother_label = mother_company_short_name(company)
         options = [
             {'key': '', 'label': 'Tất cả hệ sinh thái'},
-            {'key': 'mother', 'label': company.name or 'Công ty cổ phần Tấn Phát'},
+            {'key': 'mother', 'label': mother_label},
         ]
         if 'tp.subsidiary' in self.env:
             subs = self.env['tp.subsidiary'].sudo(False).search(

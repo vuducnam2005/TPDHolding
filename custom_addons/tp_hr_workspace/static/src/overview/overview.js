@@ -8,10 +8,15 @@ import { TpHrUnitScopeBar } from "../table/unit_scope_bar";
 export const HR_COLORS = ['#287fc0','#17a99a','#8a68cc','#dc9930','#d2657b','#659a3e','#5369c3','#c47836','#3a9ebc','#a964a1','#899d34','#587f9e','#c34c69','#368c71'];
 export function departmentColor(id, catalog = []) {
     if (!id) return '#8493a5';
-    // Allocate once across the full catalog so filtered subsets keep distinct colors.
-    const ids = [...new Set(catalog.map(row => row.id).filter(Boolean))].sort((a,b) => a-b);
+    // Allocate once across the full catalog (mother depts first, subsidiaries next) so filtered subsets keep distinct colors.
+    const ids = [...new Set(catalog.map(row => row.id).filter(Boolean))].sort((a, b) => {
+        const aNeg = a < 0 ? 1 : 0;
+        const bNeg = b < 0 ? 1 : 0;
+        if (aNeg !== bNeg) return aNeg - bNeg;
+        return Math.abs(a) - Math.abs(b);
+    });
     const index = ids.indexOf(id);
-    return index >= 0 && index < HR_COLORS.length ? HR_COLORS[index] : `hsl(${(Number(id) * 137.508 % 360).toFixed(3)} 62% 47%)`;
+    return index >= 0 && index < HR_COLORS.length ? HR_COLORS[index] : `hsl(${(Math.abs(Number(id)) * 137.508 % 360).toFixed(3)} 62% 47%)`;
 }
 export function donutPath(percent, offset) {
     const point = (radius, angle) => {
@@ -44,7 +49,7 @@ export class HrOverview extends Component {
         const initScope =
             this.props?.action?.params?.unit_scope ??
             this.props?.action?.context?.tp_unit_scope ??
-            "mother";
+            "all";
         this.state = proxy({loading: true, error: "", data: null, unitScope: initScope, department: "", job: "", status: "active", employment: "", catalog: [], jobs: [], search: "", page: 1, pageSize: 100, highlight: null, tooltip: null});
         this.request = 0; this.loadedFilters = null;
         this._unsubBus = [];
@@ -79,14 +84,19 @@ export class HrOverview extends Component {
         );
     }
     get filters() {
+        const rawDept = String(this.state.department || "");
+        const isSubFilter = rawDept.startsWith("sub:");
+        const subsidiary_id = isSubFilter ? (Number(rawDept.slice(4)) || false) : false;
+        const department_id = isSubFilter ? false : (Number(rawDept) || false);
         if (this.isReadonly) {
             return {
                 unit_scope: this.state.unitScope,
-                department_id: Number(this.state.department) || false,
+                subsidiary_id,
+                department_id,
                 job_id: Number(this.state.job) || false,
             };
         }
-        return {unit_scope: this.state.unitScope, department_id: Number(this.state.department) || false, job_id: Number(this.state.job) || false, status: this.state.status, employment_kind: this.state.employment};
+        return {unit_scope: this.state.unitScope, subsidiary_id, department_id, job_id: Number(this.state.job) || false, status: this.state.status, employment_kind: this.state.employment};
     }
     get ready() { return !this.state.loading && !this.state.error && Boolean(this.state.data); }
     get segments() { return chartSegments(this.state.data?.departments || [], this.state.data?.total || 0, this.state.catalog); }
@@ -146,10 +156,11 @@ export class HrOverview extends Component {
     resetFilters() { Object.assign(this.state, {department:'',job:'',status:'active',employment:'',search:'',page:1}); return this.load(); }
     searchTable(ev) { this.state.search = ev.target.value; this.state.page = 1; }
     changePageSize(ev) { this.state.pageSize = Number(ev.target.value); this.state.page = 1; }
-    async openEmployees(extra = []) {
+    async openEmployees(extra = [], overrideFilters = null) {
         if (!this.ready) return;
         const method = this.isReadonly ? "action_public_employees" : "action_employees";
-        const action = await this.orm.call("tp.hr.workspace", method, [{...this.loadedFilters}, extra]);
+        const payload = overrideFilters ? { ...this.loadedFilters, ...overrideFilters } : { ...this.loadedFilters };
+        const action = await this.orm.call("tp.hr.workspace", method, [payload, extra]);
         return this.action.doAction(action);
     }
     async openMetric(metricKey) {
@@ -213,7 +224,12 @@ export class HrOverview extends Component {
     }
     clearHighlight() { this.state.highlight = null; this.state.tooltip = null; }
     onKeydown(ev) { if (ev.key === 'Escape') this.clearHighlight(); }
-    openDepartment(row) { return this.openEmployees([["department_id", "=", row.id || false]]); }
+    openDepartment(row) {
+        if (row?.is_subsidiary && row.subsidiary_id) {
+            return this.openEmployees([], { unit_scope: row.subsidiary_id, department_id: false, subsidiary_id: false });
+        }
+        return this.openEmployees([["department_id", "=", row.id || false]]);
+    }
     openJob(row) { return this.openEmployees([["job_id", "=", row.id || false]]); }
     openMissing() { return this.openEmployees(this.state.data?.missing_domain || MISSING_BASIC); }
     openSummary() { document.getElementById('hr-department-summary')?.scrollIntoView({block:'start'}); }
@@ -234,6 +250,7 @@ export class HrOverview extends Component {
         const filters = this.loadedFilters;
         window.location.assign('/tp_hr/export?' + new URLSearchParams({
             unit_scope: filters.unit_scope || '',
+            subsidiary_id: filters.subsidiary_id || '',
             department_id: filters.department_id || '',
             job_id: filters.job_id || '',
             status: filters.status,

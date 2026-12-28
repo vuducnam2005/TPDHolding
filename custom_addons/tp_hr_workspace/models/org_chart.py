@@ -3,6 +3,7 @@ import unicodedata
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
+from odoo.addons.tp_organization.models.subsidiary import mother_company_short_name
 
 
 _EXEC_DEPT_TOKENS = frozenset({
@@ -438,7 +439,7 @@ class TpHrOrgChart(models.AbstractModel):
                 'department_name': (dept.complete_name or dept.name) if dept else 'Chưa khai báo phòng ban',
                 'department_kind': dept.tp_department_kind if dept else 'standard',
                 'subsidiary_id': emp.tp_subsidiary_id.id or False,
-                'unit_name': emp.tp_subsidiary_id.name if emp.tp_subsidiary_id else (company.name or ''),
+                'unit_name': emp.tp_subsidiary_id.name if emp.tp_subsidiary_id else mother_company_short_name(company),
                 'parent_id': valid_parent_id,
                 'parent_name': valid_parent_name,
                 'direct_report_count': len(direct_reports_map.get(eid, [])),
@@ -778,14 +779,15 @@ class TpHrOrgChart(models.AbstractModel):
                     'units': sub_units,
                 })
 
-        unit_tabs_info = self.env['tp.subsidiary'].tp_get_unit_scope_tabs(source_model, mode='active')
+        unit_tabs_info = self.env['tp.subsidiary'].tp_get_unit_scope_tabs(source_model, mode='active', all_first=False)
+        mother_short = mother_company_short_name(company)
         active_unit = {
             'scope': unit_scope,
             'kind': 'subsidiary' if active_sub else ('all' if unit_scope == 'all' else 'mother'),
             'id': active_sub.id if active_sub else False,
-            'name': active_sub.name if active_sub else ('Toàn hệ sinh thái TPD Holding' if unit_scope == 'all' else (company.name or '')),
+            'name': active_sub.name if active_sub else ('Toàn hệ sinh thái TPD Holding' if unit_scope == 'all' else mother_short),
             'code': active_sub.code if active_sub else ('ALL' if unit_scope == 'all' else 'MOTHER'),
-            'legal_name': active_sub.legal_name or '' if active_sub else '',
+            'legal_name': active_sub.legal_name or '' if active_sub else (company.name or ''),
         }
 
         return {

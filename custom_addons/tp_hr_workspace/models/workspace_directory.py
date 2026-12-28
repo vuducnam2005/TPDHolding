@@ -10,7 +10,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, RedirectWarning, ValidationError
 
 HR_GROUP = 'hr.group_hr_user'
-_PUBLIC_FILTER_KEYS = frozenset({'unit_scope', 'department_id', 'department_kind', 'job_id'})
+_PUBLIC_FILTER_KEYS = frozenset({'unit_scope', 'subsidiary_id', 'department_id', 'department_kind', 'job_id'})
 _PUBLIC_EXTRA_FIELDS = frozenset({'department_id', 'tp_department_kind', 'job_id'})
 
 
@@ -58,6 +58,11 @@ class HrWorkspaceDirectory(models.AbstractModel):
             domain.append(('tp_subsidiary_id', '=', False))
         elif isinstance(unit_scope, int):
             domain.append(('tp_subsidiary_id', '=', unit_scope))
+        raw_sub_filter = filters.get('subsidiary_id')
+        if raw_sub_filter not in (None, False, ''):
+            sub_filter_id, _sub_rec = self._parse_unit_scope(raw_sub_filter)
+            if isinstance(sub_filter_id, int):
+                domain.append(('tp_subsidiary_id', '=', sub_filter_id))
         for field_name, model_name, label in (
             ('department_id', 'hr.department', 'Đơn vị'),
             ('job_id', 'hr.job', 'Chức vụ'),
@@ -84,37 +89,82 @@ class HrWorkspaceDirectory(models.AbstractModel):
         employees, domain = self._public_population(filters)
         unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
         total = employees.search_count(domain)
-        groups = employees._read_group(domain, ['department_id'], ['__count'])
         dept_dom = [('company_id', 'in', [False, self.env.company.id]), ('active', '=', True)]
-        if unit_scope == 'mother':
+        if unit_scope in ('mother', 'all'):
             dept_dom.append(('tp_subsidiary_id', '=', False))
         elif isinstance(unit_scope, int):
             dept_dom.append(('tp_subsidiary_id', '=', unit_scope))
         dept_records = self.env['hr.department'].sudo(False).search(dept_dom, order='tp_sequence, id')
         dept_rank = {dept.id: (dept.tp_sequence, dept.id) for dept in dept_records}
-        departments = [
-            {
-                'id': department.id or 0,
-                'name': (
-                    department.tp_qualified_name()
-                    if (department and unit_scope == 'all')
-                    else ((department.complete_name or department.name) if department else 'Chưa khai báo đơn vị')
+
+        rollup_subsidiaries = (unit_scope == 'all' and not (filters or {}).get('department_id'))
+        departments = []
+        if rollup_subsidiaries:
+            mother_groups = employees._read_group(domain + [('tp_subsidiary_id', '=', False)], ['department_id'], ['__count'])
+            for department, count in mother_groups:
+                departments.append({
+                    'id': department.id or 0,
+                    'kind': 'department',
+                    'subsidiary_id': False,
+                    'is_subsidiary': False,
+                    'name': (department.complete_name or department.name) if department else 'Chưa khai báo đơn vị',
+                    'department_kind': department.tp_department_kind if department else 'standard',
+                    'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
+                    '_sort': (
+                        0 if department else 2,
+                        dept_rank.get(department.id, (999999, department.id))[0] if department else 999999,
+                        dept_rank.get(department.id, (999999, department.id))[1] if department else 0,
+                    ),
+                    'count': count,
+                    'percent': count / total * 100 if total else 0,
+                })
+            sub_groups = employees._read_group(domain + [('tp_subsidiary_id', '!=', False)], ['tp_subsidiary_id'], ['__count'])
+            for sub, count in sub_groups:
+                if not sub:
+                    continue
+                departments.append({
+                    'id': -sub.id,
+                    'kind': 'subsidiary',
+                    'subsidiary_id': sub.id,
+                    'is_subsidiary': True,
+                    'name': sub.name,
+                    'department_kind': 'standard',
+                    'is_virtual': False,
+                    '_sort': (1, sub.sequence or 10, sub.id),
+                    'count': count,
+                    'percent': count / total * 100 if total else 0,
+                })
+            departments.sort(key=lambda row: row['_sort'])
+            for row in departments:
+                row.pop('_sort', None)
+        else:
+            groups = employees._read_group(domain, ['department_id'], ['__count'])
+            departments = [
+                {
+                    'id': department.id or 0,
+                    'kind': 'department',
+                    'subsidiary_id': department.tp_subsidiary_id.id if department and department.tp_subsidiary_id else False,
+                    'is_subsidiary': False,
+                    'name': (
+                        department.tp_qualified_name()
+                        if (department and unit_scope == 'all')
+                        else ((department.complete_name or department.name) if department else 'Chưa khai báo đơn vị')
+                    ),
+                    'department_kind': department.tp_department_kind if department else 'standard',
+                    'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
+                    'count': count,
+                    'percent': count / total * 100 if total else 0,
+                }
+                for department, count in groups
+            ]
+            departments.sort(
+                key=lambda row: (
+                    not bool(row['id']),
+                    dept_rank.get(row['id'], (999999, row['id']))[0],
+                    dept_rank.get(row['id'], (999999, row['id']))[1],
+                    row['name'].casefold(),
                 ),
-                'department_kind': department.tp_department_kind if department else 'standard',
-                'is_virtual': bool(department and department.tp_department_kind == 'virtual'),
-                'count': count,
-                'percent': count / total * 100 if total else 0,
-            }
-            for department, count in groups
-        ]
-        departments.sort(
-            key=lambda row: (
-                not bool(row['id']),
-                dept_rank.get(row['id'], (999999, row['id']))[0],
-                dept_rank.get(row['id'], (999999, row['id']))[1],
-                row['name'].casefold(),
-            ),
-        )
+            )
         job_groups = employees._read_group(domain, ['job_id'], ['__count'])
         jobs = [
             {
@@ -130,6 +180,30 @@ class HrWorkspaceDirectory(models.AbstractModel):
             [('company_id', 'in', [False, self.env.company.id]), ('active', '=', True)],
             order='name, id',
         )
+        catalog_departments = [{
+            'id': d.id,
+            'filter_value': str(d.id),
+            'name': d.complete_name or d.name,
+            'department_kind': d.tp_department_kind or 'standard',
+            'is_virtual': d.tp_department_kind == 'virtual',
+            'is_subsidiary': False,
+            'subsidiary_id': d.tp_subsidiary_id.id or False,
+        } for d in dept_records]
+        if unit_scope == 'all':
+            subs = self.env['tp.subsidiary'].sudo(False).search(
+                [('company_id', '=', self.env.company.id), ('active', '=', True)],
+                order='sequence, id',
+            )
+            for sub in subs:
+                catalog_departments.append({
+                    'id': -sub.id,
+                    'filter_value': f'sub:{sub.id}',
+                    'name': sub.name,
+                    'department_kind': 'standard',
+                    'is_virtual': False,
+                    'is_subsidiary': True,
+                    'subsidiary_id': sub.id,
+                })
         unit_tabs_info = self.env['tp.subsidiary'].tp_get_unit_scope_tabs('hr.employee.public', mode='active')
         return {
             'readonly': True,
@@ -140,12 +214,7 @@ class HrWorkspaceDirectory(models.AbstractModel):
             'units': sum(bool(row['id']) for row in departments),
             'departments': departments,
             'jobs': jobs,
-            'catalog_departments': [{
-                'id': d.id,
-                'name': d.tp_qualified_name() if unit_scope == 'all' else (d.complete_name or d.name),
-                'department_kind': d.tp_department_kind or 'standard',
-                'is_virtual': d.tp_department_kind == 'virtual',
-            } for d in dept_records],
+            'catalog_departments': catalog_departments,
             'catalog_jobs': [{'id': j.id, 'name': j.name} for j in job_records],
             'can_create': False,
             'can_export': False,
@@ -182,6 +251,11 @@ class HrWorkspaceDirectory(models.AbstractModel):
                     op = 'child_of' if (field_name == 'department_id' and rec.with_context(active_test=False).child_ids) else '='
                     validated_extra.append((field_name, op, rec_id))
         unit_scope, _sub = self._parse_unit_scope((filters or {}).get('unit_scope'))
+        raw_sub = (filters or {}).get('subsidiary_id')
+        if raw_sub not in (None, False, '') and unit_scope == 'all':
+            parsed_sub, _ = self._parse_unit_scope(raw_sub)
+            if isinstance(parsed_sub, int):
+                unit_scope = parsed_sub
         action = self.env['ir.actions.actions']._for_xml_id('tp_hr_workspace.action_directory')
         action.update(
             domain=domain + validated_extra,

@@ -8,6 +8,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 _logger = logging.getLogger(__name__)
 
 DEFAULT_MOTHER_COMPANY_NAME = 'Công ty cổ phần Tấn Phát'
+DEFAULT_MOTHER_SHORT_NAME = 'Tấn Phát'
 _CODE_CLEAN_RE = re.compile(r'[^A-Z0-9._-]+')
 
 CANONICAL_SUBSIDIARIES = (
@@ -39,6 +40,15 @@ def _fold_vi(text):
     normalized = unicodedata.normalize('NFKD', raw)
     stripped = ''.join(ch for ch in normalized if not unicodedata.combining(ch))
     return ' '.join(stripped.replace('đ', 'd').replace('Đ', 'D').casefold().split())
+
+
+def mother_company_short_name(company):
+    """Compact display label for Mother Company ('Tấn Phát' instead of long legal name)."""
+    name = (company.name if company else '') or ''
+    folded = _fold_vi(name)
+    if not folded or folded in ('cong ty co phan tan phat', 'cong ty cp tan phat', 'tan phat'):
+        return DEFAULT_MOTHER_SHORT_NAME
+    return name.strip()
 
 
 def _normalize_subsidiary_code(raw_code):
@@ -297,7 +307,7 @@ class TpSubsidiary(models.Model):
         }
 
     @api.model
-    def tp_get_unit_scope_tabs(self, model_name='hr.employee', mode='active'):
+    def tp_get_unit_scope_tabs(self, model_name='hr.employee', mode='active', all_first=None):
         """Return Mother Company + active Subsidiaries + All Ecosystem tabs with live role-scoped counts."""
         user = self.env.user
         if not self.env.su and (not user or not user.active or user.share):
@@ -351,20 +361,19 @@ class TpSubsidiary(models.Model):
                     mother_count += int(cnt)
                 total_count += int(cnt)
 
-        tabs = [
+        mother_label = mother_company_short_name(company)
+        mother_tab = {
+            'key': 'mother',
+            'kind': 'mother',
+            'subsidiary_id': False,
+            'name': mother_label,
+            'short_name': mother_label,
+            'code': 'MOTHER',
+            'count': mother_count,
+            'color': 0,
+        }
+        sub_tabs = [
             {
-                'key': 'mother',
-                'kind': 'mother',
-                'subsidiary_id': False,
-                'name': company.name or DEFAULT_MOTHER_COMPANY_NAME,
-                'short_name': company.name or DEFAULT_MOTHER_COMPANY_NAME,
-                'code': 'MOTHER',
-                'count': mother_count,
-                'color': 0,
-            },
-        ]
-        for sub in subsidiaries:
-            tabs.append({
                 'key': str(sub.id),
                 'kind': 'subsidiary',
                 'subsidiary_id': sub.id,
@@ -373,8 +382,10 @@ class TpSubsidiary(models.Model):
                 'code': sub.code,
                 'count': int(counts_by_sub.get(sub.id, 0)),
                 'color': sub.color or 4,
-            })
-        tabs.append({
+            }
+            for sub in subsidiaries
+        ]
+        all_tab = {
             'key': 'all',
             'kind': 'all',
             'subsidiary_id': False,
@@ -383,7 +394,9 @@ class TpSubsidiary(models.Model):
             'code': 'ALL',
             'count': total_count,
             'color': 0,
-        })
+        }
+        put_all_first = (model_name != 'hr.department') if all_first is None else bool(all_first)
+        tabs = ([all_tab, mother_tab, *sub_tabs] if put_all_first else [mother_tab, *sub_tabs, all_tab])
         dept_sub_names = {}
         for d in self.env['hr.department'].sudo(False).search(
             [('company_id', 'in', [False, company.id]), ('active', '=', True), ('tp_subsidiary_id', '!=', False)],
@@ -392,7 +405,8 @@ class TpSubsidiary(models.Model):
 
         return {
             'company_id': company.id,
-            'company_name': company.name or DEFAULT_MOTHER_COMPANY_NAME,
+            'company_name': mother_label,
+            'company_legal_name': company.name or DEFAULT_MOTHER_COMPANY_NAME,
             'tabs': tabs,
             'subsidiaries': [
                 {'id': s.id, 'name': s.name, 'code': s.code, 'color': s.color or 4}
@@ -513,7 +527,8 @@ class TpSubsidiary(models.Model):
         return {
             'company': {
                 'id': company.id,
-                'name': company.name or DEFAULT_MOTHER_COMPANY_NAME,
+                'name': mother_company_short_name(company),
+                'legal_name': company.name or DEFAULT_MOTHER_COMPANY_NAME,
                 'shared_work_address': company.tp_shared_work_address or '',
                 'department_count': mother_depts,
                 'employee_count': mother_emps,
@@ -784,21 +799,40 @@ class TpSubsidiary(models.Model):
             {'xn22.12', 'xn 22.12', 'xi nghiep 22.12'},
         )
 
-        # 4. Migrate Công nghệ (ex-TADIC) cleanly out of Mother Company
+        # 4. Migrate Công nghệ (ex-TADIC) cleanly out of Mother Company (keep clean name 'Công nghệ')
         res_cn = self._tp_migrate_department_to_subsidiary(
             target_company,
             subs_by_code['CONG_NGHE'],
             {'tadic', 'cong nghe', 'phong cong nghe'},
-            leaf_rename='Bộ phận Công nghệ',
+            leaf_rename='Công nghệ',
         )
 
-        # 5. Migrate TACICO cleanly out of Mother Company
+        # 5. Migrate TACICO cleanly out of Mother Company (keep clean name 'TACICO')
         res_tacico = self._tp_migrate_department_to_subsidiary(
             target_company,
             subs_by_code['TACICO'],
             {'tacico'},
-            leaf_rename='Bộ phận TACICO',
+            leaf_rename='TACICO',
         )
+
+        # 5b. Normalize legacy redundant 'Bộ phận Công nghệ' / 'Bộ phận TACICO' names cleanly
+        Dept = self.env['hr.department'].sudo().with_context(active_test=False)
+        renamed_clean = 0
+        for code, redundant_tokens, clean_name in (
+            ('CONG_NGHE', {'bo phan cong nghe', 'phong cong nghe'}, 'Công nghệ'),
+            ('TACICO', {'bo phan tacico'}, 'TACICO'),
+        ):
+            sub = subs_by_code[code]
+            sub_depts = Dept.search([
+                ('company_id', 'in', [False, target_company.id]),
+                ('tp_subsidiary_id', '=', sub.id),
+                ('parent_id', '=', False),
+            ])
+            for d in sub_depts:
+                if _department_matches_tokens(d, redundant_tokens):
+                    _set_department_name_all_langs(d, clean_name)
+                    d._compute_complete_name()
+                    renamed_clean += 1
 
         # 6. Consistency pass: ensure every employee with a department matches its department's subsidiary
         Emp = self.env['hr.employee'].sudo().with_context(active_test=False)
@@ -827,6 +861,7 @@ class TpSubsidiary(models.Model):
             'xn2212': res_xn,
             'cong_nghe': res_cn,
             'tacico': res_tacico,
+            'renamed_clean': renamed_clean,
             'synced_extra': synced_extra,
         }
         _logger.info('SUBSIDIARY-ORG-001 migration summary: %s', summary)

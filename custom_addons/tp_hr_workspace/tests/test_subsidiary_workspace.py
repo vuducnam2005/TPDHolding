@@ -43,7 +43,7 @@ class TestSubsidiaryWorkspace(TransactionCase):
         cls.dept_mother = Dept.create({'name': 'Văn Phòng', 'company_id': cls.company.id})
         cls.dept_xn_vp = Dept.create({'name': 'Bộ phận Văn phòng', 'tp_subsidiary_id': cls.sub_xn.id, 'company_id': cls.company.id})
         cls.dept_xn_px = Dept.create({'name': 'PX Sản xuất', 'tp_subsidiary_id': cls.sub_xn.id, 'company_id': cls.company.id})
-        cls.dept_cn = Dept.create({'name': 'Bộ phận Công nghệ', 'tp_subsidiary_id': cls.sub_cn.id, 'company_id': cls.company.id})
+        cls.dept_cn = Dept.create({'name': 'Công nghệ', 'tp_subsidiary_id': cls.sub_cn.id, 'company_id': cls.company.id})
 
         cls.emp_m1 = Emp.create({'name': 'NV Mẹ 1', 'department_id': cls.dept_mother.id, 'company_id': cls.company.id})
         cls.emp_m2 = Emp.create({'name': 'NV Mẹ 2', 'department_id': cls.dept_mother.id, 'company_id': cls.company.id})
@@ -86,14 +86,25 @@ class TestSubsidiaryWorkspace(TransactionCase):
 
         ov_all = env_hr['tp.hr.workspace'].get_overview({'unit_scope': 'all'})
         self.assertEqual(ov_all['total'], 5)
-        self.assertIn('XN22.12 · Bộ phận Văn phòng', {d['name'] for d in ov_all['departments']})
+        self.assertEqual(ov_all['units'], 3)
+        self.assertEqual([d['name'] for d in ov_all['departments']], ['Văn Phòng', 'XN22.12', 'Công nghệ'])
+        xn_row = next(d for d in ov_all['departments'] if d['name'] == 'XN22.12')
+        self.assertTrue(xn_row['is_subsidiary'])
+        self.assertEqual(xn_row['count'], 2)
+        self.assertEqual(xn_row['subsidiary_id'], self.sub_xn.id)
+        # No split sub-department labels in ecosystem overview
+        self.assertNotIn('XN22.12 · Bộ phận Văn phòng', {d['name'] for d in ov_all['departments']})
 
-        # Public readonly overview for regular employee respects unit_scope without leaking HR fields
+        # Public readonly overview for regular employee respects rollup & unit_scope without leaking HR fields
+        pub_all = env_staff['tp.hr.workspace'].get_public_overview({'unit_scope': 'all'})
+        self.assertEqual(pub_all['total'], 5)
+        self.assertEqual([d['name'] for d in pub_all['departments']], ['Văn Phòng', 'XN22.12', 'Công nghệ'])
+        self.assertNotIn('linked', pub_all)
         pub_mother = env_staff['tp.hr.workspace'].get_public_overview({'unit_scope': 'mother'})
         self.assertEqual(pub_mother['total'], 2)
-        self.assertNotIn('linked', pub_mother)
         pub_xn = env_staff['tp.hr.workspace'].get_public_overview({'unit_scope': self.sub_xn.id})
         self.assertEqual(pub_xn['total'], 2)
+        self.assertEqual({d['name'] for d in pub_xn['departments']}, {'Bộ phận Văn phòng', 'PX Sản xuất'})
 
     def test_02_org_chart_three_scopes_and_hub_rpc(self):
         env_staff = self._env_for(self.staff)

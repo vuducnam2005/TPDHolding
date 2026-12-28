@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
+from .subsidiary import mother_company_short_name
+
 TP_DEPARTMENT_KINDS = [
     ('standard', 'Thông thường'),
     ('virtual', 'Phòng ảo'),
@@ -61,7 +63,7 @@ class HrDepartment(models.Model):
             if dept.tp_subsidiary_id:
                 dept.tp_unit_display_name = dept.tp_subsidiary_id.name
             else:
-                dept.tp_unit_display_name = (dept.company_id.name if dept.company_id else self.env.company.name) or ''
+                dept.tp_unit_display_name = mother_company_short_name(dept.company_id or self.env.company)
 
     def tp_qualified_name(self, include_mother=False):
         """Return department label prefixed with its subsidiary name when belonging to a subsidiary."""
@@ -73,7 +75,7 @@ class HrDepartment(models.Model):
                 return f'{sub_name} · {base}'
             return sub_name or base
         if include_mother:
-            comp_name = (self.company_id.name if self.company_id else self.env.company.name) or ''
+            comp_name = mother_company_short_name(self.company_id or self.env.company)
             return f'{comp_name} · {base}' if comp_name else base
         return base
 
