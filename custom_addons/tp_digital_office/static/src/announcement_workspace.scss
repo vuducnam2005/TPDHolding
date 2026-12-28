@@ -918,6 +918,7 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
     }
     .tp-ann-table {
         width: 100%;
+        min-width: 820px;
         border-collapse: collapse;
         font-size: 13.5px;
         font-variant-numeric: tabular-nums;
@@ -936,6 +937,18 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
             border-bottom: 1px solid #EEF2F6;
             vertical-align: top;
             color: $ann-text;
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
+        .tp-ann-badge,
+        .tp-ann-tag,
+        .tp-ann-prio,
+        .tp-ann-status-text {
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
         }
         tbody tr:last-child td { border-bottom: 0; }
         tbody tr { transition: background-color 150ms ease; }
@@ -951,7 +964,8 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
         color: $ann-navy;
         font-weight: 600;
         text-decoration: none;
-        overflow-wrap: anywhere;
+        word-break: normal;
+        overflow-wrap: break-word;
         &:hover { color: $ann-blue; text-decoration: underline; }
     }
     .tp-ann-cell-sub {
@@ -1944,7 +1958,8 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
         color: $ann-sub;
         font-size: 12.5px;
         white-space: pre-line;
-        overflow-wrap: anywhere;
+        word-break: normal;
+        overflow-wrap: break-word;
         &.is-inline { white-space: normal; }
     }
     .tp-ann-history .tp-ann-badge { margin-right: 4px; }
@@ -2036,6 +2051,7 @@ body:has(.tp-ann-shell) .o_main_navbar.tp-shell-navbar {
         .tp-ann-row-badges { justify-content: flex-start; }
         // tables become stacked cards
         .tp-ann-table {
+            min-width: 0;
             thead { display: none; }
             tr {
                 display: block;

@@ -14,7 +14,6 @@ Key guarantees enforced at ORM/backend level:
    conflict checks, or Agenda/Popover RPCs — showing strictly `'Bận'` for busy slots.
 """
 
-import base64
 import html
 import json
 import logging
@@ -1699,31 +1698,26 @@ class PersonalCalendarEvent(models.Model):
     @api.model
     def tp_upload_event_attachment(self, event_id, filename, base64_data, mimetype=""):
         """Attach a meeting document to `calendar.event` with `public=False`."""
+        from .schedule_attachments import _validate_meeting_file
+
         self.env["res.users"]._tp_require_internal_caller()
         ev = self.browse(int(event_id or 0)).exists()
         if not ev:
             raise MissingError(self.env._("Sự kiện lịch không tồn tại."))
         if not ev._tp_can_modify_event():
             raise AccessError(self.env._("Chỉ người chủ trì mới có quyền đính kèm tài liệu cho lịch này."))
-        clean_name = str(filename or "").strip() or "tai-lieu-hop"
-        if not base64_data:
-            raise ValidationError(self.env._("Nội dung tệp tải lên đang trống."))
-        try:
-            raw_bytes = base64.b64decode(base64_data, validate=False)
-        except Exception as exc:
-            raise ValidationError(self.env._("Không đọc được định dạng tệp tải lên.")) from exc
-        if len(raw_bytes) > MAX_EVENT_ATTACHMENT_BYTES:
-            raise ValidationError(self.env._("Dung lượng tệp vượt quá giới hạn 25 MB."))
+        clean_name, raw_bytes, safe_mime = _validate_meeting_file(self.env, filename, base64_data, mimetype)
         att_vals = {
             "name": clean_name,
             "raw": raw_bytes,
+            "mimetype": safe_mime,
             "res_model": "calendar.event",
             "res_id": ev.id,
             "public": False,
+            "access_token": False,
             "company_id": self.env.company.id,
+            "tp_meeting_doc_stage": "pre_meeting",
         }
-        if mimetype:
-            att_vals["mimetype"] = str(mimetype)
         att = self.env["ir.attachment"].create(att_vals)
         return {
             "id": att.id,

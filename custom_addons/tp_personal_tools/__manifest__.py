@@ -1,7 +1,7 @@
 # Part of TANPHAT ONE. License LGPL-3 (see LICENSE of the Odoo distribution).
 {
     "name": "TPD Holding — Công cụ cá nhân (Việc cá nhân, Lịch làm việc, Lịch họp và công tác, Trao đổi)",
-    "version": "20.0.3.1.0",
+    "version": "20.0.3.2.0",
     "category": "Productivity",
     "summary": "Không gian Việc cá nhân, Lịch làm việc và Trao đổi đồng bộ thương hiệu TPD Holding",
     "author": "TANPHAT ONE",
@@ -52,6 +52,8 @@
             "tp_personal_tools/static/src/calendar/personal_calendar_view.scss",
             "tp_personal_tools/static/src/schedule/schedule_shared.js",
             "tp_personal_tools/static/src/schedule/schedule_shared.xml",
+            "tp_personal_tools/static/src/schedule/schedule_attachments.js",
+            "tp_personal_tools/static/src/schedule/schedule_attachments.xml",
             "tp_personal_tools/static/src/schedule/schedule_charts.js",
             "tp_personal_tools/static/src/schedule/schedule_charts.xml",
             "tp_personal_tools/static/src/schedule/schedule_views.js",

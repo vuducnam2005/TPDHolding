@@ -101,6 +101,28 @@
                     <div t-if="this.state.scheduleEvent.when_label"><i class="oi me-1" data-icon="schedule" aria-hidden="true"/><t t-out="this.state.scheduleEvent.when_label"/></div>
                     <div t-if="this.state.scheduleEvent.place"><i class="oi me-1" data-icon="location_on" aria-hidden="true"/><t t-out="this.state.scheduleEvent.place"/></div>
                     <div t-if="this.state.scheduleEvent.host"><i class="oi me-1" data-icon="person" aria-hidden="true"/>Chủ trì: <t t-out="this.state.scheduleEvent.host"/></div>
+                    <div t-if="this.state.scheduleEvent.attachment_count" class="tp-todo-schedule-docs">
+                        <div t-if="this.state.scheduleEvent.pre_attachments and this.state.scheduleEvent.pre_attachments.length" class="tp-todo-schedule-doc-group">
+                            <div class="tp-todo-schedule-doc-title"><i class="oi me-1" data-icon="attach_file" aria-hidden="true"/>Tài liệu chuẩn bị (<t t-out="this.state.scheduleEvent.pre_attachments.length"/>)</div>
+                            <ul class="tp-todo-schedule-doc-list">
+                                <li t-foreach="this.state.scheduleEvent.pre_attachments" t-as="doc" t-key="doc.id" class="tp-todo-schedule-doc-item">
+                                    <span class="tp-sg-file-badge is-xs" t-att-class="'is-' + (doc.file_kind || 'file')" t-out="doc.file_badge or 'FILE'"/>
+                                    <a t-att-href="doc.download_url" t-att-download="doc.name" t-att-title="doc.name" class="tp-todo-schedule-doc-link" t-out="doc.name"/>
+                                    <span class="tp-todo-schedule-doc-size" t-out="this.formatBytes(doc.file_size)"/>
+                                </li>
+                            </ul>
+                        </div>
+                        <div t-if="this.state.scheduleEvent.post_attachments and this.state.scheduleEvent.post_attachments.length" class="tp-todo-schedule-doc-group is-post">
+                            <div class="tp-todo-schedule-doc-title"><i class="oi me-1" data-icon="description" aria-hidden="true"/>Tài liệu sau cuộc họp (<t t-out="this.state.scheduleEvent.post_attachments.length"/>)</div>
+                            <ul class="tp-todo-schedule-doc-list">
+                                <li t-foreach="this.state.scheduleEvent.post_attachments" t-as="doc" t-key="doc.id" class="tp-todo-schedule-doc-item">
+                                    <span class="tp-sg-file-badge is-xs" t-att-class="'is-' + (doc.file_kind || 'file')" t-out="doc.file_badge or 'FILE'"/>
+                                    <a t-att-href="doc.download_url" t-att-download="doc.name" t-att-title="doc.name" class="tp-todo-schedule-doc-link" t-out="doc.name"/>
+                                    <span class="tp-todo-schedule-doc-size" t-out="this.formatBytes(doc.file_size)"/>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
                     <button t-if="this.state.scheduleEvent.event_id" type="button" class="tp-pt-btn tp-pt-btn-sm mt-1" t-on-click="() => this.openSourceSchedule()">
                         <i class="oi" data-icon="event_available" aria-hidden="true"/><span>Xem lịch họp &amp; công tác</span>
                     </button>

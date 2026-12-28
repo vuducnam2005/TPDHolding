@@ -118,6 +118,7 @@
                     <span t-if="it.partner_unit"><i class="oi" data-icon="handshake" aria-hidden="true"/><t t-out="it.partner_unit"/></span>
                     <span t-if="it.host"><i class="oi" data-icon="person" aria-hidden="true"/>Chủ trì: <b t-out="it.host.name"/></span>
                     <SchedulePeople t-if="it.member_count" item="it"/>
+                    <ScheduleDocBadges t-if="it.attachment_count" item="it"/>
                     <span t-if="it.recurrency"><i class="oi" data-icon="repeat" aria-hidden="true"/>Lặp lại</span>
                 </div>
             </div>

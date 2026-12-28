@@ -650,19 +650,24 @@
         }
 
         .tp-cal-ag-time {
-            width: 138px;
+            width: 142px;
             flex-shrink: 0;
             display: flex;
             flex-direction: column;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
 
             .tp-cal-ag-clock {
                 font-size: 14px;
                 font-weight: 700;
                 color: var(--tp-pt-navy);
+                white-space: nowrap;
             }
             .tp-cal-ag-cal {
                 font-size: 12px;
                 color: var(--tp-pt-text-muted);
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
         }
 
@@ -670,12 +675,16 @@
             font-size: 15px;
             font-weight: 650;
             color: var(--tp-pt-text);
+            word-break: normal;
+            overflow-wrap: break-word;
         }
 
         .tp-cal-ag-meta {
             font-size: 13px;
             color: var(--tp-pt-text-muted);
             margin-top: 3px;
+            word-break: normal;
+            overflow-wrap: break-word;
         }
 
         .tp-cal-ag-actions {
@@ -733,6 +742,10 @@
 }
 
 .tp-cal-att-badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
     font-size: 11.5px;
     font-weight: 600;
     padding: 2px 8px;
@@ -753,6 +766,10 @@
 }
 
 .tp-cal-mini-badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
     font-size: 11.5px;
     font-weight: 600;
     padding: 1px 7px;

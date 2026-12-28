@@ -100,27 +100,51 @@
                 </header>
                 <div class="tp-sg-table-wrap">
                     <table class="tp-sg-table is-official">
+                        <colgroup>
+                            <col class="tp-sg-col-day"/>
+                            <col class="tp-sg-col-session"/>
+                            <col class="tp-sg-col-time"/>
+                            <col class="tp-sg-col-scope"/>
+                            <col class="tp-sg-col-title"/>
+                            <col class="tp-sg-col-host"/>
+                            <col class="tp-sg-col-attendance"/>
+                            <col class="tp-sg-col-place"/>
+                            <col class="tp-sg-col-notes"/>
+                            <col class="tp-sg-col-status"/>
+                        </colgroup>
                         <thead><tr>
-                            <th scope="col">Thứ / Ngày</th><th scope="col">Buổi</th><th scope="col">Thời gian</th><th scope="col">Phạm vi</th>
-                            <th scope="col">Nội dung họp &amp; Công tác</th><th scope="col">Chủ trì / Trưởng đoàn</th><th scope="col">Thành phần tham dự</th>
-                            <th scope="col">Địa điểm / Phòng họp</th><th scope="col">Chuẩn bị / Ghi chú</th><th scope="col">Trạng thái</th>
+                            <th scope="col" class="is-daycell-h">Thứ / Ngày</th>
+                            <th scope="col" class="is-session-h">Buổi</th>
+                            <th scope="col" class="is-time-h">Thời gian</th>
+                            <th scope="col" class="is-scope-h">Phạm vi</th>
+                            <th scope="col" class="is-title-h">Nội dung họp &amp; Công tác</th>
+                            <th scope="col" class="is-host-h">Chủ trì / Trưởng đoàn</th>
+                            <th scope="col" class="is-attendance-h">Thành phần tham dự</th>
+                            <th scope="col" class="is-place-h">Địa điểm / Phòng họp</th>
+                            <th scope="col" class="is-notes-h">Chuẩn bị / Tài liệu / Ghi chú</th>
+                            <th scope="col" class="is-status-h">Trạng thái</th>
                         </tr></thead>
                         <tbody>
-                            <tr t-foreach="this.rows()" t-as="r" t-key="r.key" t-att-class="{'is-day': r.daySpan, 'is-today': r.day.is_today, 'is-none': !r.item}">
+                            <tr t-foreach="this.rows()" t-as="r" t-key="r.key" t-att-class="{'is-day': r.daySpan, 'is-today': r.day.is_today, 'is-none': !r.item, 'is-live': r.item and r.item.status === 'ongoing'}">
                                 <th t-if="r.daySpan" scope="rowgroup" class="is-daycell" t-att-rowspan="r.daySpan"><t t-out="r.day.weekday"/><small t-out="r.day.label"/></th>
                                 <th t-if="r.sessionSpan" scope="rowgroup" class="is-session" t-att-rowspan="r.sessionSpan" t-out="r.session.label"/>
                                 <t t-if="r.item">
                                     <td class="is-time" data-label="Thời gian"><t t-out="r.item.row_time"/></td>
-                                    <td data-label="Phạm vi"><span class="tp-sg-scope" t-att-data-scope="r.item.scope"><t t-out="r.item.scope_label"/></span></td>
+                                    <td class="is-scope" data-label="Phạm vi"><span class="tp-sg-scope" t-att-data-scope="r.item.scope"><t t-out="r.item.scope_label"/></span></td>
                                     <td class="is-title" data-label="Nội dung">
                                         <button type="button" class="tp-sg-row-title" t-on-click="() => this.props.api.openDetail(r.item.id)"><i t-if="r.item.is_private" class="oi" data-icon="lock" aria-hidden="true"/><t t-out="r.item.title"/></button>
                                         <small t-if="r.item.category_label" t-out="r.item.category_label"/>
                                     </td>
-                                    <td data-label="Chủ trì"><t t-out="r.item.host ? r.item.host.name : '—'"/></td>
-                                    <td data-label="Thành phần"><t t-out="r.item.attendance.join(', ') || '—'"/></td>
-                                    <td data-label="Địa điểm" t-att-class="{'is-empty': !r.item.has_place}"><t t-out="r.item.place || '—'"/><small t-if="r.item.partner_unit" t-out="r.item.partner_unit"/></td>
-                                    <td class="is-notes" data-label="Chuẩn bị / Ghi chú"><t t-if="r.item.preparation"><t t-out="r.item.preparation"/></t><small t-if="r.item.notes" t-out="r.item.notes"/><t t-if="!r.item.preparation and !r.item.notes">—</t></td>
-                                    <td data-label="Trạng thái"><ScheduleBadges item="r.item"/></td>
+                                    <td class="is-host" data-label="Chủ trì"><t t-out="r.item.host ? r.item.host.name : '—'"/></td>
+                                    <td class="is-attendance" data-label="Thành phần"><ScheduleAttendanceCell items="r.item.attendance" limit="3"/></td>
+                                    <td class="is-place" data-label="Địa điểm" t-att-class="{'is-empty': !r.item.has_place}"><t t-out="r.item.place || '—'"/><small t-if="r.item.partner_unit" t-out="r.item.partner_unit"/></td>
+                                    <td class="is-notes" data-label="Chuẩn bị / Tài liệu">
+                                        <div t-if="r.item.preparation" class="tp-sg-note-line" t-out="r.item.preparation"/>
+                                        <small t-if="r.item.notes" t-out="r.item.notes"/>
+                                        <ScheduleDocBadges t-if="r.item.attachment_count" item="r.item"/>
+                                        <span t-if="!r.item.preparation and !r.item.notes and !r.item.attachment_count" class="is-empty">—</span>
+                                    </td>
+                                    <td class="is-status" data-label="Trạng thái"><ScheduleBadges item="r.item"/></td>
                                 </t>
                                 <td t-else="" colspan="8" class="is-nothing">Không có lịch</td>
                             </tr>
@@ -155,19 +179,38 @@
             <section t-else="" class="tp-sg-card">
                 <div t-if="d.items.length" class="tp-sg-table-wrap">
                     <table class="tp-sg-table is-external">
+                        <colgroup>
+                            <col class="tp-sg-ext-time"/>
+                            <col class="tp-sg-ext-title"/>
+                            <col class="tp-sg-ext-cat"/>
+                            <col class="tp-sg-ext-place"/>
+                            <col class="tp-sg-ext-host"/>
+                            <col class="tp-sg-ext-people"/>
+                            <col class="tp-sg-ext-status"/>
+                            <col class="tp-sg-ext-actions"/>
+                        </colgroup>
                         <thead><tr>
-                            <th scope="col">Thời gian</th><th scope="col">Nội dung</th><th scope="col">Loại hình</th><th scope="col">Địa điểm / Đơn vị</th>
-                            <th scope="col">Chủ trì / Trưởng đoàn</th><th scope="col">Thành viên</th><th scope="col">Trạng thái</th><th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                            <th scope="col" class="is-time-h">Thời gian</th>
+                            <th scope="col" class="is-title-h">Nội dung</th>
+                            <th scope="col" class="is-cat-h">Loại hình</th>
+                            <th scope="col" class="is-place-h">Địa điểm / Đơn vị</th>
+                            <th scope="col" class="is-host-h">Chủ trì / Trưởng đoàn</th>
+                            <th scope="col" class="is-people-h">Thành viên</th>
+                            <th scope="col" class="is-status-h">Trạng thái</th>
+                            <th scope="col" class="is-actions-h"><span class="visually-hidden">Thao tác</span></th>
                         </tr></thead>
                         <tbody>
                             <tr t-foreach="d.items" t-as="it" t-key="it.id" t-att-class="{'is-live': it.status === 'ongoing'}">
-                                <td class="is-time" data-label="Thời gian"><t t-out="it.date_label"/><small t-out="it.time_label"/></td>
-                                <td class="is-title" data-label="Nội dung"><button type="button" class="tp-sg-row-title" t-on-click="() => this.props.api.openDetail(it.id)"><i t-if="it.is_private" class="oi" data-icon="lock" aria-hidden="true"/><t t-out="it.title"/></button></td>
-                                <td data-label="Loại hình"><t t-out="it.category_label || '—'"/></td>
-                                <td data-label="Địa điểm" t-att-class="{'is-empty': !it.has_place}"><span t-if="it.place" class="tp-sg-place"><i class="oi" data-icon="location_on" aria-hidden="true"/><t t-out="it.place"/></span><t t-else="">—</t><small t-if="it.partner_unit" t-out="it.partner_unit"/></td>
-                                <td data-label="Chủ trì"><t t-out="it.host ? it.host.name : '—'"/></td>
-                                <td data-label="Thành viên"><SchedulePeople t-if="it.member_count" item="it"/><t t-else="">—</t></td>
-                                <td data-label="Trạng thái"><ScheduleBadges item="it"/></td>
+                                <td class="is-time" data-label="Thời gian"><span class="tp-sg-time-date" t-out="it.date_label"/><small class="tp-sg-time-slot" t-out="it.time_label"/></td>
+                                <td class="is-title" data-label="Nội dung">
+                                    <button type="button" class="tp-sg-row-title" t-on-click="() => this.props.api.openDetail(it.id)"><i t-if="it.is_private" class="oi" data-icon="lock" aria-hidden="true"/><t t-out="it.title"/></button>
+                                    <div t-if="it.attachment_count" class="tp-sg-title-docs"><ScheduleDocBadges item="it"/></div>
+                                </td>
+                                <td class="is-cat" data-label="Loại hình"><t t-out="it.category_label || '—'"/></td>
+                                <td class="is-place" data-label="Địa điểm" t-att-class="{'is-empty': !it.has_place}"><span t-if="it.place" class="tp-sg-place"><i class="oi" data-icon="location_on" aria-hidden="true"/><t t-out="it.place"/></span><t t-else="">—</t><small t-if="it.partner_unit" t-out="it.partner_unit"/></td>
+                                <td class="is-host" data-label="Chủ trì"><t t-out="it.host ? it.host.name : '—'"/></td>
+                                <td class="is-people" data-label="Thành viên"><SchedulePeople t-if="it.member_count" item="it"/><t t-else="">—</t></td>
+                                <td class="is-status" data-label="Trạng thái"><ScheduleBadges item="it"/></td>
                                 <td class="is-actions"><button t-if="it.can_edit" type="button" class="tp-rb-btn is-sm" t-on-click="() => this.props.api.openForm({ eventId: it.id })">Sửa</button></td>
                             </tr>
                         </tbody>

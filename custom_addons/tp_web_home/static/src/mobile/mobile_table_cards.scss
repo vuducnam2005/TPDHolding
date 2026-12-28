@@ -92,7 +92,16 @@
                     text-align: left !important;
                     white-space: normal;
                     overflow: visible;
-                    overflow-wrap: anywhere;
+                    word-break: normal;
+                    overflow-wrap: break-word;
+
+                    .badge,
+                    .o_badge {
+                        display: inline-flex;
+                        align-items: center;
+                        white-space: nowrap;
+                        max-width: 100%;
+                    }
 
                     &::before {
                         content: attr(data-label);

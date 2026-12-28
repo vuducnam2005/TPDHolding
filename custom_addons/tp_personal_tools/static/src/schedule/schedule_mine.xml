@@ -24,6 +24,7 @@
                 </ul>
                 <div class="tp-sg-focus-foot">
                     <SchedulePeople t-if="it.member_count" item="it" max="6"/>
+                    <ScheduleDocBadges t-if="it.attachment_count" item="it"/>
                     <button type="button" class="tp-rb-btn tp-sg-focus-btn" t-on-click="() => this.props.api.openDetail(it.id)">Xem chi tiết</button>
                 </div>
             </div>
@@ -119,6 +120,7 @@
                                                 <span t-if="it.partner_unit"><i class="oi" data-icon="handshake" aria-hidden="true"/><t t-out="it.partner_unit"/></span>
                                                 <span t-if="it.host"><i class="oi" data-icon="person" aria-hidden="true"/>Chủ trì: <b t-out="it.host.name"/></span>
                                                 <SchedulePeople t-if="it.member_count" item="it"/>
+                                                <ScheduleDocBadges t-if="it.attachment_count" item="it"/>
                                                 <span t-if="it.recurrency"><i class="oi" data-icon="repeat" aria-hidden="true"/>Lặp lại</span>
                                             </div>
                                             <p t-if="it.preparation" class="tp-sg-tl-note"><b>Chuẩn bị:</b> <t t-out="it.preparation"/></p>

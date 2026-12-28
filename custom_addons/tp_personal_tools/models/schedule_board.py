@@ -199,7 +199,7 @@ class CalendarEventScheduleBoard(models.Model):
             out[ev.id] = list(people.values())
         return out
 
-    def _tp_sched_item(self, ctx, people, full=False):
+    def _tp_sched_item(self, ctx, people, full=False, att_info=None):
         """One schedule for the caller; a hidden private one keeps only its slot, scope and room."""
         self.ensure_one()
         tz, now = ctx["tz"], ctx["now"]
@@ -247,16 +247,28 @@ class CalendarEventScheduleBoard(models.Model):
             "is_mine": False,
             "can_edit": False,
             "can_complete": False,
+            "can_manage_attachments": False,
+            "pre_attachment_count": 0,
+            "post_attachment_count": 0,
+            "attachment_count": 0,
+            "pre_attachments": [],
+            "post_attachments": [],
             "recurrency": False,
             "write_date": "",
         }
         if hidden:
             return item
         can_edit = bool(caller._tp_can_modify_event())
+        can_manage_atts = bool(caller._tp_can_manage_schedule_attachments())
         host = self.tp_host_employee_id
         host_card = next((p for p in people if host and p["employee_id"] == host.id), None)
         organizer = self.user_id or self.create_uid
         i_host = bool(host and host == ctx["my_employee"])
+        att_bucket = att_info or {"pre": [], "post": [], "pre_count": 0, "post_count": 0}
+        pre_count = int(att_bucket.get("pre_count", 0))
+        post_count = int(att_bucket.get("post_count", 0))
+        pre_list = [dict(r, can_delete=can_manage_atts) for r in att_bucket.get("pre", [])] if full else []
+        post_list = [dict(r, can_delete=can_manage_atts) for r in att_bucket.get("post", [])] if full else []
         item.update(
             title=self.name or "",
             category=self.tp_schedule_category or "",
@@ -274,6 +286,12 @@ class CalendarEventScheduleBoard(models.Model):
             is_mine=ctx["uid"] in (organizer.id, self.create_uid.id) or i_host or ctx["me"] in self.partner_ids,
             can_edit=can_edit,
             can_complete=status == "ongoing" and (can_edit or i_host),
+            can_manage_attachments=can_manage_atts,
+            pre_attachment_count=pre_count,
+            post_attachment_count=post_count,
+            attachment_count=pre_count + post_count,
+            pre_attachments=pre_list,
+            post_attachments=post_list,
             recurrency=bool(self.recurrency),
             write_date=self._tp_write_date_token() if can_edit else "",
         )
@@ -322,7 +340,8 @@ class CalendarEventScheduleBoard(models.Model):
             dom &= Domain("tp_room_id", "=", filters["room_id"])
         events = self.sudo().search(dom, order="tp_booking_start asc, id asc", limit=MAX_EVENTS)._tp_sched_prefetch()
         people = events._tp_sched_people()
-        rows = [(ev._tp_sched_item(ctx, people[ev.id]), people[ev.id]) for ev in events]
+        att_map = events._tp_sched_attachments_map(include_rows=False)
+        rows = [(ev._tp_sched_item(ctx, people[ev.id], att_info=att_map.get(ev.id)), people[ev.id]) for ev in events]
         return [(item, crowd) for item, crowd in rows if self._tp_sched_match(item, crowd, filters)]
 
     @api.model
@@ -619,9 +638,9 @@ class CalendarEventScheduleBoard(models.Model):
         title = book.add_format(dict(base, font_size=15, bold=True, align="center"))
         sub = book.add_format(dict(base, italic=True, align="center"))
         columns = [
-            ("Thứ / Ngày", 13), ("Buổi", 8), ("Thời gian", 17), ("Phạm vi", 13), ("Nội dung họp & Công tác", 40),
+            ("Thứ / Ngày", 13), ("Buổi", 8), ("Thời gian", 17), ("Phạm vi", 14), ("Nội dung họp & Công tác", 40),
             ("Chủ trì / Trưởng đoàn", 22), ("Thành phần tham dự", 36), ("Địa điểm / Phòng họp", 28),
-            ("Chuẩn bị / Ghi chú", 28), ("Trạng thái", 14),
+            ("Chuẩn bị / Tài liệu / Ghi chú", 30), ("Trạng thái", 16),
         ]
         last = len(columns) - 1
         sheet.merge_range(0, 0, 0, last, f"TPD Holding — {data['heading']}", title)
@@ -642,6 +661,14 @@ class CalendarEventScheduleBoard(models.Model):
             for session in day["sessions"]:
                 session_start = row
                 for item in session["rows"]:
+                    doc_note = ""
+                    if item.get("attachment_count"):
+                        parts = []
+                        if item.get("pre_attachment_count"):
+                            parts.append(f"{item['pre_attachment_count']} tài liệu chuẩn bị")
+                        if item.get("post_attachment_count"):
+                            parts.append(f"{item['post_attachment_count']} tài liệu sau họp")
+                        doc_note = "Đính kèm: " + ", ".join(parts)
                     values = [
                         item["row_time"],
                         item["scope_label"],
@@ -649,7 +676,7 @@ class CalendarEventScheduleBoard(models.Model):
                         item["host"]["name"] if item["host"] else "",
                         ", ".join(item["attendance"]),
                         " · ".join(filter(None, [item["place"], item["partner_unit"]])),
-                        "\n".join(filter(None, [item["preparation"], item["notes"]])),
+                        "\n".join(filter(None, [item["preparation"], doc_note, item["notes"]])),
                         item["status_label"],
                     ]
                     for offset, value in enumerate(values):
@@ -757,10 +784,17 @@ class CalendarEventScheduleBoard(models.Model):
         def cards(events):
             events = events._tp_sched_prefetch()
             people = events._tp_sched_people()
+            att_map = events._tp_sched_attachments_map(include_rows=False)
             out = []
             for ev in events:
                 role = "host" if is_host(ev) else "created" if uid in (ev.user_id.id, ev.create_uid.id) else "joined"
-                out.append(dict(ev._tp_sched_item(ctx, people[ev.id]), my_role=role, my_role_label=ROLE_LABELS[role]))
+                out.append(
+                    dict(
+                        ev._tp_sched_item(ctx, people[ev.id], att_info=att_map.get(ev.id)),
+                        my_role=role,
+                        my_role_label=ROLE_LABELS[role],
+                    )
+                )
             return out
 
         # The week strip and its numbers ignore the list filters: they say what my week looks like.
@@ -855,7 +889,8 @@ class CalendarEventScheduleBoard(models.Model):
             raise MissingError(self.env._("Lịch họp / công tác không còn tồn tại."))
         ev = ev._tp_sched_prefetch()
         people = ev._tp_sched_people()[ev.id]
-        return ev._tp_sched_item(self._tp_sched_context(), people, full=True)
+        att_info = ev._tp_sched_attachments_map(include_rows=True).get(ev.id)
+        return ev._tp_sched_item(self._tp_sched_context(), people, full=True, att_info=att_info)
 
     @api.model
     def tp_schedule_form_defaults(self):
@@ -889,12 +924,18 @@ class CalendarEventScheduleBoard(models.Model):
         if ev.allday:
             st, en = st.replace(hour=8), (en - timedelta(days=1)).replace(hour=17, minute=30)
         host = ev.tp_host_employee_id
+        can_manage_atts = bool(ev.with_env(self.env)._tp_can_manage_schedule_attachments())
+        att_info = ev._tp_sched_attachments_map(include_rows=True).get(ev.id) or {"pre": [], "post": []}
         data.update(
             date=st.date().isoformat(),
             start_time=f"{st:%H:%M}",
             stop_date=en.date().isoformat(),
             stop_time=f"{en:%H:%M}",
             duration_minutes=int((en - st).total_seconds() // 60),
+            status=ev._tp_sched_status(),
+            can_manage_attachments=can_manage_atts,
+            pre_attachments=[dict(r, can_delete=can_manage_atts) for r in att_info["pre"]],
+            post_attachments=[dict(r, can_delete=can_manage_atts) for r in att_info["post"]],
             schedule={
                 "scope": ev.tp_schedule_scope or ("internal" if ev.tp_room_id else "external"),
                 "category": ev.tp_schedule_category or "",
@@ -950,7 +991,7 @@ class CalendarEventScheduleBoard(models.Model):
         )
         return [{"id": p.id, "name": p.display_name or p.name or ""} for p in found]
 
-    def _tp_sched_task_block(self, caller_env):
+    def _tp_sched_task_block(self, caller_env, att_info=None):
         """Facts of the schedule shown on the member's task (called on `_tp_sched_prefetch` records)."""
         self.ensure_one()
         scope = self.tp_schedule_scope
@@ -959,6 +1000,14 @@ class CalendarEventScheduleBoard(models.Model):
             return {"event_id": 0, "status": "cancelled", "status_label": "Lịch không còn hiệu lực"}
         status = self._tp_sched_status(now)
         hidden = self.with_env(caller_env)._check_private_event_conditions()
+        if hidden:
+            pre_docs, post_docs, pre_cnt, post_cnt = [], [], 0, 0
+        else:
+            bucket = att_info or self._tp_sched_attachments_map(caller_env=caller_env, include_rows=True).get(self.id) or {}
+            pre_docs = list(bucket.get("pre") or [])
+            post_docs = list(bucket.get("post") or [])
+            pre_cnt = int(bucket.get("pre_count", len(pre_docs)))
+            post_cnt = int(bucket.get("post_count", len(post_docs)))
         return {
             "event_id": self.id,
             "scope": scope,
@@ -970,4 +1019,9 @@ class CalendarEventScheduleBoard(models.Model):
             "has_place": not hidden and self._tp_sched_place() != NO_PLACE_LABEL,
             "host": "" if hidden else self._tp_sched_host_name(),
             "url": f"{SCHEDULE_URL}/{self.id}",
+            "pre_attachments": pre_docs,
+            "post_attachments": post_docs,
+            "pre_attachment_count": pre_cnt,
+            "post_attachment_count": post_cnt,
+            "attachment_count": pre_cnt + post_cnt,
         }

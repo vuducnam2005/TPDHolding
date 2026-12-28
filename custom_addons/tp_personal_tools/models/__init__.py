@@ -9,4 +9,5 @@ from . import personal_task
 from . import room_booking
 from . import room_settings
 from . import schedule
+from . import schedule_attachments
 from . import schedule_board

@@ -9,11 +9,17 @@
                     <button type="button" class="tp-rb-icon-btn" aria-label="Đóng" t-on-click="() => this.props.onClose()"><i class="oi" data-icon="close" aria-hidden="true"/></button>
                 </header>
                 <div class="tp-rb-dialog-body">
-                    <InlineErrors server="this.state.error or this.source.state.error" attempt="this.state.attempt || (this.source.state.error ? 1 : 0)" intro="'Chưa hoàn tất được thao tác'" note="'Nếu lỗi vẫn còn, hãy tải lại trang rồi thử lại.'"/>
+                    <InlineErrors errors="this.state.validationErrors"
+                                  server="this.state.error or this.source.state.error"
+                                  attempt="this.state.attempt || (this.source.state.error ? 1 : 0)"
+                                  intro="'Chưa hoàn tất được thao tác'"
+                                  note="'Nếu lỗi vẫn còn, hãy kiểm tra định dạng/dung lượng tệp hoặc tải lại trang.'"/>
                     <t t-if="!d and !this.source.state.error" t-call="tp_personal_tools.ScheduleSkeleton"/>
                     <t t-if="d">
-                        <ScheduleBadges item="d" scope="true" category="true"/>
-                        <dl class="tp-rb-dl">
+                        <div class="tp-sg-detail-headbar">
+                            <ScheduleBadges item="d" scope="true" category="true"/>
+                        </div>
+                        <dl class="tp-rb-dl tp-sg-detail-dl">
                             <dt>Thời gian</dt><dd t-out="d.range_label"/>
                             <dt t-out="d.scope === 'internal' ? 'Phòng họp' : 'Địa điểm'"/>
                             <dd t-att-class="{'is-empty': !d.has_place}"><t t-if="d.scope === 'external' and d.has_place">📍 </t><t t-out="d.place || 'Không hiển thị'"/></dd>
@@ -26,11 +32,83 @@
                             </t>
                         </dl>
                         <p t-if="d.is_private" class="tp-rb-note"><i class="oi" data-icon="visibility_off" aria-hidden="true"/> Lịch riêng tư: chỉ hiển thị khung giờ bận.</p>
-                        <div t-else="" class="tp-sg-members">
-                            <h3>Thành phần tham dự (<t t-out="d.member_count"/>)</h3>
-                            <ul><li t-foreach="this.members(d)" t-as="p" t-key="p.key"><img class="tp-sg-avatar" t-att-src="p.avatar_url" alt=""/><span><strong t-out="p.name"/><small t-out="[p.job, p.department].filter((x) => x).join(' · ')"/></span></li></ul>
-                            <button t-if="d.members.length > 8" type="button" class="tp-rb-link" t-on-click="() => (this.state.everyone = !this.state.everyone)"><t t-out="this.state.everyone ? 'Thu gọn' : 'Xem tất cả ' + d.members.length + ' người'"/></button>
-                        </div>
+                        <t t-else="">
+                            <!-- ==================== Tài liệu cuộc họp 2 giai đoạn ==================== -->
+                            <section class="tp-sg-docs-section" aria-label="Tài liệu cuộc họp">
+                                <div class="tp-sg-docs-group" id="tp_sg_detail_pre_docs">
+                                    <header class="tp-sg-docs-head">
+                                        <h3>
+                                            <i class="oi" data-icon="attach_file" aria-hidden="true"/>
+                                            <span>Tài liệu chuẩn bị cuộc họp</span>
+                                            <span class="tp-sg-doc-count" t-out="d.pre_attachment_count or 0"/>
+                                        </h3>
+                                        <button t-if="d.can_manage_attachments"
+                                                type="button"
+                                                class="tp-rb-btn is-sm tp-sg-docs-add-btn"
+                                                t-att-disabled="!!this.state.uploadingStage"
+                                                t-on-click="() => (this.state.showPreUploader = !this.state.showPreUploader)">
+                                            <i class="oi" t-att-data-icon="this.state.showPreUploader ? 'close' : 'add'" aria-hidden="true"/>
+                                            <span t-out="this.state.showPreUploader ? 'Đóng' : 'Thêm tệp'"/>
+                                        </button>
+                                    </header>
+                                    <ScheduleAttachmentDropzone t-if="d.can_manage_attachments and this.state.showPreUploader"
+                                                                stage="'pre_meeting'"
+                                                                compact="true"
+                                                                buttonLabel="'Chọn hoặc kéo thả tài liệu chuẩn bị vào đây'"
+                                                                hint="'Tối đa 25 MB/tệp · Hỗ trợ PDF, Word, Excel, Ảnh, CAD, ZIP'"
+                                                                uploading="this.state.uploadingStage === 'pre_meeting'"
+                                                                disabled="!!this.state.uploadingStage"
+                                                                onFiles="(files) => this.uploadFiles(d, 'pre_meeting', files)"
+                                                                onError="(errs) => this.onFileErrors('pre_meeting', errs)"/>
+                                    <ScheduleAttachmentList t-if="d.pre_attachments and d.pre_attachments.length"
+                                                            items="d.pre_attachments"
+                                                            canDelete="d.can_manage_attachments"
+                                                            busy="this.state.deletingAtt or !!this.state.uploadingStage"
+                                                            onDelete="(att) => this.deleteAttachment(d, att)"/>
+                                    <p t-elif="!this.state.showPreUploader" class="tp-sg-docs-empty">Chưa có tài liệu chuẩn bị đính kèm.</p>
+                                </div>
+
+                                <div class="tp-sg-docs-group is-post" t-att-class="{'is-prominent': this.isPostProminent(d)}" id="tp_sg_detail_post_docs">
+                                    <header class="tp-sg-docs-head">
+                                        <h3>
+                                            <i class="oi" data-icon="description" aria-hidden="true"/>
+                                            <span>Tài liệu sau cuộc họp <small>(Biên bản · Kết luận · Báo cáo)</small></span>
+                                            <span class="tp-sg-doc-count is-post" t-out="d.post_attachment_count or 0"/>
+                                        </h3>
+                                        <button t-if="d.can_manage_attachments and d.post_attachments and d.post_attachments.length"
+                                                type="button"
+                                                class="tp-rb-btn is-sm tp-sg-docs-add-btn is-post"
+                                                t-att-disabled="!!this.state.uploadingStage"
+                                                t-on-click="() => (this.state.showPostUploader = !this.state.showPostUploader)">
+                                            <i class="oi" t-att-data-icon="this.state.showPostUploader ? 'close' : 'add'" aria-hidden="true"/>
+                                            <span t-out="this.state.showPostUploader ? 'Đóng' : 'Bổ sung tệp'"/>
+                                        </button>
+                                    </header>
+                                    <ScheduleAttachmentDropzone t-if="d.can_manage_attachments and (!(d.post_attachments and d.post_attachments.length) or this.state.showPostUploader)"
+                                                                stage="'post_meeting'"
+                                                                accent="'post'"
+                                                                compact="!!(d.post_attachments and d.post_attachments.length)"
+                                                                buttonLabel="'+ Đính kèm biên bản / tài liệu kết quả sau cuộc họp'"
+                                                                hint="'Biên bản họp, thông báo kết luận, báo cáo, ảnh nghiệm thu… (Tự động báo thành viên tham gia)'"
+                                                                uploading="this.state.uploadingStage === 'post_meeting'"
+                                                                disabled="!!this.state.uploadingStage"
+                                                                onFiles="(files) => this.uploadFiles(d, 'post_meeting', files)"
+                                                                onError="(errs) => this.onFileErrors('post_meeting', errs)"/>
+                                    <ScheduleAttachmentList t-if="d.post_attachments and d.post_attachments.length"
+                                                            items="d.post_attachments"
+                                                            canDelete="d.can_manage_attachments"
+                                                            busy="this.state.deletingAtt or !!this.state.uploadingStage"
+                                                            onDelete="(att) => this.deleteAttachment(d, att)"/>
+                                    <p t-elif="!d.can_manage_attachments" class="tp-sg-docs-empty">Chưa có tài liệu kết quả sau cuộc họp.</p>
+                                </div>
+                            </section>
+
+                            <div class="tp-sg-members">
+                                <h3>Thành phần tham dự (<t t-out="d.member_count"/>)</h3>
+                                <ul><li t-foreach="this.members(d)" t-as="p" t-key="p.key"><img class="tp-sg-avatar" t-att-src="p.avatar_url" alt=""/><span><strong t-out="p.name"/><small t-out="[p.job, p.department].filter((x) => x).join(' · ')"/></span></li></ul>
+                                <button t-if="d.members.length > 8" type="button" class="tp-rb-link" t-on-click="() => (this.state.everyone = !this.state.everyone)"><t t-out="this.state.everyone ? 'Thu gọn' : 'Xem tất cả ' + d.members.length + ' người'"/></button>
+                            </div>
+                        </t>
                         <p t-if="d.recurrency" class="tp-rb-note"><i class="oi" data-icon="repeat" aria-hidden="true"/> Lịch lặp lại: thao tác tại đây chỉ áp dụng cho lần này.</p>
                     </t>
                 </div>

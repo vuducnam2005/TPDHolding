@@ -6,6 +6,7 @@ import { useService } from "@web/core/utils/hooks";
 import { MobileFilterToggle } from "@tp_web_home/mobile/mobile_filter_toggle";
 import { saveError } from "@tp_web_home/validation/validation";
 import { withRpcTimeout } from "../shared/rpc_timeout";
+import { ScheduleDocBadges } from "./schedule_attachments";
 
 // MEETING-SCHEDULE-GOV-001 — helpers and small parts shared by the pages of
 // "Đặt lịch họp và công tác". The server decides every number, status and mask.
@@ -437,7 +438,7 @@ export class SchedulePeople extends Component {
 /** One schedule as a card row: dashboard tracking blocks and "Lịch của tôi". */
 export class ScheduleRow extends Component {
     static template = "tp_personal_tools.ScheduleRow";
-    static components = { ScheduleBadges, SchedulePeople };
+    static components = { ScheduleBadges, ScheduleDocBadges, SchedulePeople };
     props = useProps();
 }
 

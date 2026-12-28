@@ -714,7 +714,12 @@ class PersonalProjectTask(models.Model):
         event_by_task = {t.id: t.sudo().tp_calendar_event_id.id for t in linked}
         Event = self.env["calendar.event"]
         events = Event.sudo().with_context(active_test=False).browse({e for e in event_by_task.values() if e})
-        blocks = {ev.id: ev._tp_sched_task_block(self.env) for ev in events._tp_sched_prefetch()}
+        prefetched = events._tp_sched_prefetch()
+        att_map = prefetched._tp_sched_attachments_map(caller_env=self.env, include_rows=True) if prefetched else {}
+        blocks = {
+            ev.id: ev._tp_sched_task_block(self.env, att_info=att_map.get(ev.id))
+            for ev in prefetched
+        }
         return {tid: blocks.get(eid) or {"event_id": 0, "status": "cancelled", "status_label": "Lịch đã bị xóa"}
                 for tid, eid in event_by_task.items()}
 

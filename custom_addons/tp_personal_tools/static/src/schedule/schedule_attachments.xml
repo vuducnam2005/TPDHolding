@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- ==================== File Card List ==================== -->
+    <t t-name="tp_personal_tools.ScheduleAttachmentList">
+        <ul t-if="this.props.items and this.props.items.length" class="tp-sg-file-list" t-att-class="{'is-compact': this.props.compact}">
+            <li t-foreach="this.props.items" t-as="att" t-key="att.id || att.key" class="tp-sg-file-card" t-att-class="{'is-queued': att.queued}">
+                <span class="tp-sg-file-badge" t-att-class="'is-' + (att.file_kind || 'file')" aria-hidden="true" t-out="att.file_badge || 'FILE'"/>
+                <div class="tp-sg-file-info">
+                    <span class="tp-sg-file-name" t-att-title="att.name" t-out="att.name"/>
+                    <small class="tp-sg-file-meta" t-out="this.metaLine(att)"/>
+                </div>
+                <div class="tp-sg-file-actions">
+                    <a t-if="!att.queued and att.can_preview and att.preview_url"
+                       class="tp-sg-file-act"
+                       t-att-href="att.preview_url"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       t-att-title="'Xem trước ' + att.name">
+                        <i class="oi" data-icon="visibility" aria-hidden="true"/>
+                        <span>Xem</span>
+                    </a>
+                    <a t-if="!att.queued and att.download_url"
+                       class="tp-sg-file-act is-download"
+                       t-att-href="att.download_url"
+                       t-att-download="att.name"
+                       t-att-title="'Tải xuống ' + att.name">
+                        <i class="oi" data-icon="download" aria-hidden="true"/>
+                        <span>Tải</span>
+                    </a>
+                    <button t-if="this.canDeleteItem(att)"
+                            type="button"
+                            class="tp-sg-file-act is-delete"
+                            t-att-disabled="this.props.busy"
+                            t-att-aria-label="'Xóa tệp ' + att.name"
+                            t-att-title="'Xóa tệp ' + att.name"
+                            t-on-click="() => this.props.onDelete(att)">
+                        <i class="oi" data-icon="delete" aria-hidden="true"/>
+                    </button>
+                </div>
+            </li>
+        </ul>
+    </t>
+
+    <!-- ==================== Modern Upload Dropzone ==================== -->
+    <t t-name="tp_personal_tools.ScheduleAttachmentDropzone">
+        <div class="tp-sg-dropzone"
+             t-att-class="{'is-dragover': this.state.dragOver, 'is-post': this.props.accent === 'post', 'is-compact': this.props.compact, 'is-disabled': this.props.disabled or this.props.uploading or this.state.reading}"
+             role="button"
+             tabindex="0"
+             t-att-aria-label="this.props.buttonLabel or 'Chọn tệp đính kèm'"
+             t-on-click="() => this.openPicker()"
+             t-on-keydown="(ev) => (ev.key === 'Enter' || ev.key === ' ') and (ev.preventDefault(), this.openPicker())"
+             t-on-dragenter="(ev) => this.onDragEnter(ev)"
+             t-on-dragover="(ev) => this.onDragOver(ev)"
+             t-on-dragleave="(ev) => this.onDragLeave(ev)"
+             t-on-drop="(ev) => this.onDrop(ev)">
+            <input type="file"
+                   class="visually-hidden"
+                   multiple="multiple"
+                   t-ref="this.inputRef"
+                   t-att-disabled="this.props.disabled or this.props.uploading"
+                   t-on-change="(ev) => this.onInputChange(ev)"/>
+            <span class="tp-sg-dropzone-ico" aria-hidden="true">
+                <i class="oi" t-att-data-icon="(this.props.uploading or this.state.reading) ? 'refresh' : (this.props.accent === 'post' ? 'upload_file' : 'attach_file')" t-att-class="{'is-spin': this.props.uploading or this.state.reading}"/>
+            </span>
+            <div class="tp-sg-dropzone-text">
+                <strong t-out="(this.props.uploading or this.state.reading) ? 'Đang xử lý tệp đính kèm…' : (this.props.buttonLabel or 'Bấm chọn tệp hoặc kéo &amp; thả vào đây')"/>
+                <small t-if="this.props.hint" t-out="this.props.hint"/>
+            </div>
+        </div>
+    </t>
+
+    <!-- ==================== Compact Single-Line Doc Chips ==================== -->
+    <t t-name="tp_personal_tools.ScheduleDocBadges">
+        <span t-if="this.total() > 0" class="tp-sg-doc-chips" t-att-title="this.tooltip()">
+            <span t-if="this.preCount() > 0 or !this.postCount()" class="tp-sg-doc-chip">
+                <i class="oi" data-icon="attach_file" aria-hidden="true"/>
+                <span><t t-out="this.total()"/> tệp</span>
+            </span>
+            <span t-if="this.postCount() > 0" class="tp-sg-doc-chip is-post">
+                <i class="oi" data-icon="description" aria-hidden="true"/>
+                <span t-out="this.postCount() === 1 ? 'Có tài liệu sau họp' : (this.postCount() + ' tài liệu sau họp')"/>
+            </span>
+        </span>
+    </t>
+
+    <!-- ==================== Smart Attendee Chips (Official Table) ==================== -->
+    <t t-name="tp_personal_tools.ScheduleAttendanceCell">
+        <t t-set="list" t-value="this.items()"/>
+        <div t-if="list.length" class="tp-sg-att-list" t-att-title="this.fullTitle()">
+            <span t-foreach="this.visible()" t-as="unit" t-key="unit + '_' + unit_index" class="tp-sg-att-chip" t-out="unit"/>
+            <button t-if="this.hiddenCount() > 0"
+                    type="button"
+                    class="tp-sg-att-more"
+                    t-att-aria-expanded="this.state.expanded ? 'true' : 'false'"
+                    t-on-click="(ev) => this.toggle(ev)"
+                    t-out="this.state.expanded ? 'Thu gọn' : ('+' + this.hiddenCount() + ' đơn vị')"/>
+        </div>
+        <span t-else="" class="is-empty">—</span>
+    </t>
+</templates>

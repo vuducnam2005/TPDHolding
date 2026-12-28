@@ -14,7 +14,7 @@
     color-scheme: light; --bs-body-color: #17324d; --bs-body-bg: #fff;
     // Keep absolute accessibility labels inside this scrollport, not the document body.
     position: relative;
-    height: 100%; overflow: auto; min-width: 0; padding: 20px 24px 32px; background: var(--att-bg);
+    height: 100%; overflow: auto; min-width: 0; padding: 20px 24px 84px; background: var(--att-bg);
     animation: o_tp_att_fade 200ms ease-out;
 
     h1 { font-size: 26px; font-weight: 700; margin: 0 0 4px; color: var(--att-navy); letter-spacing: -0.3px; }
@@ -91,7 +91,7 @@
     background: var(--att-soft); color: var(--att-navy);
 }
 .o_tp_att_badge {
-    display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
     background: var(--att-none-bg); color: var(--att-none);
     &.o_ok { background: var(--att-ok-bg); color: var(--att-ok); }
     &.o_info { background: var(--att-soft); color: var(--att-accent); }
@@ -103,9 +103,9 @@
 // Tables (day, period, person, history). Mobile turns rows into labelled cards.
 .o_tp_att_table_wrap { overflow: auto; background: var(--att-surface); border: 1px solid var(--att-line); border-radius: 12px; max-height: calc(100vh - 250px); }
 .o_tp_att_table {
-    width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; margin: 0;
-    thead th { position: sticky; top: 0; background: var(--att-head); color: var(--att-muted); font-weight: 600; font-size: 13px; z-index: 1; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--att-line); vertical-align: middle; text-align: left; }
+    width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; font-size: 14px; margin: 0;
+    thead th { position: sticky; top: 0; background: var(--att-head); color: var(--att-muted); font-weight: 600; font-size: 13px; white-space: nowrap; z-index: 1; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--att-line); vertical-align: middle; text-align: left; word-break: normal; overflow-wrap: break-word; }
     tbody th { font-weight: 500; color: var(--att-navy); }
     tbody tr:last-child > * { border-bottom: 0; }
     td { font-variant-numeric: tabular-nums; }
@@ -122,7 +122,7 @@
 .o_tp_att_empty { text-align: center !important; color: var(--att-muted); padding: 28px 12px !important; }
 .o_tp_att_late_none { color: var(--att-muted); font-size: 13px; }
 .o_tp_att_cell_note {
-    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
     background: var(--att-none-bg); color: var(--att-none);
     &.o_missing { background: var(--att-warn-bg); color: var(--att-warn); }
     &.o_review { background: var(--att-danger-bg); color: var(--att-danger); }
@@ -270,6 +270,7 @@
     // Rows become labelled cards; headers stay for screen readers via data-label.
     .o_tp_att_table_wrap { max-height: none; overflow: visible; background: none; border: 0; }
     .o_tp_att_table {
+        min-width: 0;
         thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
         tbody { display: grid; gap: 8px; }
         tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px;
@@ -326,7 +327,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 20px 24px 32px;
+    padding: 20px 24px 84px;
 
     &.o_tp_att_embedded {
         background: transparent;

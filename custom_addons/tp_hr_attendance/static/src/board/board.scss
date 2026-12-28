@@ -19,10 +19,13 @@
         font-size: 12.5px;
 
         th, td {
+            box-sizing: border-box;
             border-right: 1px solid #cbd5e1;
             border-bottom: 1px solid #cbd5e1;
             padding: 4px 7px;
             vertical-align: middle;
+            word-break: normal;
+            overflow-wrap: break-word;
         }
 
         thead th {
@@ -51,9 +54,9 @@
         }
         thead .o_col_name { text-align: left; }
         .o_col_machine { min-width: 48px; text-align: center; }
-        .o_col_title { min-width: 92px; max-width: 160px; text-align: center; }
-        .o_col_io { width: 44px; min-width: 44px; max-width: 44px; text-align: center; font-weight: 600; }
-        .o_col_day, .o_matrix_cell { min-width: 50px; text-align: center; font-variant-numeric: tabular-nums; }
+        .o_col_title { min-width: 96px; max-width: 170px; text-align: center; word-break: normal; overflow-wrap: break-word; }
+        .o_col_io { width: 44px; min-width: 44px; max-width: 44px; text-align: center; font-weight: 600; white-space: nowrap; }
+        .o_col_day, .o_matrix_cell { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .o_matrix_cell { height: 25px; padding: 2px 7px; }
         .o_col_late_group, .o_matrix_late, .o_matrix_absent { min-width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
         .o_col_note, .o_matrix_note { min-width: 240px; max-width: 380px; }

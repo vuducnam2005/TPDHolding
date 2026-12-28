@@ -847,10 +847,11 @@
         border-bottom: 1px solid var(--rb-line);
         h2 {
             margin: 0;
-            font-size: 17px;
+            font-size: 17.5px;
             font-weight: 700;
             color: var(--tp-pt-navy, #16345b);
-            overflow-wrap: anywhere;
+            word-break: normal;
+            overflow-wrap: break-word;
         }
     }
     .tp-rb-dialog-body {
@@ -889,7 +890,8 @@
         dd {
             margin: 0;
             font-weight: 600;
-            overflow-wrap: anywhere;
+            word-break: normal;
+            overflow-wrap: break-word;
         }
     }
     .is-detail .tp-rb-note {
@@ -916,19 +918,20 @@
         flex-direction: column;
         gap: 12px;
         margin: 0;
-        padding: 12px 14px 14px;
-        border: 1px solid var(--rb-line);
-        border-radius: 10px;
+        padding: 14px 16px 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fafcff;
         legend {
             float: none;
             width: auto;
             margin: 0 0 -4px;
-            padding: 0 6px;
+            padding: 0 8px;
             font-size: 12px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            color: var(--rb-muted);
+            color: #475569;
         }
     }
     .tp-rb-grid2 {
@@ -1082,7 +1085,7 @@
     // ------------------------------------------------------------------ responsive
     &.is-mobile {
         .tp-rb-main {
-            padding: 14px 16px 28px;
+            padding: 14px 16px 88px;
         }
         .tp-rb-title {
             font-size: 19px;

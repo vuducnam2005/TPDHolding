@@ -2,6 +2,7 @@
 import { Component, onWillDestroy, proxy, useProps } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
+import { ScheduleDocBadges } from "./schedule_attachments";
 import {
     addDaysIso,
     durationLabel,
@@ -33,7 +34,7 @@ const pad = (n) => String(n).padStart(2, "0");
 /** Big card on top: countdown to the next schedule, or the time left of the running one. */
 export class ScheduleFocus extends Component {
     static template = "tp_personal_tools.ScheduleFocus";
-    static components = { SchedulePeople };
+    static components = { ScheduleDocBadges, SchedulePeople };
     props = useProps();
 
     setup() {
@@ -88,7 +89,7 @@ export class ScheduleProgress extends Component {
 export class ScheduleMine extends ScheduleView {
     static template = "tp_personal_tools.ScheduleMine";
     static components = {
-        InlineErrors, ScheduleBadges, ScheduleCount, ScheduleFilters, ScheduleFocus, SchedulePager, SchedulePeople, ScheduleProgress,
+        InlineErrors, ScheduleBadges, ScheduleCount, ScheduleDocBadges, ScheduleFilters, ScheduleFocus, SchedulePager, SchedulePeople, ScheduleProgress,
     };
 
     setup() {

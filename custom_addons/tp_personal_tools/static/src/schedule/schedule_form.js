@@ -10,6 +10,7 @@ import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
 import { TpMeetingParticipantPicker } from "../shared/meeting_participant_picker";
 import { withRpcTimeout } from "../shared/rpc_timeout";
+import { ScheduleAttachmentDropzone, ScheduleAttachmentList } from "./schedule_attachments";
 import { durationLabel, endInfo, fmtDate, hhmm, minutesOf, placeLabel, ScheduleLookup } from "./schedule_shared";
 
 const SCOPES = [
@@ -40,7 +41,14 @@ export function confirmDialog(dialog, body, { title, confirmLabel, cancelLabel =
 /** One booking form for both scopes. The server validates again and decides under the room lock. */
 export class ScheduleForm extends Component {
     static template = "tp_personal_tools.ScheduleForm";
-    static components = { InlineErrors, ScheduleLookup, TpMeetingParticipantPicker, TpTime24Field };
+    static components = {
+        InlineErrors,
+        ScheduleAttachmentDropzone,
+        ScheduleAttachmentList,
+        ScheduleLookup,
+        TpMeetingParticipantPicker,
+        TpTime24Field,
+    };
     props = useProps();
 
     setup() {
@@ -65,9 +73,17 @@ export class ScheduleForm extends Component {
             people: [],
             checking: false,
             busy: false,
+            deletingAtt: false,
             attempt: 0,
             serverError: null,
             conflict: null,
+            eventStatus: "",
+            canManageAttachments: true,
+            existingPre: [],
+            existingPost: [],
+            queuedPre: [],
+            queuedPost: [],
+            attErrors: [],
         });
         this._baseline = this._snapshot();
         this._token = uuid(); // one token per opened form: a retried save never books twice
@@ -186,6 +202,10 @@ export class ScheduleForm extends Component {
                 writeDate: d.write_date || "",
                 recurrency: Boolean(d.recurrency),
             });
+            this.state.eventStatus = d.status || "";
+            this.state.canManageAttachments = Boolean(d.can_manage_attachments ?? d.can_edit);
+            this.state.existingPre = d.pre_attachments || [];
+            this.state.existingPost = d.post_attachments || [];
             this._baseline = this._snapshot();
             this.scheduleCheck(0);
         } catch (err) {
@@ -204,7 +224,78 @@ export class ScheduleForm extends Component {
     }
 
     dirty() {
-        return !this.state.loading && !this.state.loadError && this._snapshot() !== this._baseline;
+        const hasQueued = this.state.queuedPre.length > 0 || this.state.queuedPost.length > 0;
+        return !this.state.loading && !this.state.loadError && (this._snapshot() !== this._baseline || hasQueued);
+    }
+
+    // ------------------------------------------------------------------ attachments
+    preAttachmentItems() {
+        return [...this.state.existingPre, ...this.state.queuedPre];
+    }
+
+    postAttachmentItems() {
+        return [...this.state.existingPost, ...this.state.queuedPost];
+    }
+
+    onQueueFiles(stage, files) {
+        this.state.attErrors = [];
+        const target = stage === "post_meeting" ? this.state.queuedPost : this.state.queuedPre;
+        for (const item of files) {
+            target.push({ ...item, stage });
+        }
+    }
+
+    onFileErrors(stage, messages) {
+        const loc = stage === "post_meeting" ? "Tài liệu sau cuộc họp" : "Tài liệu chuẩn bị";
+        const anchor = stage === "post_meeting" ? "tp_sg_post_docs" : "tp_sg_pre_docs";
+        this.state.attErrors = (messages || []).map((message, idx) => ({
+            id: anchor,
+            label: `Tệp đính kèm (${idx + 1})`,
+            location: loc,
+            message,
+        }));
+        this.state.attempt++;
+    }
+
+    async onDeleteAttachment(stage, item) {
+        if (item.queued) {
+            if (stage === "post_meeting") {
+                this.state.queuedPost = this.state.queuedPost.filter((f) => f.key !== item.key);
+            } else {
+                this.state.queuedPre = this.state.queuedPre.filter((f) => f.key !== item.key);
+            }
+            return;
+        }
+        if (this.state.deletingAtt || !this.state.form.eventId) {
+            return;
+        }
+        const ok = await confirmDialog(this.dialog, `Xóa tài liệu “${item.name}” khỏi lịch này?`, {
+            title: "Xóa tài liệu đính kèm", confirmLabel: "Xóa tệp", cancelLabel: "Giữ lại",
+        });
+        if (!ok || this.tpScope.isDestroyed()) {
+            return;
+        }
+        this.state.deletingAtt = true;
+        this.state.serverError = null;
+        try {
+            const res = await this.orm.silent.call("calendar.event", "tp_schedule_delete_attachment", [
+                this.state.form.eventId,
+                item.id,
+            ]);
+            if (this.tpScope.isDestroyed()) { return; }
+            this.state.existingPre = res.pre_attachments || [];
+            this.state.existingPost = res.post_attachments || [];
+            this.notification.add("Đã xóa tài liệu đính kèm.", { type: "success" });
+            this.props.api.refresh();
+        } catch (err) {
+            if (this.tpScope.isDestroyed()) { return; }
+            this.state.serverError = saveError(err, { verb: "xóa tài liệu" });
+            this.state.attempt++;
+        } finally {
+            if (!this.tpScope.isDestroyed()) {
+                this.state.deletingAtt = false;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ fields
@@ -392,7 +483,7 @@ export class ScheduleForm extends Component {
             return [];
         }
         const f = this.state.form;
-        const errors = [];
+        const errors = [...this.state.attErrors];
         const add = (id, label, message) => errors.push({ id, label, location: "Thông tin lịch", message });
         if (!f.title.trim()) {
             add("tp_sg_title", "Nội dung", "Vui lòng nhập nội dung họp / công tác.");
@@ -422,6 +513,7 @@ export class ScheduleForm extends Component {
         if (this.state.busy || this.state.loading) {
             return; // double click: the first request is still running
         }
+        this.state.attErrors = [];
         this.state.attempt++;
         this.state.serverError = null;
         if (this.fieldErrors().length) {
@@ -429,6 +521,12 @@ export class ScheduleForm extends Component {
         }
         const f = this.state.form;
         const external = f.scope === "external";
+        const attachments = [...this.state.queuedPre, ...this.state.queuedPost].map((item) => ({
+            stage: item.stage,
+            name: item.name,
+            mimetype: item.mimetype,
+            base64: item.base64,
+        }));
         this.state.busy = true;
         this._checkSeq++;
         this.state.checking = false;
@@ -446,6 +544,7 @@ export class ScheduleForm extends Component {
                     privacy: f.privacy,
                     alarm_ids: f.alarmIds,
                     expected_write_date: f.writeDate,
+                    attachments,
                     schedule: {
                         scope: f.scope,
                         category: f.categories[f.scope],
@@ -466,6 +565,8 @@ export class ScheduleForm extends Component {
                 return;
             }
             saved = true;
+            this.state.queuedPre = [];
+            this.state.queuedPost = [];
             this.notification.add(f.eventId ? "Đã cập nhật lịch." : external ? "Đã đặt lịch ngoài công ty." : "Đã đặt phòng họp.", { type: "success" });
         } catch (err) {
             if (this.tpScope.isDestroyed()) { return; }

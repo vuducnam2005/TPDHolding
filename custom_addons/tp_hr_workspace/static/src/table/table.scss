@@ -11,9 +11,9 @@
     .o_list_renderer { margin: 0 20px 20px; width: auto; background: #fff; border: 1px solid #dce4ef; border-radius: 8px; }
     .o_list_table { color: #263b55; font-size: 14px; --Table-bg: #fff; --TableRow-bg: #fff; --TableRow-striped-bg: #fff; --TableRow-hover-bg: #f1f6fd; }
     .o_list_table thead { position: sticky; top: 0; z-index: 5; }
-    .o_list_table th { background: #eaf0f7; color: #183153; font-size: 13px; font-weight: 650; padding: 12px 10px; border-bottom: 1px solid #dce4ef; }
+    .o_list_table th { background: #eaf0f7; color: #183153; font-size: 13px; font-weight: 650; padding: 12px 10px; border-bottom: 1px solid #dce4ef; word-break: normal; overflow-wrap: break-word; }
     .o_list_table th .text-truncate { white-space: normal; overflow: visible; }
-    .o_list_table td { padding: 9px 10px; vertical-align: middle; border-right: 1px solid #edf1f6; border-bottom: 1px solid #e7edf5; }
+    .o_list_table td { padding: 9px 10px; vertical-align: middle; border-right: 1px solid #edf1f6; border-bottom: 1px solid #e7edf5; word-break: normal; overflow-wrap: break-word; }
     .o_data_row { min-height: 44px; transition: background-color 150ms; }
     .o_data_row [name="tp_employee_code"] { white-space: nowrap; min-width: 116px; font-variant-numeric: tabular-nums; }
     .o_data_row [name="name"] { min-width: 210px; }
@@ -23,7 +23,7 @@
     .o_data_row .o_list_button { min-width: 150px; }
     .o_data_cell .btn { white-space: nowrap; font-size: 13px; padding: 5px 8px; }
     .o_group_header { --TableRow-bg: #e8f5f4; --bs-table-bg: #e8f5f4; color: #0f766e; th, td { background: #e8f5f4; color: #0f766e; } }
-    .badge { border-radius: 5px; font-size: 12px; font-weight: 600; padding: 5px 8px; max-width: none; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 5px; font-size: 12px; font-weight: 600; padding: 4px 8px; max-width: none; white-space: nowrap; flex-shrink: 0; }
     .o_tp_hr_empty { margin: 0 20px; padding: 42px 20px; background: #fff; border: 1px dashed #c5d2e3; border-radius: 8px; text-align: center; > .oi { display: block; font-size: 36px; color: #7389a8; margin-bottom: 12px; } h2 { font-size: 20px; color: #183153; } p { font-size: 14px; color: #607087; margin: 10px auto 18px; max-width: 62ch; } }
     .o_tp_hr_empty + .o_list_renderer { display: none; }
     button, a, select { transition: background-color 150ms, border-color 150ms; &:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; } }
@@ -43,8 +43,20 @@
         overflow: auto;
         overflow-anchor: none;
         position: relative;
+        padding-bottom: 64px;
     }
-    .o_list_table { --TableRow-striped-bg: #fff; }
+    .o_list_table {
+        --TableRow-striped-bg: #fff;
+        .badge,
+        .o_badge,
+        .o_tp_hr_employment {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+    }
     .o_list_table thead {
         position: sticky;
         top: 0;

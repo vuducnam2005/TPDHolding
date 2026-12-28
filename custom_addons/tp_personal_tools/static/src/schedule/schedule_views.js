@@ -4,6 +4,7 @@ import { browser } from "@web/core/browser/browser";
 import { download } from "@web/core/network/download";
 import { InlineErrors } from "@tp_web_home/validation/inline_errors";
 import { saveError } from "@tp_web_home/validation/validation";
+import { ScheduleAttendanceCell, ScheduleDocBadges } from "./schedule_attachments";
 import { ScheduleBars, ScheduleColumns, ScheduleDonut, ScheduleRooms } from "./schedule_charts";
 import {
     num,
@@ -204,7 +205,14 @@ export class ScheduleDashboard extends ScheduleView {
 // ---------------------------------------------------------------------------
 export class ScheduleOfficial extends ScheduleView {
     static template = "tp_personal_tools.ScheduleOfficial";
-    static components = { InlineErrors, ScheduleBadges, ScheduleFilters, SchedulePeriod };
+    static components = {
+        InlineErrors,
+        ScheduleAttendanceCell,
+        ScheduleBadges,
+        ScheduleDocBadges,
+        ScheduleFilters,
+        SchedulePeriod,
+    };
 
     setup() {
         this.FILTERS = ["scope", "category", "status", "department_id", "room_id", "host_id"];
@@ -279,7 +287,7 @@ export class ScheduleOfficial extends ScheduleView {
 // ---------------------------------------------------------------------------
 export class ScheduleExternal extends ScheduleView {
     static template = "tp_personal_tools.ScheduleExternal";
-    static components = { InlineErrors, ScheduleBadges, ScheduleFilters, SchedulePager, SchedulePeople };
+    static components = { InlineErrors, ScheduleBadges, ScheduleDocBadges, ScheduleFilters, SchedulePager, SchedulePeople };
 
     setup() {
         this.STATUSES = STATUS_OPTIONS;

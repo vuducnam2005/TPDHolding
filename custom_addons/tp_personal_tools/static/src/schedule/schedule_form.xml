@@ -118,10 +118,43 @@
                     </fieldset>
 
                     <fieldset class="tp-rb-fieldset">
-                        <legend>Chuẩn bị và ghi chú</legend>
-                        <label class="tp-rb-field"><span>Tài liệu / công tác chuẩn bị</span>
+                        <legend>Chuẩn bị, tài liệu và ghi chú</legend>
+                        <label class="tp-rb-field"><span>Nội dung chuẩn bị trước cuộc họp</span>
                             <textarea class="tp-rb-input" rows="2" t-att-value="f.preparation" placeholder="VD: Bản vẽ, hồ sơ trình, xe đưa đón, máy chiếu…" t-on-input="(ev) => this.set('preparation', ev.target.value)"/></label>
-                        <label class="tp-rb-field"><span>Ghi chú</span>
+                        <div class="tp-rb-field tp-sg-doc-block" id="tp_sg_pre_docs">
+                            <span class="tp-sg-doc-block-label">
+                                <i class="oi" data-icon="attach_file" aria-hidden="true"/>Tài liệu chuẩn bị cuộc họp
+                                <span t-if="this.preAttachmentItems().length" class="tp-sg-doc-count" t-out="this.preAttachmentItems().length"/>
+                            </span>
+                            <ScheduleAttachmentDropzone stage="'pre_meeting'"
+                                                        buttonLabel="'Bấm chọn nhiều tệp hoặc kéo &amp; thả tài liệu chuẩn bị vào đây'"
+                                                        hint="'Đính kèm giấy mời, chương trình, tờ trình, bản vẽ… (PDF, Word, Excel, Ảnh, CAD, ZIP — Tối đa 25 MB/tệp)'"
+                                                        disabled="this.state.busy"
+                                                        onFiles="(files) => this.onQueueFiles('pre_meeting', files)"
+                                                        onError="(errs) => this.onFileErrors('pre_meeting', errs)"/>
+                            <ScheduleAttachmentList items="this.preAttachmentItems()"
+                                                    canDelete="this.state.canManageAttachments"
+                                                    busy="this.state.busy or this.state.deletingAtt"
+                                                    onDelete="(att) => this.onDeleteAttachment('pre_meeting', att)"/>
+                        </div>
+                        <div t-if="f.eventId" class="tp-rb-field tp-sg-doc-block is-post" id="tp_sg_post_docs">
+                            <span class="tp-sg-doc-block-label">
+                                <i class="oi" data-icon="description" aria-hidden="true"/>Tài liệu kết quả sau cuộc họp (Biên bản · Kết luận · Báo cáo)
+                                <span t-if="this.postAttachmentItems().length" class="tp-sg-doc-count is-post" t-out="this.postAttachmentItems().length"/>
+                            </span>
+                            <ScheduleAttachmentDropzone stage="'post_meeting'"
+                                                        accent="'post'"
+                                                        buttonLabel="'Đính kèm biên bản họp, thông báo kết luận, báo cáo, ảnh nghiệm thu…'"
+                                                        hint="'Tự động thông báo nội bộ tới thành viên tham dự khi lưu (Tối đa 25 MB/tệp)'"
+                                                        disabled="this.state.busy"
+                                                        onFiles="(files) => this.onQueueFiles('post_meeting', files)"
+                                                        onError="(errs) => this.onFileErrors('post_meeting', errs)"/>
+                            <ScheduleAttachmentList items="this.postAttachmentItems()"
+                                                    canDelete="this.state.canManageAttachments"
+                                                    busy="this.state.busy or this.state.deletingAtt"
+                                                    onDelete="(att) => this.onDeleteAttachment('post_meeting', att)"/>
+                        </div>
+                        <label class="tp-rb-field"><span>Ghi chú bổ sung</span>
                             <textarea class="tp-rb-input" rows="2" t-att-value="f.notes" t-on-input="(ev) => this.set('notes', ev.target.value)"/></label>
                         <div class="tp-rb-grid2">
                             <label class="tp-rb-field"><span>Quyền riêng tư</span>

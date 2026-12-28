@@ -171,7 +171,7 @@
 }
 
 // ------------------------------------------------------------------
-// 2. Native List Views (every uncustomized / standard Odoo list)
+// 2. Native List Views (Adaptive Auto-Fit Foundation for every Odoo list)
 // ------------------------------------------------------------------
 .o_web_client .o_list_view {
     :where(.o_content) {
@@ -181,6 +181,9 @@
     :where(.o_list_renderer) {
         background-color: var(--tp-bg-surface, #ffffff);
         font-family: var(--tp-font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+        overflow-x: auto;
+        max-width: 100%;
+        padding-bottom: 56px;
     }
 
     :where(.o_list_table) {
@@ -193,6 +196,16 @@
             padding-top: 10px;
             padding-bottom: 10px;
             vertical-align: middle;
+            word-break: normal;
+            overflow-wrap: break-word;
+
+            .d-flex {
+                align-items: center;
+                gap: 4px;
+            }
+            .o_list_sortable_icon {
+                flex-shrink: 0;
+            }
         }
 
         tbody tr.o_data_row {
@@ -206,6 +219,30 @@
                 font-size: 13.5px;
                 border-bottom: 1px solid var(--tp-border-subtle, #e5ecf6);
                 vertical-align: middle;
+                word-break: normal;
+                overflow-wrap: break-word;
+            }
+
+            > td.o_list_number {
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+
+            > td.o_list_button .btn {
+                white-space: nowrap;
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .badge,
+            .o_badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                white-space: nowrap;
+                max-width: none;
+                flex-shrink: 0;
             }
 
             &:hover > td {

@@ -592,6 +592,7 @@
 
     .o_tp_eq_data_table {
         width: 100%;
+        min-width: 760px;
         border-collapse: collapse;
         font-size: 13.5px;
 
@@ -613,6 +614,16 @@
             border-bottom: 1px solid #eef2f6;
             vertical-align: middle;
             color: #1e293b;
+            word-break: normal;
+            overflow-wrap: break-word;
+
+            .badge,
+            .tp_eq_status {
+                display: inline-flex;
+                align-items: center;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
         }
 
         tbody tr {
@@ -791,7 +802,11 @@
     }
 
     @media (max-width: 767.98px) {
-        padding: 14px 12px 28px;
+        padding: 14px 12px 84px;
+
+        .o_tp_eq_data_table {
+            min-width: 0;
+        }
 
         .o_tp_eq_title_wrap h1 {
             font-size: 20px;

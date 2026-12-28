@@ -85,6 +85,8 @@ def _clean_text(value, limit, label, env):
 
 # "This write is part of a larger schedule operation": an object, so no RPC caller can claim it.
 _NESTED = object()
+# In-memory sentinel carrying pre-validated attachments from `tp_schedule_save` into `create()`.
+_PENDING_ATTS = object()
 
 
 class CalendarEventSchedule(models.Model):
@@ -212,10 +214,18 @@ class CalendarEventSchedule(models.Model):
         prepared = [self._tp_sched_normalize_create(dict(vals)) for vals in vals_list]
         if self.env.context.get("tp_sched_nested") is _NESTED:
             return super().create(prepared)
-        nested = self.with_context(tp_sched_nested=_NESTED)
+        pending_ctx = self.env.context.get("tp_sched_pending_atts")
+        pending_files = (
+            pending_ctx[1]
+            if isinstance(pending_ctx, tuple) and len(pending_ctx) == 2 and pending_ctx[0] is _PENDING_ATTS
+            else None
+        )
+        nested = self.with_context(tp_sched_nested=_NESTED, tp_sched_pending_atts=None)
         events = super(CalendarEventSchedule, nested).create(prepared).with_env(self.env)
         # Values may also arrive through `default_*` context keys, unseen by the normalization.
         events.filtered("tp_room_id")._tp_sched_fix_after_write({})
+        if pending_files and events:
+            events[:1]._tp_sched_attach_validated(pending_files)
         family = events._tp_sched_family()
         family._tp_sched_after_change({})
         return events
@@ -327,7 +337,9 @@ class CalendarEventSchedule(models.Model):
 
     def _tp_sched_snapshot(self):
         out = {}
-        for ev in self.with_context(active_test=False)._tp_sched_prefetch():
+        prefetched = self.with_context(active_test=False)._tp_sched_prefetch()
+        att_map = prefetched._tp_sched_attachments_map(include_rows=False) if prefetched else {}
+        for ev in prefetched:
             scope = ev.tp_schedule_scope
             snap = {"scope": scope, "on": False, "active": bool(ev.active), "members": {}, "tasks": set(), "series": 0}
             out[ev.id] = snap
@@ -335,6 +347,7 @@ class CalendarEventSchedule(models.Model):
                 continue
             members = ev._tp_sched_member_users()
             declined = ev.attendee_ids.filtered(lambda a: a.state == "declined").partner_id
+            att_counts = att_map.get(ev.id) or {}
             snap.update(
                 on=bool(ev.active and not ev.tp_schedule_cancelled),
                 start=ev.tp_booking_start,
@@ -349,6 +362,8 @@ class CalendarEventSchedule(models.Model):
                 host=ev._tp_sched_host_name(),
                 creator=(ev.user_id or ev.create_uid).name or "",
                 organizer=(ev.user_id or ev.create_uid).id,
+                pre_att_count=att_counts.get("pre_count", 0),
+                post_att_count=att_counts.get("post_count", 0),
             )
         return out
 
@@ -552,6 +567,9 @@ class CalendarEventSchedule(models.Model):
             rows.append(("Địa điểm cũ", old["place"]))
         if snap["series"]:
             rows.append(("Lặp lại", "Lịch lặp theo chuỗi, xem các buổi trong Lịch làm việc"))
+        pre_att_count = int(snap.get("pre_att_count") or 0)
+        if kind == "invite" and pre_att_count and not snap["private"]:
+            rows.append(("Tài liệu", f"📎 Đính kèm {pre_att_count} tài liệu chuẩn bị cuộc họp"))
         url = f"{SCHEDULE_URL}/{event_id}"
         body = Markup("<p>%s</p>") % intro
         body += Markup("").join(Markup("<p>%s: <strong>%s</strong></p>") % row for row in rows if row[1])
@@ -720,17 +738,35 @@ class CalendarEventSchedule(models.Model):
         """Save one schedule of either scope. Internal goes through the locked room booking."""
         self.env["res.users"]._tp_require_internal_caller()
         vals = dict(vals or {})
+        raw_attachments = vals.pop("attachments", None)
+        validated_atts = (
+            self._tp_sched_validate_upload_batch(raw_attachments)
+            if isinstance(raw_attachments, list) and raw_attachments
+            else []
+        )
         schedule = dict(vals.get("schedule") or {})
         scope = schedule.get("scope")
+        event_id = int(vals.get("event_id") or 0)
         if scope == "internal":
-            return self.env["tp.meeting.room"].tp_room_book(vals, operation_token)
+            room_model = self.env["tp.meeting.room"]
+            if not event_id and validated_atts:
+                room_model = room_model.with_context(tp_sched_pending_atts=(_PENDING_ATTS, validated_atts))
+            res = room_model.tp_room_book(vals, operation_token)
+            if res.get("ok") and event_id and validated_atts:
+                saved_in = self.browse(res["event"]["id"]).exists()
+                if saved_in and saved_in._tp_can_manage_schedule_attachments():
+                    saved_in._tp_sched_attach_validated(validated_atts)
+                    post_names = [a["name"] for a in validated_atts if a["stage"] == "post_meeting"]
+                    if post_names:
+                        saved_in._tp_sched_notify_post_docs(post_names)
+                    self._tp_sched_queue_board_bus()
+            return res
         if scope != "external":
             raise ValidationError(self.env._("Vui lòng chọn lịch trong công ty hoặc ngoài công ty."))
         title = _clean_text(vals.get("title"), MAX_TITLE, "Tiêu đề", self.env)
         if not title:
             raise ValidationError(self.env._("Vui lòng nhập nội dung họp / công tác."))
         start_local, stop_local = self._tp_sched_parse_external_slot(vals)
-        event_id = int(vals.get("event_id") or 0)
         existing = self.browse(event_id).exists() if event_id else self
         if event_id and not existing:
             raise MissingError(self.env._("Lịch không còn tồn tại, có thể đã bị hủy."))
@@ -760,10 +796,17 @@ class CalendarEventSchedule(models.Model):
         if existing:
             payload["expected_write_date"] = str(vals.get("expected_write_date") or "")
             payload["recurrence_update"] = "self_only"
-        card = self.tp_save_calendar_event(existing.id if existing else 0, payload, operation_token)
+        save_model = self.with_context(tp_sched_pending_atts=(_PENDING_ATTS, validated_atts)) if (not existing and validated_atts) else self
+        card = save_model.tp_save_calendar_event(existing.id if existing else 0, payload, operation_token)
         saved = self.browse(card["id"])
         if not saved.active:
             raise ValidationError(self.env._("Lần đặt trước đã bị hủy. Vui lòng tải lại lịch trước khi đặt mới."))
+        if existing and validated_atts and saved._tp_can_manage_schedule_attachments():
+            saved._tp_sched_attach_validated(validated_atts)
+            post_names = [a["name"] for a in validated_atts if a["stage"] == "post_meeting"]
+            if post_names:
+                saved._tp_sched_notify_post_docs(post_names)
+            self._tp_sched_queue_board_bus()
         return {
             "ok": True,
             "event": card,

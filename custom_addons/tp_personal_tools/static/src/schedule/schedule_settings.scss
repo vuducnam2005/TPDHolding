@@ -25,12 +25,12 @@
         flex-direction: column;
         gap: 12px;
         padding: 16px;
-        header { display: flex; align-items: center; gap: 12px; > div { flex: 1 1 auto; min-width: 0; } strong, small { display: block; overflow-wrap: anywhere; } strong { font-size: 15.5px; color: var(--sg-navy); } small { color: #64748b; } }
+        header { display: flex; align-items: center; gap: 12px; > div { flex: 1 1 auto; min-width: 0; } strong, small { display: block; word-break: normal; overflow-wrap: break-word; } strong { font-size: 15.5px; color: var(--sg-navy); } small { color: #64748b; } }
         footer { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--sg-line); }
     }
     .tp-sg-set-ico { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 12px; background: var(--sg-in-soft); color: var(--sg-in-ink); .oi { font-size: 22px; } }
-    .tp-sg-set-state { flex: 0 0 auto; padding: 2px 10px; border-radius: 999px; background: var(--sg-done-soft); color: var(--sg-done-ink); font-size: 12px; font-weight: 600; &.is-on { background: var(--sg-live-soft); color: var(--sg-live-ink); } }
-    .tp-sg-set-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: #334155; li { min-width: 0; overflow-wrap: anywhere; } .oi { margin-right: 5px; font-size: 16px; color: #64748b; } }
+    .tp-sg-set-state { flex: 0 0 auto; white-space: nowrap; padding: 2px 10px; border-radius: 999px; background: var(--sg-done-soft); color: var(--sg-done-ink); font-size: 12px; font-weight: 600; &.is-on { background: var(--sg-live-soft); color: var(--sg-live-ink); } }
+    .tp-sg-set-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: #334155; li { min-width: 0; word-break: normal; overflow-wrap: break-word; } .oi { margin-right: 5px; font-size: 16px; color: #64748b; } }
     .tp-sg-set-details {
         display: grid;
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -40,8 +40,8 @@
         border-radius: 10px;
         background: #f8fafc;
         font-size: 13px;
-        dt { color: #64748b; font-weight: 500; overflow-wrap: anywhere; }
-        dd { margin: 0; color: var(--sg-navy); font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+        dt { color: #64748b; font-weight: 500; word-break: normal; overflow-wrap: break-word; }
+        dd { margin: 0; color: var(--sg-navy); font-weight: 600; white-space: pre-line; word-break: normal; overflow-wrap: break-word; }
     }
     .is-off .tp-sg-set-details { background: #fff; }
     .tp-sg-set-next { color: #64748b; font-size: 12.5px; }
@@ -50,8 +50,8 @@
 
     .tp-sg-set-fields { display: flex; flex-direction: column; gap: 8px; }
     .tp-sg-set-field { display: grid; grid-template-columns: minmax(0, 1fr) 200px 120px auto; align-items: center; gap: 8px 16px; padding: 12px 16px; }
-    .tp-sg-set-field-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; strong { color: var(--sg-navy); overflow-wrap: anywhere; } small { flex: 1 0 100%; color: #64748b; overflow-wrap: anywhere; } }
-    .tp-sg-set-kind { padding: 1px 9px; border-radius: 999px; background: var(--sg-in-soft); color: var(--sg-in-ink); font-size: 12px; font-weight: 600; }
+    .tp-sg-set-field-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; strong { color: var(--sg-navy); word-break: normal; overflow-wrap: break-word; } small { flex: 1 0 100%; color: #64748b; word-break: normal; overflow-wrap: break-word; } }
+    .tp-sg-set-kind { white-space: nowrap; padding: 2px 9px; border-radius: 999px; background: var(--sg-in-soft); color: var(--sg-in-ink); font-size: 12px; font-weight: 600; }
     .tp-sg-set-see { color: #475569; font-size: 13px; .oi { margin-right: 5px; font-size: 16px; } }
     .tp-sg-set-field .tp-sg-actions { flex-wrap: nowrap; gap: 6px; }
 
@@ -60,7 +60,7 @@
     .tp-sg-set-form .tp-rb-check { align-items: flex-start; input { flex: 0 0 auto; margin-top: 3px; } }
 
     // What a person who books reads about the chosen room.
-    .tp-sg-roominfo { display: flex; flex-wrap: wrap; gap: 3px 16px; font-size: 12.5px; color: #475569; li { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; } b { color: var(--sg-navy); font-weight: 600; } }
+    .tp-sg-roominfo { display: flex; flex-wrap: wrap; gap: 3px 16px; font-size: 12.5px; color: #475569; li { min-width: 0; white-space: pre-line; word-break: normal; overflow-wrap: break-word; } b { color: var(--sg-navy); font-weight: 600; } }
 
     @media (max-width: 1199.98px) { .tp-sg-set-field { grid-template-columns: minmax(0, 1fr) auto; } }
     @media (max-width: 767.98px) {
