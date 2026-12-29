@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261229-006 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Bổ sung CSS tokens `--tp-req-*` cho modal `.tp_req_pwd_dialog` & ghi nhận kết quả DEV 56/56 Odoo tests + Playwright PC/Mobile E2E
+
+- Bổ sung khai báo `--tp-req-*` và màu tương phản tường minh cho `.tp_req_btn_success` (`#059669` / chữ trắng) và `.tp_req_btn_ghost` bên trong `.tp_req_pwd_dialog` (`custom_addons/tp_request/static/src/styles/request.scss`) do modal portal của Odoo nằm ngoài `.tp_req_page`.
+- Ghi nhận đầy đủ kết quả kiểm chứng DEV (`56/56` Odoo unit/security tests PASS trên 8 suite, Playwright E2E PC `1440×900` & Mobile `390×844` PASS 100%, `0` `pageerror`/`console.error`/`overflow`, đã dọn sạch dữ liệu QA tạm trên `tp_tanphat_review`) vào `docs/demo/FORGOT_PASSWORD_REQUEST_001_ACCEPTANCE.md` để chốt phát hành Production `rel-20261229-002`.
+
 ## CHG-20261229-005 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Gỡ 4 nhánh chặn trùng `password_reset` tại `request_record.py` và khóa tuyệt đối `0` `mail.mail` khi Admin đặt lại mật khẩu (`tp_request 20.0.3.0.0`)
 
 - Gỡ 4 khối `if self.handler_kind == 'password_reset':` dư thừa trong `action_submit`, `action_return`, `action_reject`, `action_withdraw` tại `custom_addons/tp_request/models/request_record.py` (giữ duy nhất trong `action_approve_step`), khôi phục hoàn toàn thao tác `Từ chối yêu cầu` cho Admin hệ thống.

@@ -4713,9 +4713,43 @@
 }
 
 .tp_req_pwd_dialog {
+    --tp-req-bg: #f6f8fc;
+    --tp-req-surface: #ffffff;
+    --tp-req-border: #e2e8f0;
+    --tp-req-border-strong: #cbd5e1;
+    --tp-req-ink: #0f172a;
+    --tp-req-ink-2: #334155;
+    --tp-req-muted: #64748b;
+    --tp-req-primary: #2563eb;
+    --tp-req-primary-hover: #1d4ed8;
+    --tp-req-success: #059669;
+    --tp-req-warning: #d97706;
+    --tp-req-danger: #dc2626;
+    --tp-req-radius: 12px;
     background: #ffffff;
     color: #0f172a;
     color-scheme: light;
+
+    .tp_req_btn_success {
+        background: #059669;
+        color: #ffffff;
+        border-color: #059669;
+        &:hover:not(:disabled) {
+            background: #047857;
+            border-color: #047857;
+            color: #ffffff;
+        }
+    }
+
+    .tp_req_btn_ghost {
+        background: transparent;
+        color: #334155;
+        border-color: #e2e8f0;
+        &:hover:not(:disabled) {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+    }
 
     .modal-header {
         padding: 20px 24px 14px;

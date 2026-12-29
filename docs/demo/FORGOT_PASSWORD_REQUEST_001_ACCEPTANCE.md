@@ -55,6 +55,33 @@
 
 ---
 
-## 3. Kiểm chứng DEV (`http://127.0.0.1:8079`) & Phát hành Production (`https://tpdholding.vn`)
+## 3. Kiểm chứng DEV (`http://127.0.0.1:8079`, `tp_tanphat_review`)
 
-*(Sẽ được cập nhật đầy đủ số liệu thực chạy sau khi triển khai DEV, chạy Odoo unit tests, Playwright E2E và phát hành Production `rel-20261229-002`.)*
+- **Triển khai DEV (`deploy-dev`):** nâng cấp sạch 7 module (`tp_organization 20.0.3.2.0`, `tp_hr_workspace 20.0.2.1.3`, `tp_web_login 20.0.2.6.0`, `tp_branding 20.0.2.16.0`, `tp_admin_delegation 20.0.3.3.6`, `tp_request 20.0.3.0.0`, `tp_personal_tools 20.0.3.3.1`), `database.is_neutralized=True`.
+- **SQL & Tài nguyên DEV:**
+  - `tp_cong_ty_con`: `CONG_NGHE|Công nghệ|10|t`, `TACICO|TACICO|20|t`, `XN22.12|XN22.12|30|t`.
+  - `tp_loai_yeu_cau`: `AUTH_PASSWORD_RESET|Yêu cầu cấp lại mật khẩu|password_reset|t|users`.
+  - `auth_signup.reset_password = True`; `/dang-nhap` `200` (`HAS_FORGOT_LINK=True`), `/quen-mat-khau` `200` (`HAS_CONTACT=True`, `HAS_NOTE=True`, `HAS_PWD_INPUT=False`); biên dịch `web.assets_web.min.css` & `.min.js` `200` (`0` lỗi `libsass`).
+- **Odoo Unit & Security Regression Tests (8 suite trên `tp_tanphat_review`):** **56/56 PASS (`0 failed, 0 errors`, `TEST_RC=0`)**:
+  - `TestSubsidiaryOrg` (2/2), `TestSubsidiaryWorkspace` (4/4)
+  - `TestBrandingHttp` (18/18), `TestSecExtHarden001Branding` (6/6)
+  - `TestNativeLogin` (9/9), `TestSecExtHarden001Login` (4/4)
+  - `TestPasswordResetRequestFlow` (3/3), `TestTpRequestWorkflow` (10/10)
+- **Kiểm thử Trình duyệt Playwright thực tế (`1440×900` PC & `390×844` Mobile, `0` `pageerror`, `0` `console.error`, `0px` tràn ngang):**
+  1. **Sơ đồ tổ chức (`/app/nhan-su/so-do-quan-ly`) & Công ty thành viên (`/app/nhan-su/cong-ty-thanh-vien`):**
+     - Thanh chuyển đơn vị đúng thứ tự `Tấn Phát → Công nghệ → TACICO → XN22.12 → Toàn hệ sinh thái`.
+     - Khối `KHỐI CÔNG TY THÀNH VIÊN` không còn thẻ `<h2>` `"Các Công ty thành viên trực thuộc (...)"`; 3 khối công ty thành viên hiển thị đúng thứ tự **`Công nghệ` → `TACICO` → `XN22.12`**; tràn ngang `delta=0` trên cả `1440px` và `390px`.
+  2. **Trang công khai `/dang-nhap` → `/quen-mat-khau`:**
+     - Liên kết `Quên mật khẩu?` hiển thị sẵn trên `/dang-nhap`, điều hướng mượt sang `/quen-mat-khau`; `0` ô `input[type="password"]`; cỡ chữ ô nhập trên Mobile `390×844` đạt `16px/16px/16px`, `delta=0`.
+     - **Zero Account Enumeration:** nội dung xác nhận cho tài khoản có thật và tài khoản không tồn tại giống hệt nhau 100%; gửi lặp lần 2 tự gộp chống spam (`Nhắc lại 1 lần`), `0` bản ghi `mail.mail`.
+  3. **Admin hệ thống xử lý phiếu Request → Đặt lại mật khẩu & Hoàn tất → Nhân viên đăng nhập lại:**
+     - Chuông Navbar & badge `Cần tôi duyệt` cập nhật tức thì; thẻ thông tin hiển thị đủ Họ tên, Mã TP, `login`, Đơn vị/Phòng ban, Chức vụ, Liên hệ xác nhận và Lý do.
+     - Bấm `Đặt lại mật khẩu & Hoàn tất` → qua `@check_identity` → mở hộp thoại OWL `TpRequestPasswordResetDialog` (đã bổ sung biến CSS `--tp-req-*` trực tiếp trên `.tp_req_pwd_dialog` sau khi rà soát ảnh chụp nút footer modal); nhập mật khẩu yếu `123456` bị chặn bởi `InlineErrors` với `0` toast `danger`; nút `Tạo mật khẩu ngẫu nhiên an toàn` sinh mật khẩu 12 ký tự khớp ô xác nhận; hoàn tất đặt lại mật khẩu chuyển phiếu sang `Đã duyệt`, `0` lộ mật khẩu văn bản rõ trong DOM/DB.
+     - Nhân viên đăng nhập lại bằng mật khẩu cũ bị từ chối, bằng mật khẩu mới vào `/app/trang-chu` thành công 100%.
+  4. **Dọn dữ liệu QA trên DEV:** đã xóa sạch 2 tài khoản QA tạm, nhân sự `TP998`, phiếu test và lịch sử trên `tp_tanphat_review`.
+
+---
+
+## 4. Phát hành Production (`https://tpdholding.vn`)
+
+*(Cập nhật biên nhận `rel-20261229-002` ngay sau khi thực thi `release-prod` và hậu kiểm live.)*
