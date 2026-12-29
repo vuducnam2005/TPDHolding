@@ -1,6 +1,12 @@
 # TPD Holding — Nhật ký thay đổi
 
-## CHG-20261229-006 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Bổ sung CSS tokens `--tp-req-*` cho modal `.tp_req_pwd_dialog` & ghi nhận kết quả DEV 56/56 Odoo tests + Playwright PC/Mobile E2E
+## CHG-20261229-007 — 2026-12-29 — `AUTH-RESET-REQUEST-002`: Cho phép nhập *Mật khẩu mới mong muốn* (mã hóa một chiều) trên `/quen-mat-khau` & duyệt đổi 1 chạm chỉ dành cho Admin tối cao / Admin hệ thống (`tp_web_login 20.0.2.7.0`, `tp_branding 20.0.2.17.0`, `tp_request 20.0.3.1.0`)
+
+- Bổ sung 2 trường `desired_password` + `desired_password_confirm` (kèm nút ẩn/hiện `.o_show_password`, mobile `16px`) trên `/quen-mat-khau`; validate độ mạnh & khớp mật khẩu thuần trên dữ liệu POST trước khi truy vấn DB (giữ nguyên 100% Zero Account Enumeration, không echo mật khẩu về HTML).
+- Băm ngay trong bộ nhớ bằng `res.users._crypt_context().hash()` vào cột `pwd_reset_desired_hash` (`groups='tp_admin_delegation.group_original_admin'`), không cho gửi nhắc lại ẩn danh ghi đè hash đang chờ, không trả hash qua `tp_detail_data`, xóa sạch hash ngay khi duyệt hoặc từ chối, tuyệt đối `0` mật khẩu văn bản rõ & `0` `mail.mail` SMTP.
+- Thêm hành động 1 chạm **`Duyệt & Đổi mật khẩu`** (`action_approve_desired_password_reset` + `@check_identity` + `_set_encrypted_password` + `_tp_invalidate_user_sessions` + audit) chỉ cho phép **Admin tối cao** và **Admin hệ thống** (`DEC-062`/`DEC-076`); mở rộng test `test_password_reset_request.py`, `test_sec_ext_harden_001.py`, `test_native_login.py`.
+
+## CHG-20261229-006 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Bổ sung CSS tokens `--tp-req-*` cho modal `.tp_req_pwd_dialog` & ghi nhận kết quả DEV 56/56 Odoo tests + Playwright PC/Mobile E2E (đã phát hành `rel-20261229-002` lên `https://tpdholding.vn`)
 
 - Bổ sung khai báo `--tp-req-*` và màu tương phản tường minh cho `.tp_req_btn_success` (`#059669` / chữ trắng) và `.tp_req_btn_ghost` bên trong `.tp_req_pwd_dialog` (`custom_addons/tp_request/static/src/styles/request.scss`) do modal portal của Odoo nằm ngoài `.tp_req_page`.
 - Ghi nhận đầy đủ kết quả kiểm chứng DEV (`56/56` Odoo unit/security tests PASS trên 8 suite, Playwright E2E PC `1440×900` & Mobile `390×844` PASS 100%, `0` `pageerror`/`console.error`/`overflow`, đã dọn sạch dữ liệu QA tạm trên `tp_tanphat_review`) vào `docs/demo/FORGOT_PASSWORD_REQUEST_001_ACCEPTANCE.md` để chốt phát hành Production `rel-20261229-002`.

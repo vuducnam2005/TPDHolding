@@ -846,6 +846,16 @@
                                             <span class="tp_req_meta_k">Họ tên &amp; Số điện thoại liên hệ xác nhận (khai báo từ /quen-mat-khau)</span>
                                             <strong class="tp_req_meta_v is-highlight" t-out="d.password_reset.contact_info || '—'"/>
                                         </div>
+                                        <div class="tp_req_meta_item is-full-span" t-if="d.approval_state === 'pending' and d.password_reset.has_desired_password">
+                                            <span class="tp_req_meta_k">Mật khẩu mới mong muốn</span>
+                                            <div class="tp_req_pwd_desired_box">
+                                                <span class="tp_req_pwd_desired_badge">
+                                                    <i class="oi" data-icon="verified_user" aria-hidden="true"/>
+                                                    <span>Người dùng đã nhập sẵn (mã hóa một chiều an toàn)</span>
+                                                </span>
+                                                <small class="tp_req_muted">Chỉ Admin tối cao / Admin hệ thống được duyệt áp dụng mật khẩu này sau khi xác minh đúng nhân sự.</small>
+                                            </div>
+                                        </div>
                                         <div class="tp_req_meta_item is-full-span" t-if="d.password_reset.note">
                                             <span class="tp_req_meta_k">Lý do / Ghi chú của người gửi</span>
                                             <div class="tp_req_meta_v" t-out="d.password_reset.note"/>
@@ -1349,14 +1359,17 @@
                             </div>
                         </div>
 
-                        <!-- AUTH-RESET-REQUEST-001: Admin Password Reset & Rejection Panel -->
+                        <!-- AUTH-RESET-REQUEST-001 / 002: Admin Password Reset & 1-Click Approval Panel -->
                         <div class="tp_req_card tp_req_action_card is-pwd-reset"
                              t-if="d.handler_kind === 'password_reset' and (d.permissions.can_reset_password or d.permissions.can_reject)">
                             <div class="tp_req_card_head">
                                 <h3>Xử lý cấp lại mật khẩu</h3>
-                                <span class="tp_req_badge is-pending">Admin hệ thống</span>
+                                <span class="tp_req_badge is-pending">Admin tối cao / Hệ thống</span>
                             </div>
-                            <p class="tp_req_muted tp_req_note_small">
+                            <p class="tp_req_muted tp_req_note_small" t-if="d.permissions.can_approve_desired_password">
+                                Xác minh đúng nhân sự qua số điện thoại liên hệ trước khi bấm Duyệt. Hệ thống sẽ đổi ngay mật khẩu của tài khoản sang đúng mật khẩu người dùng đã nhập (mã hóa một chiều, không lưu văn bản rõ).
+                            </p>
+                            <p class="tp_req_muted tp_req_note_small" t-else="">
                                 Xác minh đúng nhân sự qua số điện thoại liên hệ trước khi cấp mật khẩu mới. Mật khẩu mới không lưu trong phiếu hay lịch sử.
                             </p>
                             <InlineErrors errors="this.state.pwdRejectErrors"
@@ -1366,7 +1379,23 @@
                             <div class="tp_req_pwd_action_btns">
                                 <button type="button"
                                         class="tp_req_btn tp_req_btn_success tp_req_btn_lg is-full-btn"
-                                        t-if="d.permissions.can_reset_password"
+                                        t-if="d.permissions.can_approve_desired_password"
+                                        t-on-click="this.approveDesiredPasswordReset"
+                                        t-att-disabled="this.state.busy">
+                                    <i class="oi" data-icon="check_circle" aria-hidden="true"/>
+                                    <span>Duyệt &amp; Đổi mật khẩu</span>
+                                </button>
+                                <button type="button"
+                                        class="tp_req_btn tp_req_btn_outline is-full-btn"
+                                        t-if="d.permissions.can_approve_desired_password and d.permissions.can_reset_password"
+                                        t-on-click="this.openPasswordResetDialog"
+                                        t-att-disabled="this.state.busy">
+                                    <i class="oi" data-icon="lock_reset" aria-hidden="true"/>
+                                    <span>Đặt mật khẩu khác...</span>
+                                </button>
+                                <button type="button"
+                                        class="tp_req_btn tp_req_btn_success tp_req_btn_lg is-full-btn"
+                                        t-if="d.permissions.can_reset_password and !d.permissions.can_approve_desired_password"
                                         t-on-click="this.openPasswordResetDialog"
                                         t-att-disabled="this.state.busy">
                                     <i class="oi" data-icon="lock_reset" aria-hidden="true"/>

@@ -82,6 +82,13 @@
 
 ---
 
-## 4. Phát hành Production (`https://tpdholding.vn`)
+## 4. Phát hành Production đợt 1 (`rel-20261229-002` — `b1a8a3e1c`) & Bổ sung `AUTH-RESET-REQUEST-002` (`CHG-20261229-007`)
 
-*(Cập nhật biên nhận `rel-20261229-002` ngay sau khi thực thi `release-prod` và hậu kiểm live.)*
+- **Phát hành Production `rel-20261229-002` (`2026-12-29T05:19:02Z`, `USER-STANDING-20261208-TPD-AUTO`):**
+  - Backup tự động: `C:\TANPHAT-backups\prod-env\20261229T121444` (`11,041,123` B, `dump_sha256=A65E85EE5E9AE740982807988F513A20AB3FEACFC52AF7CDC301A997179DFCFF`, `toc_lines=16,809`, `filestore_sha256=42EAF0A4F9FB92F4CEDB57A3891CE994EFF38F842F9C2101C33FBE735E4F4142`, `pause=20.38s`).
+  - Image: `tanphat-one-prod:rel-20261229-002` (`sha256:e7feca862aaa...`).
+  - Hậu kiểm công khai `https://tpdholding.vn`: `/web/health`, `/dang-nhap`, `/quen-mat-khau` `HTTP 200` (`ENV=production`, `REL=b1a8a3e1`), `PROD_ERR_COUNT=0`, `tp_cong_ty_con` đúng `CONG_NGHE(10) → TACICO(20) → XN22.12(30)`, `AUTH_PASSWORD_RESET` active, `PRE == POST` (`hr_dept=16`, `hr_emp=83`, `users=65`, `sub=3`, `req=58`, `req_type=25`, `partner=430`, `mail_mail=1144`).
+- **Bổ sung theo chỉ thị trực tiếp (`AUTH-RESET-REQUEST-002` / `CHG-20261229-007`):**
+  - Thêm ô **Mật khẩu mới mong muốn \*** + **Nhập lại mật khẩu mới \*** trên `/quen-mat-khau`, băm PBKDF2-SHA512 một chiều ngay trong bộ nhớ (`pwd_reset_desired_hash`), tuyệt đối `0` lưu văn bản rõ, không cho reminder ẩn danh ghi đè hash, tự xóa hash khi duyệt/từ chối.
+  - Bổ sung nút duyệt 1 chạm **`Duyệt & Đổi mật khẩu`** (`action_approve_desired_password_reset` + `@check_identity` + `_set_encrypted_password`) chỉ dành cho **Admin tối cao** và **Admin hệ thống** (`DEC-062`/`DEC-076`); giữ nút phụ `Đặt mật khẩu khác...` và `Từ chối yêu cầu`.
+  - *(Số liệu kiểm chứng DEV & biên nhận `rel-20261229-003` sẽ cập nhật sau khi chạy test & phát hành Production.)*

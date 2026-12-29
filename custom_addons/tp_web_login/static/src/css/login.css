@@ -1063,8 +1063,10 @@ body:has(.tp-native-login),
 }
 
 .tp-native-login .field-contact_info,
+.tp-native-login .field-desired_password,
+.tp-native-login .field-desired_password_confirm,
 .tp-native-login .field-note {
-    margin-bottom: 16px !important;
+    margin-bottom: 14px !important;
 }
 
 .tp-native-login .tp-reset-note-input {
@@ -1156,8 +1158,13 @@ body:has(.tp-native-login),
         font-size: 22px;
     }
 
-    .tp-native-login .tp-reset-note-input {
+    .tp-native-login .tp-reset-note-input,
+    .tp-native-login .field-desired_password .form-control,
+    .tp-native-login .field-desired_password_confirm .form-control {
         font-size: 16px;
+    }
+
+    .tp-native-login .tp-reset-note-input {
         min-height: 72px;
     }
 

@@ -68,10 +68,12 @@ class TestSecExtHarden001Branding(HttpCase):
         self.assertEqual(page.status_code, 200)
         doc = html.fromstring(page.content)
         csrf = doc.xpath("//input[@name='csrf_token']/@value")[0]
-        self.assertFalse(doc.xpath("//input[@type='password']"), 'Public forgot-password form must never ask for password')
+        self.assertTrue(doc.xpath("//input[@name='desired_password' and @type='password']"))
+        self.assertTrue(doc.xpath("//input[@name='desired_password_confirm' and @type='password']"))
 
         mail_before = self.env['mail.mail'].sudo().search_count([])
         supreme_login = self.env.ref('base.user_admin').sudo().login
+        strong_desired = 'SecHarden#2026!Ok1'
 
         r_nonexistent = self.url_open(
             '/quen-mat-khau',
@@ -80,6 +82,8 @@ class TestSecExtHarden001Branding(HttpCase):
                 'csrf_token': csrf,
                 'login': 'nonexistent.ghost.user.9999@tpdholding.vn',
                 'contact_info': 'Người lạ — 0900000001',
+                'desired_password': strong_desired,
+                'desired_password_confirm': strong_desired,
                 'note': 'Thử nghiệm chống dò tài khoản',
             },
             allow_redirects=False,
@@ -91,6 +95,8 @@ class TestSecExtHarden001Branding(HttpCase):
                 'csrf_token': csrf,
                 'login': self.staff.login,
                 'contact_info': 'Nhân sự thật — 0900000002',
+                'desired_password': strong_desired,
+                'desired_password_confirm': strong_desired,
                 'note': 'Quên mật khẩu',
             },
             allow_redirects=False,
@@ -102,6 +108,8 @@ class TestSecExtHarden001Branding(HttpCase):
                 'csrf_token': csrf,
                 'login': supreme_login,
                 'contact_info': 'Kiểm thử Admin tối cao — 0900000003',
+                'desired_password': strong_desired,
+                'desired_password_confirm': strong_desired,
             },
             allow_redirects=False,
         )

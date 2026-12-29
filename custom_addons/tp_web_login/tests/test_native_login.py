@@ -138,8 +138,9 @@ class TestNativeLogin(HttpCase):
         reset_page = self._document(self.url_open('/web/reset_password'))
         self.assertTrue(reset_page.xpath("//input[@name='login']"))
         self.assertTrue(reset_page.xpath("//input[@name='contact_info']"))
+        self.assertTrue(reset_page.xpath("//input[@name='desired_password' and @type='password']"))
+        self.assertTrue(reset_page.xpath("//input[@name='desired_password_confirm' and @type='password']"))
         self.assertTrue(reset_page.xpath("//textarea[@name='note']"))
-        self.assertFalse(reset_page.xpath("//input[@type='password']"))
 
     def test_password_login_csrf_redirect_and_logout(self):
         actor = new_test_user(self.env, login='shellauth.http.plain', password=self.password,

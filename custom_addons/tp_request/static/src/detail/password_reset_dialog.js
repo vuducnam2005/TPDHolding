@@ -223,3 +223,18 @@ registry.category("actions").add("tp_request.password_reset_dialog", async funct
     }
     env.services.dialog.add(TpRequestPasswordResetDialog, action.params || {});
 });
+
+registry.category("actions").add("tp_request.password_reset_approved", async function (env, action) {
+    const params = action.params || {};
+    try {
+        await env.services.action.doAction({ type: "ir.actions.act_window_close" });
+    } catch {
+        // Ignore if no identitycheck modal was open
+    }
+    env.services.notification.add(
+        `Đã duyệt và đổi mật khẩu cho tài khoản ${params.targetLogin || ""} theo đề xuất (phiếu ${params.requestCode || ""}).`,
+        { type: "success" }
+    );
+    env.bus.trigger("TP_REQUEST:LIVE_UPDATED", { request_id: params.requestId });
+    env.bus.trigger("TP_REQUEST:REFRESH_COUNTS");
+});

@@ -21,6 +21,7 @@ from urllib.parse import quote
 from werkzeug.exceptions import NotFound
 
 from odoo import http
+from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.tools.urls import urljoin
 
@@ -64,8 +65,8 @@ _ALL_CTRL_RE = re.compile(r'[\x00-\x1f\x7f]+')
 
 UNIFORM_RESET_REQUEST_MESSAGE = (
     'Yêu cầu cấp lại mật khẩu đã được gửi vào hệ thống. '
-    'Nếu thông tin khớp với tài khoản đang hoạt động, Quản trị viên sẽ kiểm tra '
-    'và liên hệ cấp lại mật khẩu cho bạn.'
+    'Nếu thông tin khớp với tài khoản đang hoạt động, Quản trị viên hệ thống sẽ xác minh '
+    'và duyệt áp dụng mật khẩu mới bạn đã nhập.'
 )
 
 
@@ -223,10 +224,40 @@ class BrandHome(AuthSignupHome, TotpHome, PortalHome):
             qcontext['note'] = note_val
 
             if request.httprequest.method == 'POST':
+                raw_desired_pw = request.params.get('desired_password')
+                raw_desired_confirm = request.params.get('desired_password_confirm')
+                desired_pw = raw_desired_pw if isinstance(raw_desired_pw, str) else ''
+                desired_confirm = raw_desired_confirm if isinstance(raw_desired_confirm, str) else ''
+                # Never echo submitted passwords back into HTML context.
+                qcontext.pop('desired_password', None)
+                qcontext.pop('desired_password_confirm', None)
+                min_len = max(
+                    8,
+                    request.env['ir.config_parameter'].sudo().get_int('auth_password_policy.minlength') or 8,
+                )
+
+                form_error = None
                 if not login_val:
-                    qcontext['error'] = 'Vui lòng nhập tên đăng nhập hoặc email tài khoản.'
+                    form_error = 'Vui lòng nhập tên đăng nhập hoặc email tài khoản.'
                 elif not contact_val:
-                    qcontext['error'] = 'Vui lòng nhập họ tên và số điện thoại liên hệ xác nhận.'
+                    form_error = 'Vui lòng nhập họ tên và số điện thoại liên hệ xác nhận.'
+                elif not desired_pw or not desired_pw.strip():
+                    form_error = 'Vui lòng nhập mật khẩu mới mong muốn.'
+                elif desired_pw != desired_pw.strip():
+                    form_error = 'Mật khẩu mới không được bắt đầu hoặc kết thúc bằng khoảng trắng.'
+                elif len(desired_pw) < min_len:
+                    form_error = f'Mật khẩu mới phải có tối thiểu {min_len} ký tự.'
+                elif desired_pw != desired_confirm:
+                    form_error = 'Hai lần nhập mật khẩu mới chưa khớp nhau. Vui lòng kiểm tra lại.'
+                else:
+                    try:
+                        # Structural password-strength check purely on visitor inputs (0 DB lookup -> 0 enumeration).
+                        request.env['res.users']._tp_validate_password_strength(desired_pw, login=login_val)
+                    except UserError as exc:
+                        form_error = str(exc)
+
+                if form_error:
+                    qcontext['error'] = form_error
                 else:
                     Users = request.env['res.users']
                     throttled = Users._tp_check_password_reset_rate_limit(login_val)
@@ -237,11 +268,14 @@ class BrandHome(AuthSignupHome, TotpHome, PortalHome):
                                     login=login_val,
                                     contact_info=contact_val,
                                     note=note_val,
+                                    desired_password=desired_pw,
                                 )
                         except Exception:  # noqa: BLE001
                             _logger.warning(
                                 'AUTH-RESET-REQUEST-001: suppressed exception during public password reset submission',
                             )
+                    desired_pw = ''
+                    desired_confirm = ''
                     qcontext.pop('error', None)
                     qcontext['message'] = UNIFORM_RESET_REQUEST_MESSAGE
 

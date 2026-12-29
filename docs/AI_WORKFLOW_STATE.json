@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-29T05:12:58.944238+00:00",
-  "last_change_id": "CHG-20261229-006",
-  "code_digest": "bcb0f1123ebd18d61d2d35f4766494676929c8b6baf2b3e43b8fedf3f9adba90",
+  "updated_at": "2026-12-29T05:27:41.952866+00:00",
+  "last_change_id": "CHG-20261229-007",
+  "code_digest": "96526003e4709784976fab97668187b703a74875a274686a54e033ce96443439",
   "code_file_count": 1088,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "f0ee48538c367aa8a414317bdf9c2186b7807baef186270bfb3d1236ff5aed04",
-    "docs/CHANGELOG.md": "ea3a961485bd3074831e6abd4caee252bfcf1a4e5d6ddacfe120a7bf78c3ef3f",
+    "docs/PROJECT_STATUS.md": "a9dd5b8bb5562011447d2dadb88d9586d6ab00775c89b0bc1a8e8f556cb51df3",
+    "docs/CHANGELOG.md": "1a603451f6b94c74adf41561816ebfdcf2a902e857ab9f21a0cdb005a4c40596",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "libsass PASS on request.scss; DEV 56/56 Odoo unit tests PASS; DEV Playwright PC 1440x900 & Mobile 390x844 E2E PASS (0 pageerror, 0 console.error, 0 overflow)"
+    "py_compile(5) + ruff E9,F,B(0) + XML(2) + node --check(3) + libsass + git diff --check PASS"
   ]
 }

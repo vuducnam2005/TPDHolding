@@ -102,6 +102,12 @@ class TpRequestPasswordReset(models.Model):
         readonly=True,
         copy=False,
     )
+    pwd_reset_desired_hash = fields.Char(
+        string='Hash mật khẩu mới đề xuất (một chiều)',
+        readonly=True,
+        copy=False,
+        groups='tp_admin_delegation.group_original_admin',
+    )
 
     # ------------------------------------------------------------------
     # Request Type Bootstrap / Idempotent Migration Helper
@@ -267,8 +273,12 @@ class TpRequestPasswordReset(models.Model):
     # Public Submission (called from /quen-mat-khau after rate-limit check)
     # ------------------------------------------------------------------
     @api.model
-    def _tp_submit_public_password_reset_request(self, login, contact_info, note=''):
-        """Create (or deduplicate) an internal password-reset tp.request for System Admins (0 SMTP mail)."""
+    def _tp_submit_public_password_reset_request(self, login, contact_info, note='', desired_password=''):
+        """Create (or deduplicate) an internal password-reset tp.request for System Admins (0 SMTP mail).
+
+        When ``desired_password`` is supplied, it is validated and hashed immediately in memory
+        with Odoo's PBKDF2-SHA512 CryptContext; plaintext is NEVER persisted anywhere.
+        """
         clean_login = _sanitize_text(login, 254)
         clean_contact = _sanitize_text(contact_info, 160)
         clean_note = _sanitize_text(note, 300, allow_newlines=True)
@@ -278,6 +288,26 @@ class TpRequestPasswordReset(models.Model):
         target_user = self._tp_resolve_public_reset_target_user(clean_login)
         if not target_user:
             return {'accepted': True, 'created': False}
+
+        desired_hash = False
+        if isinstance(desired_password, str) and desired_password:
+            if desired_password != desired_password.strip():
+                return {'accepted': True, 'created': False}
+            min_length = max(
+                8,
+                self.env['ir.config_parameter'].sudo().get_int('auth_password_policy.minlength') or 8,
+            )
+            if len(desired_password) < min_length:
+                return {'accepted': True, 'created': False}
+            try:
+                target_user._tp_validate_password_strength(desired_password, login=target_user.login)
+            except (UserError, ValidationError):
+                return {'accepted': True, 'created': False}
+            crypt_ctx = target_user._crypt_context()
+            hashed = crypt_ctx.hash(desired_password)
+            if not hashed or crypt_ctx.identify(hashed) in (None, 'plaintext'):
+                return {'accepted': True, 'created': False}
+            desired_hash = hashed
 
         # Resolve target employee & company
         emp = self.env['hr.employee'].sudo().search([
@@ -309,10 +339,15 @@ class TpRequestPasswordReset(models.Model):
             existing.invalidate_recordset()
             if existing.approval_state == 'pending':
                 new_cnt = int(existing.pwd_reset_reminder_count or 0) + 1
-                internal(existing).write({
+                update_vals = {
                     'pwd_reset_reminder_count': new_cnt,
                     'pwd_reset_last_requested_at': now,
-                })
+                }
+                # Never overwrite an already-stored desired password hash on an unauthenticated reminder
+                # (prevents an anonymous third party from swapping a real user's pending desired password).
+                if not existing.sudo().pwd_reset_desired_hash and desired_hash:
+                    update_vals['pwd_reset_desired_hash'] = desired_hash
+                internal(existing).write(update_vals)
                 rem_note = (
                     f'Người dùng gửi nhắc lại lần #{new_cnt} từ trang Quên mật khẩu lúc {local_stamp}. '
                     f'Liên hệ khai báo: {clean_contact}.'
@@ -359,6 +394,8 @@ class TpRequestPasswordReset(models.Model):
         if job_label:
             desc_lines.append(f'Chức vụ: {job_label}')
         desc_lines.append(f'Thông tin liên hệ xác nhận: {clean_contact}')
+        if desired_hash:
+            desc_lines.append('Mật khẩu mới mong muốn: Đã kèm theo (mã hóa an toàn một chiều — chờ Admin tối cao / Admin hệ thống xác minh và duyệt).')
         if clean_note:
             desc_lines.append(f'Lý do / Ghi chú: {clean_note}')
         desc_lines.append(f'Thời điểm yêu cầu: {local_stamp}')
@@ -393,6 +430,7 @@ class TpRequestPasswordReset(models.Model):
             'pwd_reset_target_login': target_user.login,
             'pwd_reset_reminder_count': 0,
             'pwd_reset_last_requested_at': now,
+            'pwd_reset_desired_hash': desired_hash,
         }
         req = internal(self.with_company(company)).create(req_vals)
 
@@ -486,6 +524,198 @@ class TpRequestPasswordReset(models.Model):
         if isinstance(action, dict) and action.get('res_model') == 'res.users.identitycheck':
             action['name'] = _('Xác nhận danh tính quản trị viên')
         return action
+
+    def action_approve_desired_password_reset(self, expected_version=None):
+        """1-click approval by Supreme/System Admin: apply user's pre-hashed desired password atomically."""
+        self.ensure_one()
+        self.check_access('read')
+        self._tp_assert_password_reset_actor(lock=True)
+        if self.approval_state != 'pending':
+            raise UserError(_('Phiếu yêu cầu này đã được xử lý trước đó. Vui lòng tải lại trang.'))
+        if not self.sudo().pwd_reset_desired_hash:
+            raise UserError(_(
+                'Phiếu này chưa có mật khẩu đề xuất từ người dùng. Vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất".',
+            ))
+        if request:
+            action = self._approve_desired_password_reset_checked(expected_version=expected_version)
+            if isinstance(action, dict) and action.get('res_model') == 'res.users.identitycheck':
+                action['name'] = _('Xác nhận danh tính quản trị viên')
+            return action
+        return self._execute_desired_password_reset(expected_version=expected_version)
+
+    @check_identity
+    def _approve_desired_password_reset_checked(self, expected_version=None):
+        res = self._execute_desired_password_reset(expected_version=expected_version)
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'tp_request.password_reset_approved',
+            'params': {
+                'requestId': self.id,
+                'requestCode': res['code'],
+                'targetLogin': res['target_login'],
+            },
+        }
+
+    def _execute_desired_password_reset(self, expected_version=None):
+        """Atomically apply the user's one-way hashed desired password, revoke old sessions, audit, and complete."""
+        self.ensure_one()
+        self.check_access('read')
+        if self.handler_kind != 'password_reset':
+            raise UserError(_('Thao tác này chỉ áp dụng cho phiếu Yêu cầu cấp lại mật khẩu.'))
+
+        self._tp_lock_with_corrections()
+        if expected_version is not None and self.version != int(expected_version):
+            decided_msg = self._tp_already_decided_message()
+            raise UserError(decided_msg or _('Hồ sơ đã thay đổi trước thao tác này. Vui lòng tải lại.'))
+
+        if self.approval_state != 'pending' or not self.current_step_id or self.current_step_id.state != 'pending':
+            decided_msg = self._tp_already_decided_message()
+            raise UserError(decided_msg or _('Phiếu yêu cầu cấp lại mật khẩu đã được xử lý trước đó.'))
+
+        actor, target_user = self._tp_assert_password_reset_actor(lock=True)
+
+        if request and request.session.get('identity-check-last', 0) <= time.time() - 600:
+            raise UserError(_(
+                'Phiên xác thực quản trị viên đã hết hạn (quá 10 phút). '
+                'Vui lòng bấm lại "Duyệt & Đổi mật khẩu" để xác minh danh tính.',
+            ))
+
+        desired_hash = (self.sudo().pwd_reset_desired_hash or '').strip()
+        crypt_ctx = target_user._crypt_context()
+        if not desired_hash or crypt_ctx.identify(desired_hash) in (None, 'plaintext'):
+            raise UserError(_(
+                'Mật khẩu đề xuất trên phiếu không hợp lệ hoặc đã được xử lý. '
+                'Vui lòng dùng nút "Đặt mật khẩu khác" để nhập mật khẩu mới.',
+            ))
+
+        now = fields.Datetime.now()
+        step = self.current_step_id
+        target_emp = self.requester_employee_id.sudo() or self._tp_own_employee(target_user, self.company_id)
+
+        with self.env.cr.savepoint():
+            # 1. Lock target user row & apply verified PBKDF2-SHA512 hash directly (0 SMTP mail)
+            self.env.cr.execute('SELECT id FROM res_users WHERE id = %s FOR UPDATE', [target_user.id])
+            target_user.invalidate_recordset(['active', 'login', 'tp_hr_locked', 'tp_lock_revision'])
+            if not target_user.active or getattr(target_user, 'tp_hr_locked', False):
+                raise UserError(_('Tài khoản mục tiêu đã bị khóa hoặc ngừng hoạt động; không thể đặt lại mật khẩu.'))
+
+            target_user.with_user(actor.id)._log_change_password('Password (approved reset request)')
+            target_user.sudo()._set_encrypted_password(target_user.id, desired_hash)
+
+            # 2. Invalidate all existing sessions immediately
+            if hasattr(target_user, '_tp_invalidate_user_sessions'):
+                target_user._tp_invalidate_user_sessions()
+
+            # 3. Record immutable HR audit row (strictly NO password/hash value!)
+            audit_reason = _('Duyệt đổi mật khẩu theo đề xuất trên phiếu %(code)s', code=self.code)
+            self.env['tp.hr.employee.audit']._tp_record([{
+                'action': 'password_reset',
+                'employee_ref': target_emp.id if target_emp else 0,
+                'employee_name': (target_emp.name if target_emp else target_user.name) or '',
+                'employee_code': (target_emp.tp_employee_code or '') if target_emp else '',
+                'company_id': (target_emp.company_id or self.company_id).id,
+                'actor_id': actor.id,
+                'actor_name': actor.name,
+                'request_id': f'PWD-RESET-{self.code}',
+                'account_action': 'kept',
+                'account_ref': target_user.id,
+                'account_login': target_user.login,
+                'reason': audit_reason,
+                'snapshot': {
+                    'request_id': self.id,
+                    'request_code': self.code,
+                    'user_id': target_user.id,
+                    'login': target_user.login,
+                    'actor_id': actor.id,
+                    'actor_name': actor.name,
+                    'mode': 'user_desired_approved',
+                    'reset_at': fields.Datetime.to_string(now),
+                },
+            }])
+            if target_emp:
+                target_emp.sudo().with_context(
+                    mail_notify_noemail=True,
+                    mail_post_autofollow=False,
+                ).message_post(
+                    body=_(
+                        'Quản trị viên %(actor)s đã duyệt đổi mật khẩu tài khoản %(login)s theo đề xuất tại phiếu %(code)s.',
+                        actor=actor.name,
+                        login=target_user.login,
+                        code=self.code,
+                    ),
+                )
+
+            # 4. Complete approval step & wipe stored hash from request record atomically
+            completion_note = _(
+                'Quản trị viên %(actor)s đã duyệt đổi mật khẩu cho tài khoản %(login)s theo mật khẩu người dùng đề xuất.',
+                actor=actor.name,
+                login=target_user.login,
+            )
+            self._tp_record_actor_decision(step, actor, 'approved', completion_note, 'assignee', now)
+            self._tp_skip_pending_decisions(step, exclude_user=actor)
+            internal(step).write({
+                'state': 'approved',
+                'decided_by_id': actor.id,
+                'decided_at': now,
+                'decision_note': completion_note,
+                'decision_mode': 'assignee',
+            })
+            self._tp_finish_step_for_others(step, actor)
+
+            internal(self).write({
+                'approval_state': 'approved',
+                'execution_state': 'not_applicable',
+                'approved_at': now,
+                'completed_at': now,
+                'version': self.version + 1,
+                'due_at': False,
+                'overdue_notified_at': False,
+                'current_step_id': False,
+                'current_approver_ids': [Command.clear()],
+                'route_needs_review': False,
+                'routing_alert_at': False,
+                'pwd_reset_completed_by_id': actor.id,
+                'pwd_reset_completed_at': now,
+                'pwd_reset_desired_hash': False,
+            })
+
+            self._tp_record_history(
+                'password_reset_done',
+                state_before='pending',
+                state_after='approved',
+                step_name=step.name,
+                note=completion_note,
+                actor=actor,
+            )
+
+            # 5. Internal notifications & realtime bus push (0 SMTP mail)
+            self._tp_notify_internal(
+                target_user,
+                _('Yêu cầu đổi mật khẩu đã được duyệt'),
+                completion_note,
+                event_type='approved',
+            )
+            peer_admins = (step.eligible_user_ids | self._tp_system_monitors()) - actor - target_user
+            if peer_admins:
+                self._tp_notify_internal(
+                    peer_admins,
+                    _('Đã duyệt yêu cầu đổi mật khẩu'),
+                    completion_note,
+                    event_type='monitor_result',
+                )
+            self._tp_push_request_bus(
+                step.eligible_user_ids | self._tp_system_monitors() | target_user | actor,
+                'approved',
+            )
+
+        return {
+            'ok': True,
+            'id': self.id,
+            'code': self.code,
+            'target_login': target_user.login,
+            'approval_state': 'approved',
+            'mode': 'user_desired_approved',
+        }
 
     @check_identity
     def _prepare_password_reset_checked(self):
@@ -641,6 +871,7 @@ class TpRequestPasswordReset(models.Model):
                 'routing_alert_at': False,
                 'pwd_reset_completed_by_id': actor.id,
                 'pwd_reset_completed_at': now,
+                'pwd_reset_desired_hash': False,
             })
 
             self._tp_record_history(
@@ -720,6 +951,12 @@ class TpRequestPasswordReset(models.Model):
             raise UserError(_('Phiếu Yêu cầu cấp lại mật khẩu không hỗ trợ rút / hủy bởi người gửi.'))
         return super().action_withdraw(reason=reason, expected_version=expected_version)
 
+    def action_reject(self, reason, expected_version=None, intervene=False):
+        res = super().action_reject(reason, expected_version=expected_version, intervene=intervene)
+        if self.handler_kind == 'password_reset' and self.sudo().pwd_reset_desired_hash:
+            internal(self).write({'pwd_reset_desired_hash': False})
+        return res
+
     # ------------------------------------------------------------------
     # Detail Payload Enrichment
     # ------------------------------------------------------------------
@@ -766,6 +1003,7 @@ class TpRequestPasswordReset(models.Model):
             'reminder_count': int(self.pwd_reset_reminder_count or 0),
             'completed_by': self.pwd_reset_completed_by_id.sudo().name if self.pwd_reset_completed_by_id else '',
             'completed_at': format_dt_local(self.pwd_reset_completed_at),
+            'has_desired_password': bool(self.sudo().pwd_reset_desired_hash),
             'min_length': min_length,
         }
 
@@ -776,6 +1014,7 @@ class TpRequestPasswordReset(models.Model):
         if not rec or rec.handler_kind != 'password_reset':
             res['password_reset'] = None
             res.setdefault('permissions', {})['can_reset_password'] = False
+            res.setdefault('permissions', {})['can_approve_desired_password'] = False
             return res
 
         user = self.env.user
@@ -785,10 +1024,12 @@ class TpRequestPasswordReset(models.Model):
             and not is_owner
             and rec._tp_can_actor_reset_target_password(actor=user, lock=False),
         )
+        has_desired = bool(rec.sudo().pwd_reset_desired_hash)
         res['password_reset'] = rec._tp_password_reset_detail_payload()
         perms = dict(res.get('permissions') or {})
         perms.update({
             'can_reset_password': can_reset,
+            'can_approve_desired_password': bool(can_reset and has_desired),
             'can_approve': False,
             'can_return': False,
             'can_reject': can_reset,

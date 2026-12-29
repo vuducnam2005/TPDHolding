@@ -280,7 +280,7 @@
                 <h1 t-if="token and not invalid_token">Đặt lại mật khẩu</h1>
                 <h1 t-else="">Yêu cầu cấp lại mật khẩu</h1>
                 <p t-if="token and not invalid_token">Nhập mật khẩu mới cho tài khoản của bạn.</p>
-                <p t-else="">Gửi yêu cầu tới Quản trị viên hệ thống để được xác minh và cấp lại mật khẩu đăng nhập.</p>
+                <p t-else="">Nhập mật khẩu mới mong muốn và gửi yêu cầu tới Quản trị viên hệ thống để xác minh và duyệt đổi mật khẩu.</p>
             </div>
         </xpath>
         <xpath expr="//form/t[@t-if='not token']" position="replace">
@@ -297,7 +297,30 @@
                     <input type="text" name="contact_info" t-att-value="contact_info" id="contact_info" class="form-control"
                         required="required" maxlength="160" autocomplete="tel"
                         placeholder="VD: Nguyễn Văn A — 0912 345 678"/>
-                    <div class="tp-field-hint">Quản trị viên sẽ dùng thông tin này để xác minh và bàn giao mật khẩu mới cho bạn.</div>
+                    <div class="tp-field-hint">Quản trị viên sẽ dùng thông tin này để xác minh đúng nhân sự trước khi bấm duyệt đổi mật khẩu.</div>
+                </div>
+                <div class="mb-3 field-desired_password" t-translation="off">
+                    <label for="desired_password" class="form-label">Mật khẩu mới mong muốn <span class="tp-auth-required" aria-hidden="true">*</span></label>
+                    <div class="input-group">
+                        <input type="password" name="desired_password" id="desired_password" class="form-control"
+                            required="required" minlength="8" maxlength="4096" autocomplete="new-password"
+                            placeholder="Nhập mật khẩu mới bạn muốn đổi (tối thiểu 8 ký tự)"/>
+                        <button type="button" class="btn btn-sm border border-start-0 o_show_password" title="Hiện mật khẩu" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <i class="oi" data-icon="visibility"/>
+                        </button>
+                    </div>
+                    <div class="tp-field-hint">Tối thiểu 8 ký tự; không dùng mật khẩu phổ biến (như 123456, password) hoặc trùng tên đăng nhập. Mật khẩu được mã hóa an toàn một chiều ngay khi gửi.</div>
+                </div>
+                <div class="mb-3 field-desired_password_confirm" t-translation="off">
+                    <label for="desired_password_confirm" class="form-label">Nhập lại mật khẩu mới <span class="tp-auth-required" aria-hidden="true">*</span></label>
+                    <div class="input-group">
+                        <input type="password" name="desired_password_confirm" id="desired_password_confirm" class="form-control"
+                            required="required" minlength="8" maxlength="4096" autocomplete="new-password"
+                            placeholder="Nhập lại mật khẩu mới để xác nhận"/>
+                        <button type="button" class="btn btn-sm border border-start-0 o_show_password" title="Hiện mật khẩu" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <i class="oi" data-icon="visibility"/>
+                        </button>
+                    </div>
                 </div>
                 <div class="mb-3 field-note" t-translation="off">
                     <label for="note" class="form-label">Lý do / Ghi chú <span class="tp-field-optional">(không bắt buộc)</span></label>

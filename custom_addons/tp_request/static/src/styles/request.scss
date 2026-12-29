@@ -4712,6 +4712,29 @@
     }
 }
 
+.tp_req_pwd_summary_card {
+    .tp_req_pwd_desired_box {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 2px;
+    }
+
+    .tp_req_pwd_desired_badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
 .tp_req_pwd_dialog {
     --tp-req-bg: #f6f8fc;
     --tp-req-surface: #ffffff;

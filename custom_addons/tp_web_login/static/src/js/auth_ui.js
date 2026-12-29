@@ -17,7 +17,7 @@ patch(ShowPassword.prototype, {
     },
 });
 
-const TRIM_INPUT_SELECTOR = 'input[name="login"], input[name="password"], input[name="confirm_password"]';
+const TRIM_INPUT_SELECTOR = 'input[name="login"], input[name="password"], input[name="confirm_password"], input[name="desired_password"], input[name="desired_password_confirm"]';
 
 function trimInputElement(input) {
     if (!input || typeof input.value !== "string") {

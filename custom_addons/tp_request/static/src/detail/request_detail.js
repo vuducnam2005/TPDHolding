@@ -992,6 +992,34 @@ export class TpRequestDetail extends Component {
         }
     }
 
+    async approveDesiredPasswordReset() {
+        const d = this.state.data;
+        if (!d || this.state.busy) return;
+        this.state.busy = true;
+        this.state.pwdResetServerError = null;
+        this.state.pwdRejectErrors = [];
+        this.state.decisionError = "";
+        try {
+            const action = await this.orm.call(
+                "tp.request",
+                "action_approve_desired_password_reset",
+                [[d.id]],
+                { expected_version: d.version }
+            );
+            if (action && action.type) {
+                await this.action.doAction(action);
+            } else {
+                await this.load();
+                this.env.bus.trigger("TP_REQUEST:REFRESH_COUNTS");
+            }
+        } catch (err) {
+            this.state.pwdResetServerError = saveError(err, { verb: "duyệt đổi mật khẩu" });
+            this.state.pwdResetAttempt += 1;
+        } finally {
+            this.state.busy = false;
+        }
+    }
+
     async openPasswordResetDialog() {
         const d = this.state.data;
         if (!d || this.state.busy) return;
