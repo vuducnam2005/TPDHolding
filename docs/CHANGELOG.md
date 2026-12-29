@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261229-005 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Gỡ 4 nhánh chặn trùng `password_reset` tại `request_record.py` và khóa tuyệt đối `0` `mail.mail` khi Admin đặt lại mật khẩu (`tp_request 20.0.3.0.0`)
+
+- Gỡ 4 khối `if self.handler_kind == 'password_reset':` dư thừa trong `action_submit`, `action_return`, `action_reject`, `action_withdraw` tại `custom_addons/tp_request/models/request_record.py` (giữ duy nhất trong `action_approve_step`), khôi phục hoàn toàn thao tác `Từ chối yêu cầu` cho Admin hệ thống.
+- Kế thừa `res.users._notify_security_setting_update` bằng sentinel nội bộ `_SKIP_SECURITY_EMAIL` trong `custom_addons/tp_request/models/password_reset_request.py` để `action_complete_password_reset` sinh đúng `0` bản ghi `mail.mail` SMTP ngoài.
+
 ## CHG-20261229-004 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Vá lỗi `(employees or ()).sudo()` khi khóa tài khoản chưa gắn `hr.employee` (`tp_personal_tools 20.0.3.3.1`)
 
 - Sửa `google_calendar_sync.py:1013` (`_tp_gcal_resync_future_schedules_for_employees`) tránh gọi `.sudo()` trên tuple rỗng `()` khi khóa `res.users` chưa có hồ sơ `hr.employee` (phát hiện khi chạy `TestNativeLogin` và `TestPasswordResetRequestFlow` trên DEV).

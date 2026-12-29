@@ -37,6 +37,7 @@ from .request_common import (
 _logger = logging.getLogger(__name__)
 
 _PWD_RESET_LOCK_NS = 761209
+_SKIP_SECURITY_EMAIL = object()
 _CTRL_CHARS_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+')
 _ALL_CTRL_RE = re.compile(r'[\x00-\x1f\x7f]+')
 _SYSTEM_USER_XMLIDS = (
@@ -564,6 +565,7 @@ class TpRequestPasswordReset(models.Model):
 
             target_user.with_user(actor.id).with_context(
                 _tp_skip_profile_audit=_SKIP_PROFILE_AUDIT,
+                _tp_skip_security_email=_SKIP_SECURITY_EMAIL,
             )._change_password(new_password)
 
             # 2. Invalidate all existing sessions & bump lock revision so old cookies stop immediately
@@ -810,3 +812,14 @@ class TpRequestPasswordReset(models.Model):
         })
         res['permissions'] = perms
         return res
+
+
+class ResUsersPasswordResetNoMail(models.Model):
+    _inherit = 'res.users'
+
+    def _notify_security_setting_update(self, subject, content, mail_values=None, **kwargs):
+        if self.env.context.get('_tp_skip_security_email') is _SKIP_SECURITY_EMAIL:
+            return self.env['mail.mail']
+        return super()._notify_security_setting_update(
+            subject, content, mail_values=mail_values, **kwargs,
+        )

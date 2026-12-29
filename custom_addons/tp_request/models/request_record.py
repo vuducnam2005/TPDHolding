@@ -1351,11 +1351,6 @@ class TpRequest(models.Model):
             raise UserError(_('Loại đề nghị “%s” đã ngừng sử dụng, không thể gửi mới.', self.type_id.name))
 
         # Attendance correction & supplement delegate authoritatively to tp.hr.attendance.correction inside one savepoint
-        if self.handler_kind == 'password_reset':
-            raise UserError(_(
-                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
-                'để xác minh và đặt mật khẩu mới cho tài khoản.',
-            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 self.attendance_correction_id.action_submit()
@@ -2066,11 +2061,6 @@ class TpRequest(models.Model):
         if not clean_reason:
             raise UserError(_('Bắt buộc nhập lý do trả lại để người gửi bổ sung thông tin.'))
 
-        if self.handler_kind == 'password_reset':
-            raise UserError(_(
-                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
-                'để xác minh và đặt mật khẩu mới cho tài khoản.',
-            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 self.attendance_correction_id.action_return(note=clean_reason)
@@ -2158,11 +2148,6 @@ class TpRequest(models.Model):
         clean_reason = (reason or '').strip()
         if not clean_reason:
             raise UserError(_('Bắt buộc nhập lý do từ chối đề nghị.'))
-        if self.handler_kind == 'password_reset':
-            raise UserError(_(
-                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
-                'để xác minh và đặt mật khẩu mới cho tài khoản.',
-            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 self.attendance_correction_id.action_reject(note=clean_reason)
@@ -2634,11 +2619,6 @@ class TpRequest(models.Model):
         if self.approval_state != 'draft' and not clean_reason:
             raise UserError(_('Bắt buộc nhập lý do rút / hủy đề nghị khi hồ sơ đã được gửi đi.'))
 
-        if self.handler_kind == 'password_reset':
-            raise UserError(_(
-                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
-                'để xác minh và đặt mật khẩu mới cho tài khoản.',
-            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 if self.attendance_correction_id.state == 'submitted':
