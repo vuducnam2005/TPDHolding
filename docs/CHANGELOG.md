@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261229-008 — 2026-12-29 — Biên nhận phát hành DEV (`00a535b71`) & Production `rel-20261229-003` (`00a535b71dca`) lên `https://tpdholding.vn` cho `ORG-ORDER-AND-FORGOT-PWD-REQ-001` & `AUTH-RESET-REQUEST-002` (chỉ tài liệu)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ `dev` & `main`, không rebuild/restart ứng dụng).
+- **Biên nhận:** DEV `00a535b71` đạt **41/41** Odoo tests PASS (sau **56/56** bộ nền) + Playwright PC/Mobile E2E PASS 100%, đã dọn sạch dữ liệu QA; Production `rel-20261229-003` (`USER-STANDING-20261208-TPD-AUTO`), backup `C:\TANPHAT-backups\prod-env\20261229T124127` (`11,036,682` B, SHA-256 `B9F4F862…E6CE924`), `/web/health`, `/dang-nhap`, `/quen-mat-khau`, CSS `1ed03b5` & JS `679ef9b` đều `200` đủ marker, `PROD_ERR_COUNT=0`, SQL `PRE == POST` khớp 100%, `tp_cong_ty_con` đúng `Công nghệ(10) → TACICO(20) → XN22.12(30)`, cột `pwd_reset_desired_hash` & `AUTH_PASSWORD_RESET` sẵn sàng, `vmms=Running`, `9router` nguyên vẹn, `C:` trống `21.13 GB`.
+
 ## CHG-20261229-007 — 2026-12-29 — `AUTH-RESET-REQUEST-002`: Cho phép nhập *Mật khẩu mới mong muốn* (mã hóa một chiều) trên `/quen-mat-khau` & duyệt đổi 1 chạm chỉ dành cho Admin tối cao / Admin hệ thống (`tp_web_login 20.0.2.7.0`, `tp_branding 20.0.2.17.0`, `tp_request 20.0.3.1.0`)
 
 - Bổ sung 2 trường `desired_password` + `desired_password_confirm` (kèm nút ẩn/hiện `.o_show_password`, mobile `16px`) trên `/quen-mat-khau`; validate độ mạnh & khớp mật khẩu thuần trên dữ liệu POST trước khi truy vấn DB (giữ nguyên 100% Zero Account Enumeration, không echo mật khẩu về HTML).
