@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261229-002 — 2026-12-29 — Biên nhận phát hành DEV (`127.0.0.1:8079`, `552a534c`) & Production `rel-20261229-001` (`552a534cb`) lên `https://tpdholding.vn` cho `ORG-MENU-CLEANUP-001` (chỉ tài liệu)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ `dev` & `main`, không rebuild/restart ứng dụng).
+- **Biên nhận:** DEV `552a534c` `37/38` unit tests PASS (1 fail sẵn ngoài phạm vi tại whitelist `directory_list`); Production `rel-20261229-001` (`USER-STANDING-20261208-TPD-AUTO`), backup `C:\TANPHAT-backups\prod-env\20261229T105514` (`11,053,606` B, SHA-256 `4077F2D9…FAF71CD`), `/web/health`, `/dang-nhap`, JS `f4d0a6d` & CSS `bf33b5b` `200` đủ marker, `PROD_ERR_COUNT=0`, 5 menu `Tổ chức` & `Ngân hàng` trong CRM đã kiểm trực tiếp trên `tp_tanphat_dev`, `vmms=Running`, `9router` nguyên vẹn, `C:` trống `21.4 GB`.
+
 ## CHG-20261229-001 — 2026-12-29 — `ORG-MENU-CLEANUP-001`: Chuẩn hóa mục *Tổ chức* (5 mục gọn) và chuyển *Ngân hàng* sang *CRM*
 
 - Chuẩn hóa nhóm `Tổ chức` (`tp_hr_workspace.menu_group_organization`) còn đúng 5 mục theo thứ tự: `Sơ đồ tổ chức` (5), `Công ty thành viên` (8), `Phòng ban` (10), `Chức vụ` (20), `Nơi làm việc` (30); đổi nhãn hiển thị UI `"Công ty con"` → `"Công ty thành viên"` trong `tp_organization`/`tp_hr_workspace`/`tp_web_home`/`tp_branding` (giữ nguyên tên kỹ thuật DB/model/field và `aliases` URL cũ `/app/nhan-su/cong-ty-con`).
