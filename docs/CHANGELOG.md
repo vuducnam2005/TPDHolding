@@ -1,5 +1,11 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261229-001 — 2026-12-29 — `ORG-MENU-CLEANUP-001`: Chuẩn hóa mục *Tổ chức* (5 mục gọn) và chuyển *Ngân hàng* sang *CRM*
+
+- Chuẩn hóa nhóm `Tổ chức` (`tp_hr_workspace.menu_group_organization`) còn đúng 5 mục theo thứ tự: `Sơ đồ tổ chức` (5), `Công ty thành viên` (8), `Phòng ban` (10), `Chức vụ` (20), `Nơi làm việc` (30); đổi nhãn hiển thị UI `"Công ty con"` → `"Công ty thành viên"` trong `tp_organization`/`tp_hr_workspace`/`tp_web_home`/`tp_branding` (giữ nguyên tên kỹ thuật DB/model/field và `aliases` URL cũ `/app/nhan-su/cong-ty-con`).
+- Chuyển `tp_hr_bank.menu_tp_bank` (`Ngân hàng`) sang `tp_partner.menu_group_directory` (Sidebar CRM, giữ nguyên nhóm `hr.group_hr_manager`), thêm dependency `tp_partner` vào `tp_hr_bank/__manifest__.py`, gỡ ánh xạ `tp.bank` khỏi sidebar HR và đổi canonical URL sang `/app/crm/ngan-hang` (giữ `/app/nhan-su/danh-muc-ngan-hang` trong `aliases`).
+- Cập nhật các assertion test liên quan (`test_directory_readonly.py`, `test_avatar_sync_e2e.py`, `test_partner_directory.py`, `test_brand_urls.py`); static checks XML (10), `py_compile` (13), `node --check` (7), `brand_routes` và `git diff --check` đạt.
+
 ## CHG-20261228-019 — 2026-12-28 — Biên nhận phát hành DEV (`127.0.0.1:8079`, `dc424c53`) & Production `rel-20261228-006` (`147c45af7`) lên `https://tpdholding.vn` cho `RBAC-AUDIT-001-REMEDIATION` (chỉ tài liệu)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ source Git `dev` & `main`, không rebuild/restart ứng dụng).

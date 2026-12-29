@@ -269,7 +269,7 @@ CATALOG_ENTRIES = (
         "nav_group_key": "hr_admin",
         "nav_section_key": "organization",
         "label": "Tổ chức",
-        "description": "Sơ đồ tổ chức, phòng ban, chức vụ và nơi làm việc.",
+        "description": "Sơ đồ tổ chức, công ty thành viên, phòng ban, chức vụ và nơi làm việc.",
         "icon": "building",
         "palette": "hr-admin",
         "feature": "hr.workspace",

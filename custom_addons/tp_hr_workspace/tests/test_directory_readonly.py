@@ -341,7 +341,7 @@ class TestDirectoryReadonly(TransactionCase):
         self.assertEqual(self.env.ref('tp_hr_workspace.menu_directory').name, 'Danh sách nhân viên')
         self.assertEqual(self.env.ref('tp_hr_workspace.menu_public_overview').name, 'Tổng quan nhân sự')
         self.assertEqual(self.env.ref('tp_hr_workspace.menu_overview').name, 'Tổng quan nhân sự')
-        self.assertEqual(self.env.ref('tp_hr_workspace.menu_hierarchy').name, 'Sơ đồ tổ chức và quản lý')
+        self.assertEqual(self.env.ref('tp_hr_workspace.menu_hierarchy').name, 'Sơ đồ tổ chức')
 
         def visible(user):
             return self.env['ir.ui.menu'].with_user(user)._visible_menu_ids()
@@ -362,6 +362,8 @@ class TestDirectoryReadonly(TransactionCase):
         bank_menu = self.env.ref('tp_hr_bank.menu_tp_bank', raise_if_not_found=False)
         if bank_menu:
             self.assertNotIn(bank_menu.id, viewer_menus)
+            self.assertNotEqual(bank_menu.parent_id, self.env.ref('tp_hr_workspace.menu_group_organization'))
+            self.assertEqual(bank_menu.parent_id, self.env.ref('tp_partner.menu_group_directory'))
         hr_menus = visible(self.hr)
         self.assertLessEqual(ids('menu_hr', 'menu_overview', 'menu_employees'), hr_menus)
         self.assertFalse(ids('menu_directory', 'menu_public_overview') & hr_menus)

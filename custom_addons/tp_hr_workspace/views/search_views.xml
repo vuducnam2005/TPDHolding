@@ -9,7 +9,7 @@
             <search string="Nhân viên thiếu thông tin">
                 <field name="name" string="Họ tên"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
-                <field name="tp_subsidiary_id" string="Công ty con"/>
+                <field name="tp_subsidiary_id" string="Công ty thành viên"/>
                 <field name="department_id" string="Phòng ban"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>
@@ -35,7 +35,7 @@
             <search string="Nhân viên đã nghỉ / lưu trữ">
                 <field name="name" string="Họ tên"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
-                <field name="tp_subsidiary_id" string="Công ty con"/>
+                <field name="tp_subsidiary_id" string="Công ty thành viên"/>
                 <field name="department_id" string="Phòng ban"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>
@@ -61,7 +61,7 @@
             <search string="Nhân viên chưa có tài khoản">
                 <field name="name" string="Họ tên"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
-                <field name="tp_subsidiary_id" string="Công ty con"/>
+                <field name="tp_subsidiary_id" string="Công ty thành viên"/>
                 <field name="department_id" string="Phòng ban"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>

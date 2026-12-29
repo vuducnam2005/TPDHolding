@@ -161,16 +161,18 @@ class TestAvatarSyncAndOrgMenu(TransactionCase):
             order="sequence asc, id asc",
         )
         m_hier = self.env.ref("tp_hr_workspace.menu_hierarchy")
+        m_sub = self.env.ref("tp_hr_workspace.menu_subsidiaries")
         m_dept = self.env.ref("tp_hr_workspace.menu_departments")
         m_job = self.env.ref("tp_hr_workspace.menu_jobs")
         m_loc = self.env.ref("tp_hr_workspace.menu_locations")
         m_bank = self.env.ref("tp_hr_bank.menu_tp_bank", raise_if_not_found=False)
 
-        expected = [m_hier.id, m_dept.id, m_job.id, m_loc.id]
-        if m_bank and m_bank.parent_id == group_org:
-            expected.append(m_bank.id)
+        expected = [m_hier.id, m_sub.id, m_dept.id, m_job.id, m_loc.id]
         actual = [m.id for m in child_menus if m.id in expected]
         self.assertEqual(actual, expected)
+        if m_bank:
+            self.assertNotEqual(m_bank.parent_id, group_org)
+            self.assertEqual(m_bank.parent_id, self.env.ref("tp_partner.menu_group_directory"))
 
     def test_calendar_worklocations_do_not_prefetch_private_avatar_metadata(self):
         Partner = self.env["res.partner"]

@@ -208,7 +208,9 @@ class TestBrandUrls(BaseCase):
             '/app/ca-nhan/cong-viec',
         )
         self.assertEqual(get_route_by_model('tp.contract')['url'], '/app/hop-dong')
-        self.assertEqual(get_route_by_model('tp.bank')['url'], '/app/nhan-su/danh-muc-ngan-hang')
+        self.assertEqual(get_route_by_model('tp.bank')['url'], '/app/crm/ngan-hang')
+        self.assertEqual(canonical_app_path('/app/nhan-su/danh-muc-ngan-hang'), '/app/crm/ngan-hang')
+        self.assertEqual(canonical_app_path('/app/nhan-su/cong-ty-con'), '/app/nhan-su/cong-ty-thanh-vien')
         # KD-PRUNE-001: removed KH-KD workspace actions and routes have no registered route (clean 404).
         self.assertIsNone(get_route_by_url('/app/khkd/tong-quan'))
         self.assertIsNone(get_route_by_url('/app/ke-hoach-kinh-doanh'))

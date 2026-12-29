@@ -27,7 +27,7 @@ class TpSubsidiaryWorkspaceUi(models.Model):
         else:
             sub = self.sudo(False).with_context(active_test=False).browse(int(unit_scope or 0)).exists()
             if not sub or sub.company_id != self.env.company:
-                raise ValidationError(self.env._('Công ty con không nằm trong phạm vi công ty hiện tại.'))
+                raise ValidationError(self.env._('Công ty thành viên không nằm trong phạm vi công ty hiện tại.'))
             domain = [('tp_subsidiary_id', '=', sub.id)]
             scope_val = sub.id
             default_sub = sub.id
@@ -58,7 +58,7 @@ class TpSubsidiaryWorkspaceUi(models.Model):
         else:
             sub = self.sudo(False).with_context(active_test=False).browse(int(unit_scope or 0)).exists()
             if not sub or sub.company_id != self.env.company:
-                raise ValidationError(self.env._('Công ty con không nằm trong phạm vi công ty hiện tại.'))
+                raise ValidationError(self.env._('Công ty thành viên không nằm trong phạm vi công ty hiện tại.'))
             domain = [('tp_subsidiary_id', '=', sub.id)]
             scope_val = sub.id
             default_sub = sub.id
@@ -111,7 +111,7 @@ class TpSubsidiaryWorkspaceUi(models.Model):
     def tp_action_open_subsidiary_form(self, subsidiary_id):
         sub = self.sudo(False).with_context(active_test=False).browse(int(subsidiary_id or 0)).exists()
         if not sub or sub.company_id != self.env.company:
-            raise ValidationError(self.env._('Không tìm thấy công ty con.'))
+            raise ValidationError(self.env._('Không tìm thấy công ty thành viên.'))
         sub.check_access('read')
         action = self.env['ir.actions.actions']._for_xml_id('tp_hr_workspace.action_subsidiary_records')
         action.update(

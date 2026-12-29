@@ -81,7 +81,7 @@ registerTableFilterProfile("hr.department", {
 
 registerTableFilterProfile("tp.subsidiary", {
     criteria: [
-        { key: "name", field: "name", label: "Công ty con", type: "char", placeholder: "Tên công ty con…" },
+        { key: "name", field: "name", label: "Công ty thành viên", type: "char", placeholder: "Tên công ty thành viên…" },
         { key: "code", field: "code", label: "Mã đơn vị", type: "char", placeholder: "VD: XN22.12…" },
         { key: "active", field: "active", label: "Trạng thái", type: "boolean", positiveLabel: "Đang hoạt động", negativeLabel: "Ngưng hoạt động" },
     ],

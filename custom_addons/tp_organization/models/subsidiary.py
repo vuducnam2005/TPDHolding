@@ -91,12 +91,12 @@ def _set_department_name_all_langs(dept, new_name):
 class TpSubsidiary(models.Model):
     _name = 'tp.subsidiary'
     _table = 'tp_cong_ty_con'
-    _description = 'Công ty con / Đơn vị thành viên hệ sinh thái TPD Holding'
+    _description = 'Công ty thành viên hệ sinh thái TPD Holding'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'sequence, id'
     _check_company_auto = True
 
-    name = fields.Char(string='Tên công ty con', required=True, tracking=True)
+    name = fields.Char(string='Tên công ty thành viên', required=True, tracking=True)
     code = fields.Char(string='Mã đơn vị', required=True, index=True, copy=False, tracking=True)
     legal_name = fields.Char(string='Tên pháp lý đầy đủ', tracking=True)
     tax_code = fields.Char(string='Mã số thuế', tracking=True)
@@ -150,7 +150,7 @@ class TpSubsidiary(models.Model):
 
     _tp_company_code_unique = models.Constraint(
         'UNIQUE(company_id, code)',
-        'Mã công ty con phải là duy nhất trong cùng một công ty mẹ.',
+        'Mã công ty thành viên phải là duy nhất trong cùng một công ty mẹ.',
     )
 
     @api.depends('director_employee_id')
@@ -207,16 +207,16 @@ class TpSubsidiary(models.Model):
     def _tp_check_manage_access(self):
         if not self._tp_can_manage_subsidiary():
             raise AccessError(self.env._(
-                'Chỉ Quản lý nhân sự hoặc Quản trị viên mới được thêm, chỉnh sửa hoặc lưu trữ công ty con.',
+                'Chỉ Quản lý nhân sự hoặc Quản trị viên mới được thêm, chỉnh sửa hoặc lưu trữ công ty thành viên.',
             ))
 
     @api.constrains('name', 'code', 'director_employee_id', 'company_id')
     def _check_subsidiary_values(self):
         for rec in self:
             if not (rec.name or '').strip():
-                raise ValidationError(self.env._('Tên công ty con không được để trống.'))
+                raise ValidationError(self.env._('Tên công ty thành viên không được để trống.'))
             if not (rec.code or '').strip():
-                raise ValidationError(self.env._('Mã đơn vị công ty con không được để trống.'))
+                raise ValidationError(self.env._('Mã đơn vị công ty thành viên không được để trống.'))
             if rec.director_employee_id and rec.director_employee_id.company_id != rec.company_id:
                 raise ValidationError(self.env._('Giám đốc / Người đứng đầu phải thuộc cùng hệ sinh thái công ty.'))
 
@@ -236,7 +236,7 @@ class TpSubsidiary(models.Model):
             raw_code = item.get('code') or item.get('name') or ''
             item['code'] = _normalize_subsidiary_code(raw_code)
             if not item['code']:
-                raise ValidationError(self.env._('Mã đơn vị công ty con không hợp lệ.'))
+                raise ValidationError(self.env._('Mã đơn vị công ty thành viên không hợp lệ.'))
             cleaned.append(item)
         records = super().create(cleaned)
         records._tp_notify_org_bus()
@@ -250,7 +250,7 @@ class TpSubsidiary(models.Model):
         if 'code' in item and item['code']:
             item['code'] = _normalize_subsidiary_code(item['code'])
             if not item['code']:
-                raise ValidationError(self.env._('Mã đơn vị công ty con không hợp lệ.'))
+                raise ValidationError(self.env._('Mã đơn vị công ty thành viên không hợp lệ.'))
         res = super().write(item)
         self._tp_notify_org_bus()
         return res
@@ -264,7 +264,7 @@ class TpSubsidiary(models.Model):
             emp_cnt = Emp.search_count([('tp_subsidiary_id', '=', rec.id)])
             if dept_cnt or emp_cnt:
                 raise UserError(self.env._(
-                    'Không thể xóa vật lý công ty con "%(name)s" vì đang còn %(depts)s phòng ban và %(emps)s nhân sự liên kết. '
+                    'Không thể xóa vật lý công ty thành viên "%(name)s" vì đang còn %(depts)s phòng ban và %(emps)s nhân sự liên kết. '
                     'Vui lòng chuyển sang trạng thái "Ngưng hoạt động" để giữ lịch sử.',
                     name=rec.name,
                     depts=dept_cnt,
@@ -417,10 +417,10 @@ class TpSubsidiary(models.Model):
 
     @api.model
     def tp_get_subsidiaries_hub_data(self, include_archived=False, search=''):
-        """Authoritative payload for Tổ chức › Công ty con (/app/nhan-su/cong-ty-con)."""
+        """Authoritative payload for Tổ chức › Công ty thành viên (/app/nhan-su/cong-ty-thanh-vien)."""
         user = self.env.user
         if not self.env.su and (not user or not user.active or user.share):
-            raise AccessError(self.env._('Bạn không có quyền truy cập danh mục Công ty con.'))
+            raise AccessError(self.env._('Bạn không có quyền truy cập danh mục Công ty thành viên.'))
         company = self.env.company
         is_hr = self.env.su or user.has_group('hr.group_hr_user')
         can_manage = self._tp_can_manage_subsidiary(user)
@@ -550,15 +550,15 @@ class TpSubsidiary(models.Model):
 
     @api.model
     def tp_quick_create_subsidiary(self, payload):
-        """Validated backend creation for the Công ty con hub modal (InlineErrors + saveError compliant)."""
+        """Validated backend creation for the Công ty thành viên hub modal (InlineErrors + saveError compliant)."""
         self._tp_check_manage_access()
         data = dict(payload or {})
         name = ' '.join(str(data.get('name') or '').split())
         if not name:
-            raise ValidationError(self.env._('Vui lòng nhập Tên công ty con.'))
+            raise ValidationError(self.env._('Vui lòng nhập Tên công ty thành viên.'))
         raw_code = str(data.get('code') or '').strip()
         if not raw_code:
-            raise ValidationError(self.env._('Vui lòng nhập Mã đơn vị công ty con.'))
+            raise ValidationError(self.env._('Vui lòng nhập Mã đơn vị công ty thành viên.'))
         code = _normalize_subsidiary_code(raw_code)
         if not code:
             raise ValidationError(self.env._('Mã đơn vị chỉ gồm chữ cái không dấu, chữ số và ký tự ".", "-", "_".'))
@@ -603,7 +603,7 @@ class TpSubsidiary(models.Model):
         self._tp_check_manage_access()
         sub = self.with_context(active_test=False).browse(int(subsidiary_id or 0)).exists()
         if not sub or sub.company_id != self.env.company:
-            raise UserError(self.env._('Không tìm thấy công ty con trong phạm vi hiện tại.'))
+            raise UserError(self.env._('Không tìm thấy công ty thành viên trong phạm vi hiện tại.'))
         sub.write({'active': bool(active)})
         return {'id': sub.id, 'active': sub.active}
 

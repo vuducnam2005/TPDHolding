@@ -221,7 +221,7 @@ class TestPartnerDirectory(PartnerCommon):
         self.assertNotIn("tp_partner.menu_roles", editor)
         self.assertIn("tp_partner.menu_roles", admin)
         for names in (viewer, editor, leader, admin):
-            self.assertFalse({n for n in names if not n.startswith("tp_partner.") and n != "crm.crm_menu_root"}, names)
+            self.assertFalse({n for n in names if not n.startswith("tp_partner.") and n not in ("crm.crm_menu_root", "tp_hr_bank.menu_tp_bank")}, names)
         menus = self.env["ir.ui.menu"].search([("id", "child_of", root.id)])._filter_visible_menus()
         models = {m.action.res_model for m in menus if m.action and m.action._name == "ir.actions.act_window"}
         self.assertNotIn("crm.lead", models)

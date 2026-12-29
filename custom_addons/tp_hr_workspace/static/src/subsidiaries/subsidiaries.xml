@@ -2,12 +2,12 @@
 <templates xml:space="preserve">
 
     <t t-name="tp_hr_workspace.SubsidiaryQuickCreateDialog">
-        <Dialog title="'Thêm công ty con mới'" size="'lg'">
+        <Dialog title="'Thêm công ty thành viên mới'" size="'lg'">
             <div class="tp-sub-modal">
                 <InlineErrors errors="this.state.errors" server="this.state.serverError" attempt="this.state.attempt"/>
                 <div class="tp-sub-modal-grid">
                     <div class="tp-sub-field">
-                        <label for="sub_name">Tên công ty con <span class="text-danger">*</span></label>
+                        <label for="sub_name">Tên công ty thành viên <span class="text-danger">*</span></label>
                         <input id="sub_name"
                                type="text"
                                class="form-control"
@@ -59,7 +59,7 @@
                         <input id="sub_address"
                                type="text"
                                class="form-control"
-                               placeholder="Địa chỉ hoạt động của công ty con"
+                               placeholder="Địa chỉ hoạt động của công ty thành viên"
                                t-att-value="this.state.address"
                                t-on-input="(ev) => this.state.address = ev.target.value"/>
                     </div>
@@ -110,7 +110,7 @@
             </div>
             <t t-set-slot="footer">
                 <button type="button" class="btn btn-primary" t-att-disabled="this.state.saving" t-on-click="() => this.save()">
-                    <t t-out="this.state.saving ? 'Đang tạo…' : 'Tạo công ty con'"/>
+                    <t t-out="this.state.saving ? 'Đang tạo…' : 'Tạo công ty thành viên'"/>
                 </button>
                 <button type="button" class="btn btn-secondary" t-att-disabled="this.state.saving" t-on-click="this.props.close">Hủy</button>
             </t>
@@ -118,13 +118,13 @@
     </t>
 
     <t t-name="tp_hr_workspace.SubsidiariesHub">
-        <div class="o_tp_sub_hub" aria-label="Quản lý Công ty con TPD Holding" t-att-aria-busy="this.state.loading ? 'true' : 'false'">
+        <div class="o_tp_sub_hub" aria-label="Quản lý Công ty thành viên TPD Holding" t-att-aria-busy="this.state.loading ? 'true' : 'false'">
             <header class="tp-sub-header">
                 <div class="tp-sub-header-copy">
                     <span class="tp-sub-eyebrow">Hệ sinh thái TPD Holding</span>
-                    <h1>Công ty con &amp; Đơn vị thành viên</h1>
+                    <h1>Công ty thành viên</h1>
                     <p class="tp-sub-subtitle">
-                        Quản lý tách bạch cơ cấu phòng ban, nhân sự và sơ đồ tổ chức của từng công ty con; giữ liên thông dải mã nhân viên TP và luồng chấm công toàn hệ sinh thái.
+                        Quản lý tách bạch cơ cấu phòng ban, nhân sự và sơ đồ tổ chức của từng công ty thành viên; giữ liên thông dải mã nhân viên TP và luồng chấm công toàn hệ sinh thái.
                     </p>
                 </div>
                 <div class="tp-sub-header-actions">
@@ -132,7 +132,7 @@
                             type="button"
                             class="btn btn-primary tp-sub-btn-nowrap"
                             t-on-click="() => this.openCreateDialog()">
-                        <i class="oi me-1" data-icon="add" aria-hidden="true"/>Thêm công ty con
+                        <i class="oi me-1" data-icon="add" aria-hidden="true"/>Thêm công ty thành viên
                     </button>
                     <button type="button"
                             class="btn btn-outline-secondary tp-sub-btn-nowrap"
@@ -194,12 +194,12 @@
 
                     <div class="tp-sub-kpi-grid">
                         <div class="tp-sub-kpi-card">
-                            <span class="tp-sub-kpi-label">Công ty con hoạt động</span>
+                            <span class="tp-sub-kpi-label">Công ty thành viên hoạt động</span>
                             <strong class="tp-sub-kpi-val is-primary" t-out="this.state.data.summary.subsidiary_count"/>
                             <small>Đơn vị thành viên tách bạch</small>
                         </div>
                         <div class="tp-sub-kpi-card">
-                            <span class="tp-sub-kpi-label">Nhân sự khối Công ty con</span>
+                            <span class="tp-sub-kpi-label">Nhân sự khối Công ty thành viên</span>
                             <strong class="tp-sub-kpi-val" t-out="this.state.data.summary.subsidiary_employee_count"/>
                             <small><t t-out="this.state.data.summary.subsidiary_department_count"/> phòng ban / phân xưởng</small>
                         </div>
@@ -212,13 +212,13 @@
                 </section>
 
                 <!-- Toolbar -->
-                <section class="tp-sub-toolbar" aria-label="Tìm kiếm và chế độ hiển thị công ty con">
+                <section class="tp-sub-toolbar" aria-label="Tìm kiếm và chế độ hiển thị công ty thành viên">
                     <div class="tp-sub-search-wrap">
                         <i class="oi" data-icon="search" aria-hidden="true"/>
                         <input type="search"
                                class="form-control"
-                               placeholder="Tìm theo tên công ty con, mã đơn vị, giám đốc, địa chỉ…"
-                               aria-label="Tìm công ty con"
+                               placeholder="Tìm theo tên công ty thành viên, mã đơn vị, giám đốc, địa chỉ…"
+                               aria-label="Tìm công ty thành viên"
                                t-att-value="this.state.search"
                                t-on-input="(ev) => this.onSearchInput(ev)"/>
                         <button t-if="this.state.search" type="button" class="tp-sub-search-clear" aria-label="Xóa tìm kiếm" t-on-click="() => this.clearSearch()">×</button>
@@ -248,10 +248,10 @@
                 <!-- Empty State -->
                 <div t-if="!this.state.data.subsidiaries.length" class="tp-sub-empty">
                     <i class="oi" data-icon="domain" aria-hidden="true"/>
-                    <h2 t-out="this.state.search ? 'Không tìm thấy công ty con phù hợp' : 'Chưa có công ty con nào'"/>
-                    <p t-out="this.state.search ? 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.' : 'Thêm công ty con để tách bạch phòng ban và nhân sự với Công ty mẹ.'"/>
+                    <h2 t-out="this.state.search ? 'Không tìm thấy công ty thành viên phù hợp' : 'Chưa có công ty thành viên nào'"/>
+                    <p t-out="this.state.search ? 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.' : 'Thêm công ty thành viên để tách bạch phòng ban và nhân sự với Công ty mẹ.'"/>
                     <button t-if="this.state.search" type="button" class="btn btn-outline-primary" t-on-click="() => this.clearSearch()">Xóa tìm kiếm</button>
-                    <button t-elif="this.state.data.permissions.can_manage" type="button" class="btn btn-primary" t-on-click="() => this.openCreateDialog()">+ Thêm công ty con</button>
+                    <button t-elif="this.state.data.permissions.can_manage" type="button" class="btn btn-primary" t-on-click="() => this.openCreateDialog()">+ Thêm công ty thành viên</button>
                 </div>
 
                 <!-- Card Grid Mode -->
@@ -266,7 +266,7 @@
                         <div class="tp-sub-card-body">
                             <div class="tp-sub-card-top">
                                 <div class="tp-sub-card-badges">
-                                    <span class="tp-sub-role-pill is-sub">Công ty con</span>
+                                    <span class="tp-sub-role-pill is-sub">Công ty thành viên</span>
                                     <span class="tp-sub-code-chip" t-out="sub.code"/>
                                     <span t-if="!sub.active" class="tp-sub-status-pill is-off">Ngưng hoạt động</span>
                                 </div>
@@ -351,12 +351,12 @@
                 </div>
 
                 <!-- Table Mode -->
-                <div t-else="" class="tp-sub-table-wrap" role="region" aria-label="Bảng danh sách công ty con">
+                <div t-else="" class="tp-sub-table-wrap" role="region" aria-label="Bảng danh sách công ty thành viên">
                     <table class="tp-sub-table">
                         <thead>
                             <tr>
                                 <th class="col-stt">STT</th>
-                                <th class="col-name">Công ty con</th>
+                                <th class="col-name">Công ty thành viên</th>
                                 <th class="col-code">Mã đơn vị</th>
                                 <th class="col-dir">Giám đốc / Người đứng đầu</th>
                                 <th class="col-num">Phòng ban</th>

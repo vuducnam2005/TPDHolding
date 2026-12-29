@@ -4,7 +4,7 @@
         <nav t-if="this.tabs.length"
              class="o_tp_unit_scope_bar"
              t-att-class="{'is-compact': this.props.compact, 'is-loading': this.props.loading}"
-             aria-label="Chọn phạm vi Công ty mẹ và Công ty con">
+             aria-label="Chọn phạm vi Công ty mẹ và Công ty thành viên">
             <div class="o_tp_unit_scope_track" role="tablist" aria-label="Đơn vị trong hệ sinh thái TPD Holding">
                 <button t-foreach="this.tabs"
                         t-as="tab"

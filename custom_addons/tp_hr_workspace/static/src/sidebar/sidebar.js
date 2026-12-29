@@ -53,10 +53,9 @@ export const HR_MODEL_TO_LEAF_XMLIDS = {
     "tp.hr.import.line": ["tp_hr_workspace.menu_import"],
     "tp.hr.employee.audit": ["tp_hr_workspace.menu_employee_audit"],
     "tp.hr.audit.cleanup.wizard": ["tp_hr_workspace.menu_employee_audit"],
-    "tp.bank": ["tp_hr_bank.menu_tp_bank"],
     "tp.hr.contract.document": ["tp_hr_workspace.menu_employees", "tp_hr_workspace.menu_directory"],
     "hr.version": ["tp_hr_workspace.menu_employees"],
-    "res.partner.bank": ["tp_hr_workspace.menu_employees", "tp_hr_bank.menu_tp_bank"],
+    "res.partner.bank": ["tp_hr_workspace.menu_employees"],
     "hr.employee": ["tp_hr_workspace.menu_employees", "tp_hr_workspace.menu_directory"],
     "hr.employee.public": ["tp_hr_workspace.menu_directory"],
 };
@@ -299,7 +298,7 @@ export class TpHrSidebar extends Component {
             model = lastSegment?.model || lastSegment?.resModel || "";
             if (!model) {
                 const pathMatch = (browser.location?.pathname || "").match(
-                    /\/(hr\.[a-z_.]+|tp\.hr\.[a-z_.]+|tp\.bank|res\.partner\.bank)(?:\/|$)/
+                    /\/(hr\.[a-z_.]+|tp\.hr\.[a-z_.]+|res\.partner\.bank)(?:\/|$)/
                 );
                 if (pathMatch) {
                     model = pathMatch[1];

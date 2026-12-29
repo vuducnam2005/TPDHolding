@@ -123,7 +123,7 @@
         <div t-ref="this.pageRef" class="o_tp_hr_org_chart_page">
             <header class="tp-org-header">
                 <div class="tp-org-header-left">
-                    <h1>Sơ đồ tổ chức và quản lý</h1>
+                    <h1>Sơ đồ tổ chức</h1>
                     <p class="tp-org-subtitle">
                         Thể hiện đúng cấp lãnh đạo, đơn vị phụ trách và tuyến quản lý trực tiếp từ dữ liệu HR chính thức.
                         <span t-if="this.state.data?.company?.shared_work_address" class="tp-org-company-chip"
@@ -248,7 +248,7 @@
             </section>
 
             <div t-if="this.state.loading" class="tp-org-state" role="status">
-                Đang tải sơ đồ tổ chức và quản lý...
+                Đang tải sơ đồ tổ chức...
             </div>
             <div t-elif="this.state.error" class="tp-org-state is-error" role="alert">
                 <p t-out="this.state.error"/>
@@ -270,7 +270,7 @@
                         <!-- SUBSIDIARY MODE -->
                         <t t-if="this.activeUnitKind === 'subsidiary'">
                             <div class="tp-org-sub-banner">
-                                <span class="tp-org-sub-banner-pill">CÔNG TY CON</span>
+                                <span class="tp-org-sub-banner-pill">CÔNG TY THÀNH VIÊN</span>
                                 <h2 t-out="this.state.data.active_unit.name"/>
                                 <span t-if="this.state.data.active_unit.code" class="tp-org-sub-banner-code" t-out="this.state.data.active_unit.code"/>
                                 <p t-if="this.state.data.active_unit.legal_name" class="tp-org-sub-banner-legal" t-out="this.state.data.active_unit.legal_name"/>
@@ -294,7 +294,7 @@
                                 </t>
                             </div>
                             <div t-elif="!this.state.data.executive_nodes.length and !this.state.data.unassigned_trees.length" class="tp-org-empty-scope">
-                                <p>Chưa có phòng ban hoặc nhân sự phù hợp bộ lọc trong công ty con này.</p>
+                                <p>Chưa có phòng ban hoặc nhân sự phù hợp bộ lọc trong công ty thành viên này.</p>
                             </div>
                         </t>
 
@@ -347,8 +347,8 @@
                             <section t-if="this.state.data.subsidiary_groups?.length" class="tp-org-holding-section is-subsidiaries">
                                 <header class="tp-org-holding-section-head">
                                     <div class="tp-org-holding-title">
-                                        <span class="tp-org-holding-pill is-sub">KHỐI CÔNG TY CON</span>
-                                        <h2>Các Công ty con trực thuộc (<t t-out="this.state.data.subsidiary_groups.length"/>)</h2>
+                                        <span class="tp-org-holding-pill is-sub">KHỐI CÔNG TY THÀNH VIÊN</span>
+                                        <h2>Các Công ty thành viên trực thuộc (<t t-out="this.state.data.subsidiary_groups.length"/>)</h2>
                                     </div>
                                 </header>
                                 <div class="tp-org-sub-bands">

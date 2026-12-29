@@ -89,11 +89,11 @@ class HrWorkspace(models.AbstractModel):
                 raise ValueError  # noqa: TRY301
             sub_id = int(raw_scope)
         except (ValueError, TypeError) as exc:
-            raise ValidationError(self.env._('Đơn vị / Công ty con không hợp lệ.')) from exc
+            raise ValidationError(self.env._('Đơn vị / Công ty thành viên không hợp lệ.')) from exc
         sub = self.env['tp.subsidiary'].sudo(False).with_context(active_test=False).browse(sub_id).exists()
         sub.check_access('read')
         if not sub or sub.company_id != self.env.company:
-            raise AccessError(self.env._('Công ty con nằm ngoài công ty đang xem.'))
+            raise AccessError(self.env._('Công ty thành viên nằm ngoài công ty đang xem.'))
         return sub.id, sub
 
     @api.model

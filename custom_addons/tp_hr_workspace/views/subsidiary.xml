@@ -4,10 +4,10 @@
         <field name="name">tp.subsidiary.list</field>
         <field name="model">tp.subsidiary</field>
         <field name="arch" type="xml">
-            <list string="Công ty con" js_class="tp_hr_table" limit="20" default_order="sequence, id">
+            <list string="Công ty thành viên" js_class="tp_hr_table" limit="20" default_order="sequence, id">
                 <field name="sequence" widget="handle"/>
                 <field name="color" column_invisible="True"/>
-                <field name="name" string="Tên công ty con" widget="tp_hr_identity"/>
+                <field name="name" string="Tên công ty thành viên" widget="tp_hr_identity"/>
                 <field name="code" string="Mã đơn vị"/>
                 <field name="director_display_name" string="Giám đốc / Người đứng đầu"/>
                 <field name="department_count" string="Số phòng ban"/>
@@ -24,7 +24,7 @@
         <field name="name">tp.subsidiary.search</field>
         <field name="model">tp.subsidiary</field>
         <field name="arch" type="xml">
-            <search string="Công ty con">
+            <search string="Công ty thành viên">
                 <field name="name" string="Tên hoặc mã" filter_domain="['|', '|', ('name', 'ilike', self), ('code', 'ilike', self), ('legal_name', 'ilike', self)]"/>
                 <field name="code" string="Mã đơn vị"/>
                 <field name="legal_name" string="Tên pháp lý"/>
@@ -41,7 +41,7 @@
         <field name="model">tp.subsidiary</field>
         <field name="priority">5</field>
         <field name="arch" type="xml">
-            <form string="Công ty con" class="o_tp_hr_catalog_form" js_class="tp_hr_catalog">
+            <form string="Công ty thành viên" class="o_tp_hr_catalog_form" js_class="tp_hr_catalog">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_departments" type="object" class="oe_stat_button" icon="account_tree" groups="hr.group_hr_user">
@@ -58,8 +58,8 @@
                     </div>
                     <widget name="web_ribbon" title="Ngưng hoạt động" bg_color="text-bg-danger" invisible="active"/>
                     <div class="oe_title">
-                        <span class="o_tp_hr_form_kind"><i class="oi" data-icon="domain" aria-hidden="true"/>Công ty con / Đơn vị thành viên</span>
-                        <h1><field name="name" placeholder="Tên công ty con (VD: XN22.12, Công nghệ, TACICO)"/></h1>
+                        <span class="o_tp_hr_form_kind"><i class="oi" data-icon="domain" aria-hidden="true"/>Công ty thành viên</span>
+                        <h1><field name="name" placeholder="Tên công ty thành viên (VD: XN22.12, Công nghệ, TACICO)"/></h1>
                     </div>
                     <group>
                         <group string="Thông tin định danh &amp; Pháp lý">
@@ -77,12 +77,12 @@
                             <field name="sequence" string="Thứ tự hiển thị"/>
                             <field name="color" string="Màu nhận diện" widget="color_picker"/>
                             <field name="active" string="Đang hoạt động" widget="boolean_toggle"/>
-                            <p colspan="2" class="o_tp_hr_context_note">Phòng ban và nhân sự thuộc công ty con được quản lý tách bạch với Công ty mẹ nhưng vẫn dùng chung dải mã nhân viên TP... và đồng bộ chấm công TPD Holding.</p>
+                            <p colspan="2" class="o_tp_hr_context_note">Phòng ban và nhân sự thuộc công ty thành viên được quản lý tách bạch với Công ty mẹ nhưng vẫn dùng chung dải mã nhân viên TP... và đồng bộ chấm công TPD Holding.</p>
                         </group>
                     </group>
                     <notebook>
                         <page name="departments" string="Phòng ban / Bộ phận trực thuộc">
-                            <p class="o_tp_hr_context_note" invisible="department_ids">Chưa có phòng ban hoặc phân xưởng trực thuộc công ty con này.</p>
+                            <p class="o_tp_hr_context_note" invisible="department_ids">Chưa có phòng ban hoặc phân xưởng trực thuộc công ty thành viên này.</p>
                             <field name="department_ids" widget="tp_hr_relation" readonly="1" invisible="not department_ids" domain="[('active', '=', True)]" context="{'form_view_ref': 'tp_hr_workspace.department_form', 'tp_hr_relation': True}">
                                 <list create="false" delete="false" limit="20">
                                     <field name="name" string="Phòng ban / Bộ phận"/>
@@ -94,7 +94,7 @@
                             </field>
                         </page>
                         <page name="employees" string="Nhân sự trực thuộc" groups="hr.group_hr_user">
-                            <p class="o_tp_hr_context_note" invisible="employee_ids">Chưa có nhân sự trực thuộc công ty con này.</p>
+                            <p class="o_tp_hr_context_note" invisible="employee_ids">Chưa có nhân sự trực thuộc công ty thành viên này.</p>
                             <field name="employee_ids" widget="tp_hr_relation" readonly="1" invisible="not employee_ids" domain="[('active', '=', True)]" context="{'form_view_ref': 'tp_hr_workspace.employee_form', 'tp_hr_relation': True}">
                                 <list create="false" delete="false" limit="20">
                                     <field name="tp_employee_code" string="Mã nhân viên"/>
@@ -107,7 +107,7 @@
                             </field>
                         </page>
                         <page name="notes" string="Mô tả &amp; Ghi chú">
-                            <field name="notes" placeholder="Lĩnh vực hoạt động, chức năng nhiệm vụ hoặc ghi chú quản trị của công ty con..."/>
+                            <field name="notes" placeholder="Lĩnh vực hoạt động, chức năng nhiệm vụ hoặc ghi chú quản trị của công ty thành viên..."/>
                         </page>
                     </notebook>
                 </sheet>
@@ -117,13 +117,13 @@
     </record>
 
     <record id="action_subsidiaries_hub" model="ir.actions.client">
-        <field name="name">Công ty con</field>
+        <field name="name">Công ty thành viên</field>
         <field name="tag">tp_hr_workspace.subsidiaries_hub</field>
         <field name="path">cong-ty-con</field>
     </record>
 
     <record id="action_subsidiary_records" model="ir.actions.act_window">
-        <field name="name">Hồ sơ công ty con</field>
+        <field name="name">Hồ sơ công ty thành viên</field>
         <field name="res_model">tp.subsidiary</field>
         <field name="path">danh-muc-cong-ty-con</field>
         <field name="view_mode">list,form</field>
@@ -135,7 +135,7 @@
     </record>
 
     <menuitem id="menu_subsidiaries"
-              name="Công ty con"
+              name="Công ty thành viên"
               parent="menu_group_organization"
               action="action_subsidiaries_hub"
               sequence="8"

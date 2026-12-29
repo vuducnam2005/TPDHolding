@@ -70,7 +70,7 @@ const EXPANDED_ROOTS = new Set(["tp_core.menu_platform"]);
 export const SECTIONS = [
     { key: "hr", label: "Nhân sự và chấm công", tabLabel: "Nhân sự", order: 10 },
     { key: "reporting", label: "Báo cáo và phê duyệt", tabLabel: "Báo cáo", order: 20 },
-    { key: "departments", label: "Phòng ban và đơn vị", tabLabel: "Phòng ban", order: 30 },
+    { key: "departments", label: "Phòng ban", tabLabel: "Phòng ban", order: 30 },
     { key: "personal", label: "Công cụ cá nhân", tabLabel: "Cá nhân", order: 40 },
     { key: "warehouse", label: "Kho", tabLabel: "Kho", order: 50 },
 ];

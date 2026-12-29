@@ -9,7 +9,7 @@
             <search string="Danh sách nhân viên">
                 <field name="name" string="Mã hoặc tên" filter_domain="['|', ('name', 'ilike', self), ('tp_employee_code', 'ilike', self)]"/>
                 <field name="tp_employee_code" string="Mã nhân viên"/>
-                <field name="tp_subsidiary_id" string="Công ty con"/>
+                <field name="tp_subsidiary_id" string="Công ty thành viên"/>
                 <field name="department_id" string="Phòng ban" operator="child_of"/>
                 <field name="tp_department_kind" string="Loại phòng ban"/>
                 <field name="job_id" string="Chức vụ"/>

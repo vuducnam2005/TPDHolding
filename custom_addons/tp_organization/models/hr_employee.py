@@ -38,7 +38,7 @@ class HrEmployee(models.Model):
     tp_employee_code = fields.Char(string='Mã nhân viên', copy=False, index=True, tracking=True)
     tp_subsidiary_id = fields.Many2one(
         'tp.subsidiary',
-        string='Công ty con',
+        string='Công ty thành viên',
         ondelete='restrict',
         index=True,
         check_company=True,
@@ -86,7 +86,7 @@ class HrEmployee(models.Model):
         for employee in self:
             if employee.department_id and employee.department_id.tp_subsidiary_id != employee.tp_subsidiary_id:
                 raise ValidationError(self.env._(
-                    'Công ty con của nhân viên phải trùng khớp với đơn vị của phòng ban đang trực thuộc.',
+                    'Công ty thành viên của nhân viên phải trùng khớp với đơn vị của phòng ban đang trực thuộc.',
                 ))
 
     @api.constrains('tp_employee_code')
@@ -438,7 +438,7 @@ class HrEmployeePublic(models.Model):
     _inherit = 'hr.employee.public'
 
     tp_employee_code = fields.Char(string='TP Employee Code', readonly=True)
-    tp_subsidiary_id = fields.Many2one('tp.subsidiary', string='Công ty con', readonly=True)
+    tp_subsidiary_id = fields.Many2one('tp.subsidiary', string='Công ty thành viên', readonly=True)
     tp_unit_display_name = fields.Char(
         string='Đơn vị',
         compute='_compute_tp_unit_display_name',

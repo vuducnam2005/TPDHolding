@@ -101,9 +101,9 @@ export class SubsidiaryQuickCreateDialog extends Component {
         if (!this.state.name.trim()) {
             errors.push({
                 id: "sub_name",
-                label: "Tên công ty con",
+                label: "Tên công ty thành viên",
                 location: "Thông tin định danh",
-                message: "Vui lòng nhập Tên công ty con.",
+                message: "Vui lòng nhập Tên công ty thành viên.",
             });
         }
         if (!this.state.code.trim()) {
@@ -147,12 +147,12 @@ export class SubsidiaryQuickCreateDialog extends Component {
             if (this.tpScope.isDestroyed()) {
                 return;
             }
-            this.notification.add(`Đã thêm công ty con "${created.name}".`, { type: "success" });
+            this.notification.add(`Đã thêm công ty thành viên "${created.name}".`, { type: "success" });
             await this.props.onCreated?.(created);
             this.props.close();
         } catch (err) {
             if (!this.tpScope.isDestroyed()) {
-                this.state.serverError = saveError(err, { verb: "thêm công ty con" });
+                this.state.serverError = saveError(err, { verb: "thêm công ty thành viên" });
                 this.state.attempt++;
             }
         } finally {
@@ -251,7 +251,7 @@ export class TpSubsidiariesHub extends Component {
                 return;
             }
             this.state.serverError = saveError(err, {
-                verb: "tải danh mục công ty con",
+                verb: "tải danh mục công ty thành viên",
                 write: false,
                 note: "Vui lòng kiểm tra kết nối rồi thử lại.",
             });
@@ -348,7 +348,7 @@ export class TpSubsidiariesHub extends Component {
             }
         } catch (err) {
             if (!this.tpScope.isDestroyed()) {
-                this.state.serverError = saveError(err, { verb: "mở chi tiết công ty con", write: false });
+                this.state.serverError = saveError(err, { verb: "mở chi tiết công ty thành viên", write: false });
                 this.state.attempt++;
             }
         }
@@ -374,7 +374,7 @@ export class TpSubsidiariesHub extends Component {
             }
         } catch (err) {
             if (!this.tpScope.isDestroyed()) {
-                this.state.serverError = saveError(err, { verb: "cập nhật trạng thái công ty con" });
+                this.state.serverError = saveError(err, { verb: "cập nhật trạng thái công ty thành viên" });
                 this.state.attempt++;
             }
         } finally {

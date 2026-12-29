@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-28T10:03:13.777176+00:00",
-  "last_change_id": "CHG-20261228-019",
-  "code_digest": "2368266b9e86653daa65bc6d75c989f733779327eb1e121d4b69a5eac6d1ad77",
+  "updated_at": "2026-12-29T03:50:13.745759+00:00",
+  "last_change_id": "CHG-20261229-001",
+  "code_digest": "16a623193fa4c89e9a124454012f4db78bf1dd0b5911c608b579bc9b455ec199",
   "code_file_count": 1081,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "e66f3f82afc39e1ebabd232ca8af58267308ab2160bf76417100cf3f86e74abb",
-    "docs/CHANGELOG.md": "d4c5d94597c64ca71717b7209fe366c290ae1402d662f7a9fa333d4c641f4f98",
+    "docs/PROJECT_STATUS.md": "c9eadb04f19a6089d47a08d18ab9e01052835c06da38176f3c8c95b091536bd1",
+    "docs/CHANGELOG.md": "772253839a68cde49304cf99e6d894fd0403ade043b3358ac1b0a9b60f1a0db1",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "Production rel-20261228-006 (147c45af7) released, backup 20261228T165653 verified, PRE==POST 10/10 tables, verify_public_urls.py 100% PASS, PROD_ERR_COUNT=0"
+    "XML(10/10), py_compile(13/13), node --check(7/7), brand_routes OK, residual scan OK, git diff --check OK"
   ]
 }

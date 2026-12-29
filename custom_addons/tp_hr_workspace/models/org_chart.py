@@ -108,7 +108,7 @@ def _find_cycles(edges):
 
 class TpHrOrgChart(models.AbstractModel):
     _name = 'tp.hr.org.chart'
-    _description = 'Sơ đồ tổ chức và quản lý doanh nghiệp'
+    _description = 'Sơ đồ tổ chức'
 
     @api.model
     def get_org_chart_data(self, filters=None):

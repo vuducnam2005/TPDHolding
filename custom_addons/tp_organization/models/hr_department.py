@@ -35,13 +35,13 @@ class HrDepartment(models.Model):
     )
     tp_subsidiary_id = fields.Many2one(
         'tp.subsidiary',
-        string='Thuộc Công ty con',
+        string='Thuộc Công ty thành viên',
         ondelete='restrict',
         index=True,
         check_company=True,
         tracking=True,
         help='Để trống nếu là phòng ban thuộc Công ty mẹ (Công ty CP Tấn Phát). '
-             'Chọn công ty con nếu là phòng ban/phân xưởng của công ty con.',
+             'Chọn công ty thành viên nếu là phòng ban/phân xưởng của công ty thành viên.',
     )
     tp_unit_display_name = fields.Char(
         string='Đơn vị trực thuộc',
@@ -85,7 +85,7 @@ class HrDepartment(models.Model):
             if dept.parent_id and dept.parent_id.tp_subsidiary_id != dept.tp_subsidiary_id:
                 raise ValidationError(self.env._(
                     'Phòng ban cấp trên và phòng ban trực thuộc phải thuộc cùng một đơn vị '
-                    '(cùng Công ty mẹ hoặc cùng một Công ty con).',
+                    '(cùng Công ty mẹ hoặc cùng một Công ty thành viên).',
                 ))
 
     @api.onchange('parent_id')

@@ -4,7 +4,7 @@
     "version": "20.0.1.1.3",
     "license": "LGPL-3",
     "author": "Tan Phat JSC",
-    "depends": ["tp_hr_workspace", "tp_admin_delegation"],
+    "depends": ["tp_hr_workspace", "tp_admin_delegation", "tp_partner"],
     "data": [
         "security/ir.access.csv",
         "data/tp_bank_data.xml",

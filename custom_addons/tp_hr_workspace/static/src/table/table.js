@@ -1460,7 +1460,7 @@ const TABLE_CONTENT = {
         "Chưa có nhân viên",
     ],
     "hr.department": [
-        "Phòng ban và đơn vị",
+        "Phòng ban",
         "Cơ cấu tổ chức, người quản lý và nhân viên đang sử dụng hồ sơ.",
         "Thêm phòng ban",
         "Chưa có phòng ban",
@@ -1526,7 +1526,7 @@ const TABLE_CONTENT = {
         "Chưa có nhật ký đồng bộ ảnh",
     ],
     "tp.bank": [
-        "Danh mục ngân hàng",
+        "Ngân hàng",
         "Danh sách ngân hàng chuẩn NAPAS/VietQR phục vụ khai báo tài khoản nhận lương.",
         "Thêm ngân hàng",
         "Chưa có ngân hàng trong danh mục",
