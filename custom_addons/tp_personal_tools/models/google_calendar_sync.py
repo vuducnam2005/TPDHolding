@@ -1010,7 +1010,8 @@ class CalendarEventGoogleSync(models.Model):
         emp_ids = [e.id for e in (employees or ()) if e.id]
         partner_ids = {int(pid) for pid in (extra_partner_ids or ()) if pid}
         user_ids = {int(uid) for uid in (extra_user_ids or ()) if uid}
-        for emp in (employees or ()).sudo():
+        emp_recs = employees.sudo() if employees else self.env["hr.employee"].sudo()
+        for emp in emp_recs:
             if emp.user_id:
                 user_ids.add(emp.user_id.id)
                 if emp.user_id.partner_id:

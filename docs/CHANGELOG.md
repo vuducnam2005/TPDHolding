@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261229-004 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Vá lỗi `(employees or ()).sudo()` khi khóa tài khoản chưa gắn `hr.employee` (`tp_personal_tools 20.0.3.3.1`)
+
+- Sửa `google_calendar_sync.py:1013` (`_tp_gcal_resync_future_schedules_for_employees`) tránh gọi `.sudo()` trên tuple rỗng `()` khi khóa `res.users` chưa có hồ sơ `hr.employee` (phát hiện khi chạy `TestNativeLogin` và `TestPasswordResetRequestFlow` trên DEV).
+
 ## CHG-20261229-003 — 2026-12-29 — `ORG-ORDER-AND-FORGOT-PWD-REQ-001`: Sắp xếp lại Công ty thành viên (`Công nghệ` → `TACICO` → `XN22.12`) trên Sơ đồ tổ chức & Nâng cấp Quên mật khẩu gửi thẳng Request cho Admin hệ thống
 
 - **Hạng mục 1 (`tp_organization 20.0.3.2.0`, `tp_hr_workspace 20.0.2.1.3`):** xóa thẻ `<h2>Các Công ty thành viên trực thuộc (...)</h2>` tại `org_chart.xml` và tinh chỉnh đệm `org_chart.scss`; cập nhật thứ tự chuẩn `CANONICAL_SUBSIDIARIES` + migration idempotent `20.0.3.2.0/post-migrate.py` đặt `Công nghệ=10`, `TACICO=20`, `XN22.12=30` đồng bộ trên Sơ đồ tổ chức, Công ty thành viên, Thanh chuyển đơn vị và Chấm công.
