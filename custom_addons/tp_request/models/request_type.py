@@ -249,6 +249,8 @@ class TpRequestType(models.Model):
     def _tp_user_can_submit(self, user, employee=None):
         """Check whether user is allowed to submit this request type."""
         self.ensure_one()
+        if self.handler_kind == 'password_reset':
+            return False
         user = user.sudo().with_context(active_test=False)
         if not self.active or not user.active or user.share or not user.has_group('base.group_user'):
             return False

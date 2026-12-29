@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-29T04:03:35.398402+00:00",
-  "last_change_id": "CHG-20261229-002",
-  "code_digest": "16a623193fa4c89e9a124454012f4db78bf1dd0b5911c608b579bc9b455ec199",
-  "code_file_count": 1081,
+  "updated_at": "2026-12-29T04:24:52.267677+00:00",
+  "last_change_id": "CHG-20261229-003",
+  "code_digest": "5efb15e551f2d9cdbeda26fbf462f1a0453a62f3261754c3151a9deb88c02553",
+  "code_file_count": 1088,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "12da0f0089224d112a810f7ebde709ed17c19a6d5c485cc1cea781d2db41ad93",
-    "docs/CHANGELOG.md": "89f746d2ecfd9982d72fd0b49b2c107ff42f4dde28e01b53e94aa18642b51392",
+    "docs/PROJECT_STATUS.md": "91b6ca7f2bae62f285d39eb5db16e39baed8358c3330496d779b89203cb51f32",
+    "docs/CHANGELOG.md": "6d27aeaf123acae79bccf7d3476c1a9c466375a7e696259b55fe2c43d2bdb5b0",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "DEV 37/38 targeted unit tests (1 pre-existing whitelist fail), PROD rel-20261229-001 health/login/bundles 200, markers OK, PROD_ERR_COUNT=0"
+    "py_compile 19/19 PASS; ruff E9/F/B 0 errors; XML 7/7 PASS; node --check 2/2 PASS; libsass 2/2 PASS; git diff --check PASS"
   ]
 }

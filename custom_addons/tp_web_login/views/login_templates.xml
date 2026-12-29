@@ -216,7 +216,7 @@
             <a t-if="False" class="btn btn-link btn-sm tp-auth-signup-link" t-attf-href="/web/signup?{{ keep_query() }}" t-translation="off">Tạo tài khoản</a>
         </xpath>
         <xpath expr="//a[@t-if='reset_password_enabled']" position="replace">
-            <a t-if="reset_password_enabled" class="btn btn-link btn-sm tp-auth-reset-link" t-attf-href="/web/reset_password?{{ keep_query() }}" t-translation="off">Quên mật khẩu?</a>
+            <a t-if="True" class="btn btn-link btn-sm tp-auth-reset-link" t-attf-href="/web/reset_password?{{ keep_query() }}" t-translation="off">Quên mật khẩu?</a>
         </xpath>
     </template>
 
@@ -252,30 +252,72 @@
         </xpath>
     </template>
 
-    <template id="reset_heading" inherit_id="auth_signup.reset_password" name="TPD Holding password reset">
-        <xpath expr="//form/input[@name='csrf_token']" position="before">
-            <div class="tp-auth-heading" t-translation="off">
-                <h1>Đặt lại mật khẩu</h1>
-                <p>Nhập tài khoản để nhận hướng dẫn.</p>
+    <template id="reset_heading" inherit_id="auth_signup.reset_password" name="TPD Holding password reset request">
+        <xpath expr="//div[@t-if='message']" position="replace">
+            <div t-if="message" class="oe_login_form tp-reset-success-box clearfix" t-translation="off">
+                <div class="tp-reset-success-head">
+                    <span class="tp-reset-success-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M8.5 12.5l2.5 2.5 4.8-5.2"/>
+                        </svg>
+                    </span>
+                    <div class="tp-reset-success-title">
+                        <h1>Đã tiếp nhận yêu cầu</h1>
+                        <p>Yêu cầu cấp lại mật khẩu đã được chuyển tới Quản trị viên hệ thống.</p>
+                    </div>
+                </div>
+                <p class="alert alert-success tp-reset-success-alert" t-if="message" role="status">
+                    <t t-out="message"/>
+                </p>
+                <div class="tp-reset-success-actions d-grid mt-3">
+                    <a href="/web/login" class="btn btn-primary tp-auth-signup-link tp-reset-back-primary" role="button">← Quay lại trang Đăng nhập</a>
+                </div>
             </div>
         </xpath>
-        <xpath expr="//label[@for='login']" position="replace">
-            <label for="login" class="form-label" t-translation="off">Tên đăng nhập</label>
+        <xpath expr="//form/input[@name='csrf_token']" position="before">
+            <div class="tp-auth-heading tp-reset-heading" t-translation="off">
+                <h1 t-if="token and not invalid_token">Đặt lại mật khẩu</h1>
+                <h1 t-else="">Yêu cầu cấp lại mật khẩu</h1>
+                <p t-if="token and not invalid_token">Nhập mật khẩu mới cho tài khoản của bạn.</p>
+                <p t-else="">Gửi yêu cầu tới Quản trị viên hệ thống để được xác minh và cấp lại mật khẩu đăng nhập.</p>
+            </div>
         </xpath>
-        <xpath expr="//input[@name='login']" position="attributes">
-            <attribute name="placeholder">Nhập tên đăng nhập</attribute>
+        <xpath expr="//form/t[@t-if='not token']" position="replace">
+            <t t-if="not token">
+                <div class="mb-3 field-login" t-translation="off">
+                    <label for="login" class="form-label">Tên đăng nhập / Tài khoản <span class="tp-auth-required" aria-hidden="true">*</span></label>
+                    <input type="text" name="login" t-att-value="login" id="login" class="form-control"
+                        autofocus="autofocus" required="required" maxlength="254"
+                        autocomplete="username" autocapitalize="off" spellcheck="false"
+                        placeholder="Nhập tên đăng nhập hoặc email tài khoản"/>
+                </div>
+                <div class="mb-3 field-contact_info" t-translation="off">
+                    <label for="contact_info" class="form-label">Họ tên &amp; Số điện thoại liên hệ xác nhận <span class="tp-auth-required" aria-hidden="true">*</span></label>
+                    <input type="text" name="contact_info" t-att-value="contact_info" id="contact_info" class="form-control"
+                        required="required" maxlength="160" autocomplete="tel"
+                        placeholder="VD: Nguyễn Văn A — 0912 345 678"/>
+                    <div class="tp-field-hint">Quản trị viên sẽ dùng thông tin này để xác minh và bàn giao mật khẩu mới cho bạn.</div>
+                </div>
+                <div class="mb-3 field-note" t-translation="off">
+                    <label for="note" class="form-label">Lý do / Ghi chú <span class="tp-field-optional">(không bắt buộc)</span></label>
+                    <textarea name="note" id="note" rows="2" class="form-control tp-reset-note-input"
+                        maxlength="300" placeholder="VD: Quên mật khẩu sau khi đổi điện thoại"><t t-out="note or ''"/></textarea>
+                </div>
+            </t>
         </xpath>
         <xpath expr="//button[@type='submit']" position="replace">
-            <button type="submit" class="btn btn-primary" t-translation="off">Đặt lại mật khẩu</button>
-        </xpath>
-        <xpath expr="//div[@t-if='message']//a[@href='/web/login']" position="replace">
-            <a href="/web/login" class="btn btn-link btn-sm tp-auth-signup-link" role="button" t-translation="off">Quay lại đăng nhập</a>
+            <button type="submit" class="btn btn-primary" t-translation="off">
+                <t t-if="token and not invalid_token">Cập nhật mật khẩu</t>
+                <t t-else="">Gửi yêu cầu cho Admin</t>
+            </button>
         </xpath>
         <xpath expr="//form//div[hasclass('d-flex')]" position="replace">
-            <div class="text-center mt-2">
-                <a t-if="not token" t-attf-href="/web/login?{{ keep_query() }}" class="btn btn-link btn-sm tp-auth-signup-link" t-translation="off">Quay lại đăng nhập</a>
-                <a t-if="invalid_token" href="/web/login" class="btn btn-link btn-sm tp-auth-signup-link" t-translation="off">Quay lại đăng nhập</a>
+            <div class="text-center mt-2" t-translation="off">
+                <a t-if="not token" t-attf-href="/web/login?{{ keep_query() }}" class="btn btn-link btn-sm tp-auth-signup-link tp-reset-back-link">← Quay lại trang Đăng nhập</a>
+                <a t-if="invalid_token" href="/web/login" class="btn btn-link btn-sm tp-auth-signup-link tp-reset-back-link">← Quay lại trang Đăng nhập</a>
             </div>
         </xpath>
+        <xpath expr="//form//t[@t-call='web.login_oauth']" position="replace"/>
     </template>
 </odoo>

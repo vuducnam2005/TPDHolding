@@ -8,7 +8,7 @@
             <xpath expr="//h3" position="replace"><h3 class="fw-semibold">Xác nhận đây là bạn</h3><p>Để bảo vệ tài khoản, hãy nhập <strong>mật khẩu của tài khoản bạn đang đăng nhập</strong>. Khi cấp tài khoản nhân viên, đây là mật khẩu của quản trị viên đang thao tác.</p></xpath>
             <xpath expr="//field[@name='password']" position="attributes"><attribute name="string">Mật khẩu của bạn</attribute><attribute name="placeholder">Nhập mật khẩu của bạn</attribute><attribute name="class">o_field_highlight w-100 px-0</attribute></xpath>
             <xpath expr="//field[@name='password']" position="before"><label for="password" string="Mật khẩu của bạn"/></xpath>
-            <xpath expr="//a[@href='/web/reset_password/']" position="replace"><a href="/web/reset_password/" class="btn btn-link ps-0" role="button">Quên mật khẩu của bạn?</a></xpath>
+            <xpath expr="//a[@href='/web/reset_password/']" position="replace"><a href="/web/reset_password/" class="btn btn-link ps-0" role="button">Quên mật khẩu?</a></xpath>
             <xpath expr="//button[@id='password_confirm']" position="attributes"><attribute name="string">Xác nhận danh tính</attribute></xpath>
             <xpath expr="//button[@special='cancel']" position="attributes"><attribute name="string">Hủy</attribute></xpath>
             <!-- Native auth_passkey branch (users with a passkey default to it). -->

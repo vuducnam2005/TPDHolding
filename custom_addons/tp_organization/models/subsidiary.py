@@ -13,24 +13,29 @@ _CODE_CLEAN_RE = re.compile(r'[^A-Z0-9._-]+')
 
 CANONICAL_SUBSIDIARIES = (
     {
-        'code': 'XN22.12',
-        'name': 'XN22.12',
-        'sequence': 10,
-        'color': 4,
-    },
-    {
         'code': 'CONG_NGHE',
         'name': 'Công nghệ',
-        'sequence': 20,
+        'sequence': 10,
         'color': 2,
     },
     {
         'code': 'TACICO',
         'name': 'TACICO',
-        'sequence': 30,
+        'sequence': 20,
         'color': 9,
     },
+    {
+        'code': 'XN22.12',
+        'name': 'XN22.12',
+        'sequence': 30,
+        'color': 4,
+    },
 )
+
+CANONICAL_SUBSIDIARY_SEQUENCES = {
+    spec['code']: spec['sequence']
+    for spec in CANONICAL_SUBSIDIARIES
+}
 
 
 def _fold_vi(text):
@@ -770,11 +775,11 @@ class TpSubsidiary(models.Model):
             legacy_tadic.write({
                 'code': 'CONG_NGHE',
                 'name': 'Công nghệ',
-                'sequence': 20,
+                'sequence': CANONICAL_SUBSIDIARY_SEQUENCES['CONG_NGHE'],
                 'active': True,
             })
 
-        # 2. Ensure the 3 canonical subsidiaries exist
+        # 2. Ensure the 3 canonical subsidiaries exist & enforce canonical sequence order
         subs_by_code = {}
         for spec in CANONICAL_SUBSIDIARIES:
             rec = Sub.search([
@@ -790,6 +795,8 @@ class TpSubsidiary(models.Model):
                     'color': spec['color'],
                     'active': True,
                 })
+            elif rec.sequence != spec['sequence']:
+                rec.write({'sequence': spec['sequence']})
             subs_by_code[spec['code']] = rec
 
         # 3. Migrate XN22.12 subtree cleanly out of Mother Company
@@ -846,7 +853,7 @@ class TpSubsidiary(models.Model):
                     synced_extra += 1
 
         # 7. Ensure directors are filled for any subsidiary still missing one
-        for code in ('XN22.12', 'CONG_NGHE', 'TACICO'):
+        for code in ('CONG_NGHE', 'TACICO', 'XN22.12'):
             sub = subs_by_code[code]
             if not sub.director_employee_id:
                 director = self._tp_pick_subsidiary_director(target_company, sub)
@@ -866,3 +873,20 @@ class TpSubsidiary(models.Model):
         }
         _logger.info('SUBSIDIARY-ORG-001 migration summary: %s', summary)
         return summary
+
+    @api.model
+    def _tp_sync_canonical_subsidiary_sequences(self, company=None):
+        """Idempotently align canonical subsidiary display order: Công nghệ (10) -> TACICO (20) -> XN22.12 (30)."""
+        Sub = self.sudo().with_context(active_test=False)
+        dom = [('code', 'in', list(CANONICAL_SUBSIDIARY_SEQUENCES))]
+        if company is not None:
+            dom.append(('company_id', '=', company.id))
+        records = Sub.search(dom, order='id asc')
+        updated = []
+        for rec in records:
+            target_seq = CANONICAL_SUBSIDIARY_SEQUENCES.get(rec.code)
+            if target_seq is not None and rec.sequence != target_seq:
+                rec.write({'sequence': target_seq})
+                updated.append((rec.id, rec.code, target_seq))
+        _logger.info('ORG-ORDER-001: synced canonical subsidiary sequences: %s', updated)
+        return {'updated': updated}

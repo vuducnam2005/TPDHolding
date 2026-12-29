@@ -42,6 +42,7 @@ DEFAULT_CATEGORY_BY_HANDLER = {
     'equipment_purchase': 'equipment_it',
     'equipment_repair': 'equipment_it',
     'it_support': 'equipment_it',
+    'password_reset': 'equipment_it',
     'general': 'admin',
 }
 
@@ -111,6 +112,7 @@ HANDLER_KINDS = [
     ('equipment_purchase', 'Mua bổ sung thiết bị'),
     ('equipment_repair', 'Sửa chữa / báo hỏng thiết bị'),
     ('it_support', 'Hỗ trợ IT'),
+    ('password_reset', 'Yêu cầu cấp lại mật khẩu'),
     ('general', 'Đề nghị nội bộ chung'),
 ]
 
@@ -313,6 +315,8 @@ HISTORY_ACTIONS = [
     ('cancel_execution', 'Hủy / không thể thực hiện'),
     ('confirm_settlement', 'Xác nhận chứng từ thực chi'),
     ('link_result', 'Liên kết hồ sơ nghiệp vụ'),
+    ('password_reset_done', 'Đặt lại mật khẩu & Hoàn tất'),
+    ('password_reset_reminder', 'Nhắc lại yêu cầu cấp mật khẩu'),
 ]
 
 

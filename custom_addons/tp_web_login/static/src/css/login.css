@@ -1042,3 +1042,126 @@ body:has(.tp-native-login),
         margin-top: 0;
     }
 }
+
+/* AUTH-RESET-REQUEST-001: Public forgot-password admin request form & confirmation */
+.tp-native-login .tp-auth-required {
+    color: #DC2626;
+    font-weight: 700;
+}
+
+.tp-native-login .tp-field-optional {
+    color: #64748B;
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.tp-native-login .tp-field-hint {
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #5B6E86;
+}
+
+.tp-native-login .field-contact_info,
+.tp-native-login .field-note {
+    margin-bottom: 16px !important;
+}
+
+.tp-native-login .tp-reset-note-input {
+    min-height: 76px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.tp-native-login .tp-reset-heading {
+    margin-bottom: 20px;
+}
+
+.tp-native-login .tp-reset-heading h1 {
+    font-size: 26px;
+}
+
+.tp-native-login .tp-reset-back-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+.tp-native-login .tp-reset-success-box {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tp-native-login .tp-reset-success-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.tp-native-login .tp-reset-success-icon {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 12px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #059669;
+    display: grid;
+    place-items: center;
+}
+
+.tp-native-login .tp-reset-success-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.tp-native-login .tp-reset-success-title h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #182B49;
+    margin: 0 0 4px;
+    line-height: 1.25;
+}
+
+.tp-native-login .tp-reset-success-title p {
+    margin: 0;
+    font-size: 14px;
+    color: #5B6E86;
+    line-height: 1.5;
+}
+
+.tp-native-login .tp-reset-success-alert {
+    margin: 0 !important;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    line-height: 1.55;
+}
+
+.tp-native-login .tp-reset-back-primary {
+    color: #ffffff !important;
+    text-decoration: none !important;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-top: 0 !important;
+}
+
+@media (max-width: 767.98px) {
+    .tp-native-login .tp-reset-heading h1 {
+        font-size: 22px;
+    }
+
+    .tp-native-login .tp-reset-note-input {
+        font-size: 16px;
+        min-height: 72px;
+    }
+
+    .tp-native-login .tp-reset-success-title h1 {
+        font-size: 20px;
+    }
+}

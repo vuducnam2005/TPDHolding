@@ -4659,3 +4659,221 @@
 .tp_req_mt6 {
     margin-top: 6px;
 }
+
+/* AUTH-RESET-REQUEST-001: Password reset request detail card & Admin reset dialog */
+.tp_req_pwd_summary_card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    background: #fffafa;
+}
+
+.tp_req_pwd_summary_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: #991b1b;
+    font-size: 14.5px;
+
+    .oi {
+        font-size: 19px;
+    }
+}
+
+.tp_req_pwd_login_code {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.tp_req_action_card.is-pwd-reset {
+    border-top: 3px solid #059669;
+}
+
+.tp_req_pwd_action_btns {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+
+    .is-full-btn {
+        width: 100%;
+    }
+}
+
+.tp_req_pwd_dialog {
+    background: #ffffff;
+    color: #0f172a;
+    color-scheme: light;
+
+    .modal-header {
+        padding: 20px 24px 14px;
+        border-bottom: 1px solid #e2e8f0;
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+    }
+
+    .modal-body {
+        padding: 18px 24px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .modal-footer {
+        padding: 14px 24px 18px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+
+    .tp_req_pwd_identity {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-left: 3px solid #1d4ed8;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .tp_req_pwd_identity_main {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 15.5px;
+        color: #0f172a;
+    }
+
+    .tp_req_pwd_code_pill {
+        display: inline-flex;
+        padding: 1px 7px;
+        border-radius: 6px;
+        background: #e2e8f0;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .tp_req_pwd_identity_sub {
+        font-size: 13px;
+        color: #475569;
+    }
+
+    .tp_req_pwd_login_row,
+    .tp_req_pwd_contact_row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: #334155;
+        margin-top: 2px;
+    }
+
+    .tp_req_pwd_tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .tp_req_pwd_field {
+        margin-bottom: 14px;
+
+        .tp_req_input {
+            width: 100%;
+            min-height: 40px;
+        }
+    }
+
+    .tp_req_pwd_input_wrap {
+        position: relative;
+
+        .tp_req_input {
+            padding-right: 64px;
+        }
+    }
+
+    .tp_req_pwd_toggle {
+        position: absolute;
+        right: 4px;
+        top: 4px;
+        bottom: 4px;
+        width: 56px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+    }
+
+    .tp_req_pwd_help {
+        display: block;
+        margin-top: 5px;
+        font-size: 12.5px;
+        color: #64748b;
+        line-height: 1.45;
+    }
+
+    .tp_req_pwd_notice {
+        margin: 4px 0 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #166534;
+        font-size: 12.5px;
+        line-height: 1.5;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+
+        .oi {
+            font-size: 17px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .tp_req_pwd_dialog {
+        .modal-header,
+        .modal-body,
+        .modal-footer {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+
+        .tp_req_pwd_field .tp_req_input {
+            font-size: 16px;
+            min-height: 44px;
+        }
+    }
+}

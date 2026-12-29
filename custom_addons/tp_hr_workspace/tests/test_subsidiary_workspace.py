@@ -164,3 +164,46 @@ class TestSubsidiaryWorkspace(TransactionCase):
             names = {d['name'] for d in opts['departments']}
             self.assertIn('Văn Phòng', names)
             self.assertIn('XN22.12 · Bộ phận Văn phòng', names)
+
+    def test_04_canonical_subsidiary_order_and_org_chart_template_cleanup(self):
+        from pathlib import Path
+
+        Sub = self.env['tp.subsidiary'].with_company(self.company).sudo()
+        sub_tacico = Sub.create({'name': 'TACICO', 'code': 'TACICO', 'sequence': 30, 'company_id': self.company.id})
+        dept_tac = self.env['hr.department'].with_company(self.company).sudo().create({
+            'name': 'TACICO',
+            'tp_subsidiary_id': sub_tacico.id,
+            'company_id': self.company.id,
+        })
+        self.env['hr.employee'].with_company(self.company).sudo().create({
+            'name': 'Nhân sự TACICO',
+            'department_id': dept_tac.id,
+            'company_id': self.company.id,
+        })
+
+        # Apply canonical sequence sync (ORG-ORDER-001: Công nghệ -> TACICO -> XN22.12)
+        Sub._tp_sync_canonical_subsidiary_sequences(company=self.company)
+        env_hr = self._env_for(self.hr_mgr)
+
+        # 1. DB order
+        ordered = Sub.search([('company_id', '=', self.company.id), ('active', '=', True)], order='sequence, id')
+        self.assertEqual(ordered.mapped('name'), ['Công nghệ', 'TACICO', 'XN22.12'])
+
+        # 2. Org Chart API order
+        chart_all = env_hr['tp.hr.org.chart'].get_org_chart_data({'unit_scope': 'all'})
+        self.assertEqual([sg['name'] for sg in chart_all['subsidiary_groups']], ['Công nghệ', 'TACICO', 'XN22.12'])
+
+        # 3. Unit Scope Tabs order
+        tabs_info = env_hr['tp.subsidiary'].tp_get_unit_scope_tabs('hr.employee', 'active')
+        sub_tab_names = [t['name'] for t in tabs_info['tabs'] if t['kind'] == 'subsidiary']
+        self.assertEqual(sub_tab_names, ['Công nghệ', 'TACICO', 'XN22.12'])
+
+        # 4. Subsidiaries Hub order
+        hub = env_hr['tp.subsidiary'].tp_get_subsidiaries_hub_data()
+        self.assertEqual([s['name'] for s in hub['subsidiaries']], ['Công nghệ', 'TACICO', 'XN22.12'])
+
+        # 5. Org chart template no longer renders removed heading text
+        xml_path = Path(__file__).resolve().parent.parent / 'static' / 'src' / 'org_chart' / 'org_chart.xml'
+        xml_text = xml_path.read_text(encoding='utf-8')
+        self.assertNotIn('Các Công ty thành viên trực thuộc', xml_text)
+        self.assertIn('KHỐI CÔNG TY THÀNH VIÊN', xml_text)

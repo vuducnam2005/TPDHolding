@@ -255,5 +255,45 @@
             <field name="can_return" eval="True"/>
             <field name="can_reject" eval="True"/>
         </record>
+
+        <!-- 8. Yêu cầu cấp lại mật khẩu — sinh tự động từ /quen-mat-khau, gửi thẳng Admin hệ thống (AUTH-RESET-REQUEST-001) -->
+        <record id="type_auth_password_reset" model="tp.request.type">
+            <field name="code">AUTH_PASSWORD_RESET</field>
+            <field name="name">Yêu cầu cấp lại mật khẩu</field>
+            <field name="category">equipment_it</field>
+            <field name="description">Phiếu tự động sinh từ trang Quên mật khẩu (/quen-mat-khau) để Admin hệ thống xác minh và đặt lại mật khẩu đăng nhập.</field>
+            <field name="guidance">Admin hệ thống xác minh danh tính nhân sự qua thông tin liên hệ trước khi bấm "Đặt lại mật khẩu &amp; Hoàn tất".</field>
+            <field name="icon">lock_reset</field>
+            <field name="color">#DC2626</field>
+            <field name="sequence">95</field>
+            <field name="active" eval="True"/>
+            <field name="handler_kind">password_reset</field>
+            <field name="submitter_scope">users</field>
+            <field name="require_reason" eval="False"/>
+            <field name="require_attachment" eval="False"/>
+            <field name="allow_attachment" eval="False"/>
+            <field name="require_needed_date" eval="False"/>
+            <field name="show_project_field" eval="False"/>
+            <field name="allow_reject" eval="True"/>
+            <field name="allow_return" eval="False"/>
+            <field name="allow_withdraw" eval="False"/>
+            <field name="allow_forward" eval="False"/>
+            <field name="allow_recall_to_draft" eval="False"/>
+            <field name="allow_duplicate" eval="False"/>
+            <field name="sla_hours">4.0</field>
+            <field name="default_priority">high</field>
+            <field name="requires_execution" eval="False"/>
+            <field name="executor_mode">none</field>
+        </record>
+        <record id="step_auth_password_reset_1" model="tp.request.type.step">
+            <field name="type_id" ref="type_auth_password_reset"/>
+            <field name="sequence">10</field>
+            <field name="name">Admin hệ thống xác minh &amp; cấp lại mật khẩu</field>
+            <field name="approver_rule">admin_group</field>
+            <field name="approval_policy">any_one</field>
+            <field name="sla_hours">4.0</field>
+            <field name="can_return" eval="False"/>
+            <field name="can_reject" eval="True"/>
+        </record>
     </data>
 </odoo>

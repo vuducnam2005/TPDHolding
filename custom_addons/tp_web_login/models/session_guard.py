@@ -270,6 +270,53 @@ class ResUsersSingleSession(models.Model):
             return
         self._tp_register_winning_session(request.session)
 
+    def _tp_invalidate_user_sessions(self):
+        """Forcefully invalidate all active web/PWA sessions for ``self`` (e.g. after Admin password reset)."""
+        for target in self.sudo().with_context(active_test=False):
+            uid = int(target.id)
+            if uid <= 0:
+                continue
+            self.env.cr.execute('SELECT pg_advisory_xact_lock(%s, %s)', [AUTH_SESSION_LOCK_NS, uid])
+            self.env.cr.execute(
+                'SELECT session_gen, session_nonce FROM tp_phien_dang_nhap_hieu_luc WHERE user_id = %s FOR UPDATE',
+                [uid],
+            )
+            row = self.env.cr.fetchone()
+            prev_gen, prev_nonce = (int(row[0] or 0), row[1]) if row else (0, None)
+            self.env.cr.execute(
+                """
+                INSERT INTO tp_phien_dang_nhap_hieu_luc (user_id, session_gen, session_nonce, updated_at)
+                VALUES (%s, 1, NULL, (now() AT TIME ZONE 'utc'))
+                ON CONFLICT (user_id) DO UPDATE
+                   SET session_gen = tp_phien_dang_nhap_hieu_luc.session_gen + 1,
+                       session_nonce = NULL,
+                       updated_at = (now() AT TIME ZONE 'utc')
+                """,
+                [uid],
+            )
+            self.env.cr.execute(
+                'UPDATE res_users SET tp_lock_revision = COALESCE(tp_lock_revision, 0) + 1 WHERE id = %s',
+                [uid],
+            )
+            with contextlib.suppress(Exception):
+                self.env.cr.execute(
+                    'UPDATE res_device_log SET revoked = TRUE WHERE user_id = %s AND NOT COALESCE(revoked, FALSE)',
+                    [uid],
+                )
+            if prev_gen > 0 and prev_nonce:
+                replaced_tag = self._tp_session_tag(uid, prev_gen)
+                replaced_channel = f'tp_session_guard:{replaced_tag}'
+                self.env['bus.bus'].sudo()._sendone(
+                    replaced_channel,
+                    'tp.auth/session_replaced',
+                    {
+                        'reason': SESSION_REPLACED_REASON,
+                        'replaced_tag': replaced_tag,
+                    },
+                )
+            target.invalidate_recordset(['tp_lock_revision'])
+        self.env.transaction.invalidate_ormcache()
+
 
 class IrHttpSingleSession(models.AbstractModel):
     _inherit = 'ir.http'

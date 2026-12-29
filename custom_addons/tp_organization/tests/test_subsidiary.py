@@ -115,9 +115,10 @@ class TestSubsidiaryOrg(TransactionCase):
             self.assertEqual(main_co.sudo().name, 'Công ty cổ phần Tấn Phát')
 
         subs = Sub.search([('company_id', '=', self.company.id), ('active', '=', True)], order='sequence, id')
-        self.assertEqual(subs.mapped('code'), ['XN22.12', 'CONG_NGHE', 'TACICO'])
-        self.assertEqual(subs.mapped('name'), ['XN22.12', 'Công nghệ', 'TACICO'])
-        sub_xn, sub_cn, sub_tacico = subs[0], subs[1], subs[2]
+        self.assertEqual(subs.mapped('code'), ['CONG_NGHE', 'TACICO', 'XN22.12'])
+        self.assertEqual(subs.mapped('name'), ['Công nghệ', 'TACICO', 'XN22.12'])
+        self.assertEqual(subs.mapped('sequence'), [10, 20, 30])
+        sub_cn, sub_tacico, sub_xn = subs[0], subs[1], subs[2]
 
         # Shell XN22.12 archived; 5 sub-depts cleanly under XN22.12 without 'XN22.12 / ' prefix
         self.assertFalse(seeded['depts']['xn_shell'].active)
@@ -157,6 +158,15 @@ class TestSubsidiaryOrg(TransactionCase):
         self.assertEqual(res2['status'], 'ok')
         self.assertEqual(Sub.search_count([('company_id', '=', self.company.id), ('active', '=', True)]), 3)
         self.assertEqual(Emp.search_count([('company_id', '=', self.company.id), ('active', '=', True)]), 7)
+
+        # Simulate legacy sequence order (XN22.12=10, CONG_NGHE=20, TACICO=30) and verify 20.0.3.2.0 sync fixes it
+        sub_xn.write({'sequence': 10})
+        sub_cn.write({'sequence': 20})
+        sub_tacico.write({'sequence': 30})
+        Sub._tp_sync_canonical_subsidiary_sequences(company=self.company)
+        reordered = Sub.search([('company_id', '=', self.company.id), ('active', '=', True)], order='sequence, id')
+        self.assertEqual(reordered.mapped('name'), ['Công nghệ', 'TACICO', 'XN22.12'])
+        self.assertEqual(reordered.mapped('sequence'), [10, 20, 30])
 
     def test_02_constraints_acl_public_projection_and_tp_code_continuity(self):
         Sub = self.env['tp.subsidiary'].with_user(self.hr_manager).with_context(allowed_company_ids=[self.company.id])

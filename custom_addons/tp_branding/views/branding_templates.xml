@@ -47,7 +47,7 @@
         </xpath>
         <xpath expr="//t[@t-set='tp_auth_page']" position="after">
             <t t-set="tp_brand_name" t-value="env['ir.http']._tp_brand_name() if env else 'TPD Holding'"/>
-            <t t-set="tp_auth_title" t-value="{'/web/login': 'Đăng nhập', '/dang-nhap': 'Đăng nhập', '/web/login/totp': 'Xác thực đăng nhập', '/dang-nhap/xac-thuc': 'Xác thực đăng nhập', '/web/signup': 'Tạo tài khoản', '/tao-tai-khoan': 'Tạo tài khoản', '/web/reset_password': 'Đặt lại mật khẩu', '/quen-mat-khau': 'Đặt lại mật khẩu'}.get(request.httprequest.path.rstrip('/'))"/>
+            <t t-set="tp_auth_title" t-value="{'/web/login': 'Đăng nhập', '/dang-nhap': 'Đăng nhập', '/web/login/totp': 'Xác thực đăng nhập', '/dang-nhap/xac-thuc': 'Xác thực đăng nhập', '/web/signup': 'Tạo tài khoản', '/tao-tai-khoan': 'Tạo tài khoản', '/web/reset_password': 'Yêu cầu cấp lại mật khẩu', '/quen-mat-khau': 'Yêu cầu cấp lại mật khẩu'}.get(request.httprequest.path.rstrip('/'))"/>
             <t t-set="title" t-value="title or (tp_auth_title and tp_auth_title + ' | ' + tp_brand_name) or tp_brand_name"/>
         </xpath>
         <xpath expr="//a[contains(@href, 'www.odoo.com')]" position="replace">

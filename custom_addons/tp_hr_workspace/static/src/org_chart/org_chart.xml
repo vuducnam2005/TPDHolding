@@ -348,7 +348,6 @@
                                 <header class="tp-org-holding-section-head">
                                     <div class="tp-org-holding-title">
                                         <span class="tp-org-holding-pill is-sub">KHỐI CÔNG TY THÀNH VIÊN</span>
-                                        <h2>Các Công ty thành viên trực thuộc (<t t-out="this.state.data.subsidiary_groups.length"/>)</h2>
                                     </div>
                                 </header>
                                 <div class="tp-org-sub-bands">

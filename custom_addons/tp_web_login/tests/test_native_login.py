@@ -69,10 +69,9 @@ class TestNativeLogin(HttpCase):
         self.assertTrue(document.xpath("//input[@name='login']"))
         self.assertTrue(document.xpath("//input[@name='password']"))
         self.assertTrue(document.xpath("//input[@name='redirect']"))
-        parameters = self.env['ir.config_parameter'].sudo()
         self.assertFalse(document.xpath("//a[starts-with(@href, '/web/signup') or starts-with(@href, '/tao-tai-khoan')]"))
-        self.assertEqual(bool(document.xpath("//a[starts-with(@href, '/web/reset_password') or starts-with(@href, '/quen-mat-khau')]")),
-                         parameters.get_bool('auth_signup.reset_password'))
+        # AUTH-RESET-REQUEST-001: Quên mật khẩu? link is always visible (internal admin request flow)
+        self.assertTrue(document.xpath("//a[starts-with(@href, '/web/reset_password') or starts-with(@href, '/quen-mat-khau')]"))
         if self.env['ir.module.module'].search([('name', '=', 'auth_passkey')]).state == 'installed':
             self.assertTrue(document.xpath("//input[@name='webauthn_response']"))
             passkey_links = document.xpath("//*[contains(@class, 'passkey_login_link')]")
@@ -136,6 +135,11 @@ class TestNativeLogin(HttpCase):
         for route in (f'/web/signup?token={tok}', '/web/reset_password'):
             page = self._document(self.url_open(route))
             self.assertTrue(page.xpath("//form[@method='post' and @data-captcha]"))
+        reset_page = self._document(self.url_open('/web/reset_password'))
+        self.assertTrue(reset_page.xpath("//input[@name='login']"))
+        self.assertTrue(reset_page.xpath("//input[@name='contact_info']"))
+        self.assertTrue(reset_page.xpath("//textarea[@name='note']"))
+        self.assertFalse(reset_page.xpath("//input[@type='password']"))
 
     def test_password_login_csrf_redirect_and_logout(self):
         actor = new_test_user(self.env, login='shellauth.http.plain', password=self.password,

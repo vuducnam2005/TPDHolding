@@ -217,6 +217,13 @@ SYSTEM_GUARDED_FIELDS = frozenset({
     'direct_manager_user_id',
     'direct_manager_source',
     'direct_manager_warning',
+    'pwd_reset_contact_info',
+    'pwd_reset_note',
+    'pwd_reset_target_login',
+    'pwd_reset_reminder_count',
+    'pwd_reset_last_requested_at',
+    'pwd_reset_completed_by_id',
+    'pwd_reset_completed_at',
 })
 
 APPROVAL_DISPLAY = {
@@ -585,7 +592,7 @@ class TpRequest(models.Model):
         for rec in self:
             raw_users = active_internal_users(users, company=rec.company_id) if users else self.env['res.users']
             target_ids = set(raw_users.ids)
-            if Del and target_ids:
+            if Del and target_ids and rec.handler_kind != 'password_reset':
                 active_dels = Del.search([
                     ('company_id', '=', rec.company_id.id),
                     ('state', '=', 'active'),
@@ -1344,6 +1351,11 @@ class TpRequest(models.Model):
             raise UserError(_('Loại đề nghị “%s” đã ngừng sử dụng, không thể gửi mới.', self.type_id.name))
 
         # Attendance correction & supplement delegate authoritatively to tp.hr.attendance.correction inside one savepoint
+        if self.handler_kind == 'password_reset':
+            raise UserError(_(
+                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
+                'để xác minh và đặt mật khẩu mới cho tài khoản.',
+            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 self.attendance_correction_id.action_submit()
@@ -1632,6 +1644,8 @@ class TpRequest(models.Model):
             return False
         if user == self.requester_user_id:
             return False
+        if self.handler_kind == 'password_reset':
+            return self._tp_can_actor_reset_target_password(actor=user, lock=lock)
         rule = step.approver_rule
         if rule == 'direct_manager_and_system_admins':
             if step.transferred:
@@ -1745,6 +1759,12 @@ class TpRequest(models.Model):
         user = self.env.user
         if not user.active or user.share or self.company_id not in user.company_ids or ('tp_hr_locked' in user._fields and user.tp_hr_locked):
             raise AccessError(_('Tài khoản của bạn không còn đủ điều kiện phê duyệt trong công ty này.'))
+        if self.handler_kind == 'password_reset':
+            if self._tp_can_actor_reset_target_password(actor=user, lock=True):
+                return step, False
+            raise AccessError(_(
+                'Chỉ Admin hệ thống có thẩm quyền mới được xử lý phiếu Yêu cầu cấp lại mật khẩu này.',
+            ))
         if step.approver_rule == 'direct_manager_and_system_admins' and not step.transferred:
             if self._tp_user_valid_for_step(step, user, lock=True):
                 return step, False
@@ -1791,6 +1811,11 @@ class TpRequest(models.Model):
             decided_msg = self._tp_already_decided_message()
             raise UserError(decided_msg or _('Hồ sơ đã thay đổi trước thao tác này. Vui lòng tải lại để xem trạng thái mới nhất.'))
 
+        if self.handler_kind == 'password_reset':
+            raise UserError(_(
+                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
+                'để xác minh và đặt mật khẩu mới cho tài khoản.',
+            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 self.attendance_correction_id.action_approve(note=note)
@@ -2041,6 +2066,11 @@ class TpRequest(models.Model):
         if not clean_reason:
             raise UserError(_('Bắt buộc nhập lý do trả lại để người gửi bổ sung thông tin.'))
 
+        if self.handler_kind == 'password_reset':
+            raise UserError(_(
+                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
+                'để xác minh và đặt mật khẩu mới cho tài khoản.',
+            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 self.attendance_correction_id.action_return(note=clean_reason)
@@ -2128,6 +2158,11 @@ class TpRequest(models.Model):
         clean_reason = (reason or '').strip()
         if not clean_reason:
             raise UserError(_('Bắt buộc nhập lý do từ chối đề nghị.'))
+        if self.handler_kind == 'password_reset':
+            raise UserError(_(
+                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
+                'để xác minh và đặt mật khẩu mới cho tài khoản.',
+            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 self.attendance_correction_id.action_reject(note=clean_reason)
@@ -2599,6 +2634,11 @@ class TpRequest(models.Model):
         if self.approval_state != 'draft' and not clean_reason:
             raise UserError(_('Bắt buộc nhập lý do rút / hủy đề nghị khi hồ sơ đã được gửi đi.'))
 
+        if self.handler_kind == 'password_reset':
+            raise UserError(_(
+                'Với phiếu Yêu cầu cấp lại mật khẩu, vui lòng dùng nút "Đặt lại mật khẩu & Hoàn tất" '
+                'để xác minh và đặt mật khẩu mới cho tài khoản.',
+            ))
         if self.handler_kind in ATTENDANCE_BRIDGE_HANDLER_KINDS and self.attendance_correction_id:
             with self.env.cr.savepoint():
                 if self.attendance_correction_id.state == 'submitted':
@@ -4689,6 +4729,10 @@ class TpRequest(models.Model):
                     {'id': 'req_type', 'label': 'Loại đề nghị', 'location': 'Chọn loại đề nghị',
                      'message': 'Vui lòng chọn loại đề nghị hợp lệ.'},
                 ]}
+            if rtype.handler_kind == 'password_reset':
+                raise AccessError(_(
+                    'Loại đề nghị "Yêu cầu cấp lại mật khẩu" chỉ được tạo tự động từ trang Quên mật khẩu (/quen-mat-khau).',
+                ))
 
         # Parse attendance clocks cleanly
         att_in = _parse_clock_to_float(payload.get('att_requested_in'))

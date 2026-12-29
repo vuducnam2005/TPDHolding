@@ -95,6 +95,12 @@ export class TpRequestDetail extends Component {
             decisionNote: "",
             decisionError: "",
             decisionServerError: null,
+            // AUTH-RESET-REQUEST-001: Admin password reset & rejection panel
+            showPwdReject: false,
+            pwdRejectErrors: [],
+            pwdRejectAttempt: 0,
+            pwdResetServerError: null,
+            pwdResetAttempt: 0,
             // Withdraw panel
             showWithdraw: false,
             withdrawReason: "",
@@ -980,6 +986,63 @@ export class TpRequestDetail extends Component {
             this.env.bus.trigger("TP_REQUEST:LIVE_UPDATED", { request_id: this.state.requestId });
         } catch (err) {
             this.state.decisionError = extractErrorMessage(err, "Không thể từ chối hồ sơ.");
+            await this.load(true);
+        } finally {
+            this.state.busy = false;
+        }
+    }
+
+    async openPasswordResetDialog() {
+        const d = this.state.data;
+        if (!d || this.state.busy) return;
+        this.state.busy = true;
+        this.state.pwdResetServerError = null;
+        this.state.decisionError = "";
+        try {
+            const action = await this.orm.call("tp.request", "action_prepare_password_reset", [[d.id]]);
+            if (action) {
+                await this.action.doAction(action);
+            }
+        } catch (err) {
+            this.state.pwdResetServerError = saveError(err, { verb: "mở hộp thoại đặt lại mật khẩu" });
+            this.state.pwdResetAttempt += 1;
+        } finally {
+            this.state.busy = false;
+        }
+    }
+
+    async doRejectPasswordReset() {
+        const d = this.state.data;
+        if (!d || this.state.busy) return;
+        const reason = (this.state.decisionNote || "").trim();
+        if (!reason) {
+            this.state.pwdRejectErrors = [{
+                id: "tp_req_pwd_reject_reason",
+                label: "Lý do từ chối yêu cầu",
+                location: "Xử lý cấp lại mật khẩu",
+                message: "Bắt buộc nhập lý do từ chối yêu cầu cấp lại mật khẩu.",
+            }];
+            this.state.pwdRejectAttempt += 1;
+            return;
+        }
+        this.state.busy = true;
+        this.state.pwdRejectErrors = [];
+        this.state.pwdResetServerError = null;
+        try {
+            await this.orm.call("tp.request", "action_reject", [[d.id]], {
+                reason,
+                expected_version: d.version,
+            });
+            this.state.decisionNote = "";
+            this.state.showPwdReject = false;
+            this.state.bannerMessage = "Đã từ chối yêu cầu cấp lại mật khẩu và ghi nhận lịch sử.";
+            this.notification.add(this.state.bannerMessage, { type: "warning" });
+            await this.load();
+            this.env.bus.trigger("TP_REQUEST:LIVE_UPDATED", { request_id: this.state.requestId });
+            this.env.bus.trigger("TP_REQUEST:REFRESH_COUNTS");
+        } catch (err) {
+            this.state.pwdResetServerError = saveError(err, { verb: "từ chối yêu cầu" });
+            this.state.pwdResetAttempt += 1;
             await this.load(true);
         } finally {
             this.state.busy = false;

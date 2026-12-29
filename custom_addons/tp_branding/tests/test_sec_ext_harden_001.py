@@ -51,7 +51,7 @@ class TestSecExtHarden001Branding(HttpCase):
         self.assertEqual(r_invited.status_code, 200, 'Token-invited signup page must remain accessible')
 
     def test_02_signup_email_and_reset_password_zero_account_enumeration(self):
-        """?signup_email must not leak login, and POST /quen-mat-khau must return uniform response."""
+        """?signup_email must not leak login, and POST /quen-mat-khau must return uniform response with 0 SMTP mail."""
         params = self.env['ir.config_parameter'].sudo()
         params.set_bool('auth_signup.reset_password', True)
 
@@ -63,38 +63,64 @@ class TestSecExtHarden001Branding(HttpCase):
         loc = r_leak.headers.get('Location', '')
         self.assertNotIn(self.staff.login, loc, 'signup_email query must never reveal internal login')
 
-        # 2. POST /quen-mat-khau for existing vs non-existent user must return identical message & status
+        # 2. POST /quen-mat-khau for non-existent vs existing vs base.user_admin must return identical 200 & message
         page = self.url_open('/quen-mat-khau')
         self.assertEqual(page.status_code, 200)
         doc = html.fromstring(page.content)
         csrf = doc.xpath("//input[@name='csrf_token']/@value")[0]
+        self.assertFalse(doc.xpath("//input[@type='password']"), 'Public forgot-password form must never ask for password')
+
+        mail_before = self.env['mail.mail'].sudo().search_count([])
+        supreme_login = self.env.ref('base.user_admin').sudo().login
 
         r_nonexistent = self.url_open(
             '/quen-mat-khau',
             method='POST',
-            data={'csrf_token': csrf, 'login': 'nonexistent.ghost.user.9999@tpdholding.vn'},
+            data={
+                'csrf_token': csrf,
+                'login': 'nonexistent.ghost.user.9999@tpdholding.vn',
+                'contact_info': 'Người lạ — 0900000001',
+                'note': 'Thử nghiệm chống dò tài khoản',
+            },
             allow_redirects=False,
         )
         r_existing = self.url_open(
             '/quen-mat-khau',
             method='POST',
-            data={'csrf_token': csrf, 'login': self.staff.login},
+            data={
+                'csrf_token': csrf,
+                'login': self.staff.login,
+                'contact_info': 'Nhân sự thật — 0900000002',
+                'note': 'Quên mật khẩu',
+            },
+            allow_redirects=False,
+        )
+        r_supreme = self.url_open(
+            '/quen-mat-khau',
+            method='POST',
+            data={
+                'csrf_token': csrf,
+                'login': supreme_login,
+                'contact_info': 'Kiểm thử Admin tối cao — 0900000003',
+            },
             allow_redirects=False,
         )
         self.assertEqual(r_nonexistent.status_code, 200)
         self.assertEqual(r_existing.status_code, 200)
+        self.assertEqual(r_supreme.status_code, 200)
 
-        doc_non = html.fromstring(r_nonexistent.content)
-        doc_ext = html.fromstring(r_existing.content)
-        errs_non = doc_non.xpath("//*[contains(@class, 'alert-danger')]/text()")
-        errs_ext = doc_ext.xpath("//*[contains(@class, 'alert-danger')]/text()")
-        self.assertEqual(errs_non, [], f'Non-existent login must not trigger error alert: {errs_non}')
-        self.assertEqual(errs_ext, [], f'Existing login must not trigger error alert: {errs_ext}')
+        for label, resp in (('nonexistent', r_nonexistent), ('existing', r_existing), ('supreme', r_supreme)):
+            parsed = html.fromstring(resp.content)
+            errs = parsed.xpath("//*[contains(@class, 'alert-danger')]/text()")
+            self.assertEqual(errs, [], f'{label} login must not trigger error alert: {errs}')
 
-        msg_non = ' '.join(doc_non.xpath("//*[contains(@class, 'alert-success')]/text()")).strip()
-        msg_ext = ' '.join(doc_ext.xpath("//*[contains(@class, 'alert-success')]/text()")).strip()
+        msg_non = ' '.join(html.fromstring(r_nonexistent.content).xpath("//*[contains(@class, 'alert-success')]/text()")).strip()
+        msg_ext = ' '.join(html.fromstring(r_existing.content).xpath("//*[contains(@class, 'alert-success')]/text()")).strip()
+        msg_sup = ' '.join(html.fromstring(r_supreme.content).xpath("//*[contains(@class, 'alert-success')]/text()")).strip()
         self.assertTrue(msg_non, 'Uniform reset confirmation message expected')
-        self.assertEqual(msg_non, msg_ext, 'Reset confirmation text must be identical regardless of user existence')
+        self.assertEqual(msg_non, msg_ext, 'Reset confirmation text must be identical for existent vs nonexistent')
+        self.assertEqual(msg_non, msg_sup, 'Reset confirmation text must be identical for supreme admin')
+        self.assertEqual(self.env['mail.mail'].sudo().search_count([]), mail_before, 'Zero SMTP emails must be queued')
 
     def test_03_portal_share_user_blocked_from_internal_app_action_rpc_and_api(self):
         """Non-internal (share/portal) accounts must be denied /api/v1/me, /web/action/load, and /web/dataset/call_kw."""

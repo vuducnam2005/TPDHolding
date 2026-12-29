@@ -14,4 +14,5 @@ from . import (
     attendance_bridge,
     attendance_leave_late,
     equipment_bridge,
+    password_reset_request,
 )

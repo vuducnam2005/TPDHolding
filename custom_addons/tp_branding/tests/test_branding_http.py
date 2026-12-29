@@ -186,11 +186,11 @@ class TestBrandingHttp(HttpCase):
         parameters.set_str('auth_signup.invitation_scope', 'b2b')
         parameters.set_bool('auth_signup.reset_password', False)
         self.assertEqual(self._get('/tao-tai-khoan').status_code, 404)
-        self.assertEqual(self._get('/quen-mat-khau').status_code, 404)
+        # AUTH-RESET-REQUEST-001: /quen-mat-khau and Quên mật khẩu? stay always available (internal Admin request, 0 SMTP).
+        self.assertEqual(self._get('/quen-mat-khau').status_code, 200)
         login = html.fromstring(self._get('/dang-nhap').content)
         self.assertFalse(login.xpath("//a[starts-with(@href, '/tao-tai-khoan') or starts-with(@href, '/web/signup')]"))
-        self.assertFalse(login.xpath(
-            "//a[starts-with(@href, '/quen-mat-khau') or starts-with(@href, '/web/reset_password')]"))
+        self.assertTrue(login.xpath("//a[starts-with(@href, '/quen-mat-khau')]"))
         parameters.set_str('auth_signup.invitation_scope', 'b2c')
         parameters.set_bool('auth_signup.reset_password', True)
         login = html.fromstring(self._get('/dang-nhap').content)
@@ -201,7 +201,7 @@ class TestBrandingHttp(HttpCase):
         invited_partner = self.env['res.partner'].sudo().create({'name': 'Branding Invite Check'})
         invited_partner.signup_prepare()
         inv_token = invited_partner._generate_signup_token()
-        for path, title in ((f'/tao-tai-khoan?token={inv_token}', 'Tạo tài khoản'), ('/quen-mat-khau', 'Đặt lại mật khẩu')):
+        for path, title in ((f'/tao-tai-khoan?token={inv_token}', 'Tạo tài khoản'), ('/quen-mat-khau', 'Yêu cầu cấp lại mật khẩu')):
             page = self._get(path)
             self.assertEqual(page.status_code, 200, path)
             self.assertEqual(self._title(page), f'{title} | TPD Holding')

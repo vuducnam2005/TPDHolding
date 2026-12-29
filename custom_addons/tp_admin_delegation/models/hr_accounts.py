@@ -266,5 +266,8 @@ class AccountLockAudit(models.Model):
     _inherit = 'tp.hr.employee.audit'
 
     action = fields.Selection(selection_add=[('account_lock', 'Khóa tài khoản'),
-                                             ('account_unlock', 'Mở tài khoản')],
-                              ondelete={'account_lock': 'cascade', 'account_unlock': 'cascade'})
+                                             ('account_unlock', 'Mở tài khoản'),
+                                             ('password_reset', 'Đặt lại mật khẩu qua yêu cầu')],
+                              ondelete={'account_lock': 'cascade',
+                                        'account_unlock': 'cascade',
+                                        'password_reset': 'cascade'})

@@ -749,6 +749,18 @@
         }
         &.is-subsidiaries {
             border-top: 3px solid #1d4ed8;
+            gap: 10px;
+
+            .tp-org-holding-section-head {
+                margin: 0;
+                padding-bottom: 2px;
+            }
+
+            .tp-org-holding-pill.is-sub {
+                padding: 4px 12px;
+                font-size: 11.5px;
+                letter-spacing: 0.04em;
+            }
         }
     }
 
