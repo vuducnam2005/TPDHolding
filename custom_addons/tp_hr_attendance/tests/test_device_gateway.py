@@ -18,7 +18,9 @@ Covers all DEV/REVIEW scenarios using synthetic records only (never real employe
 15. HMAC verification, secret rotation, Cloudflare header rejection & SSRF URL guard
 """
 import hashlib
+import importlib.util
 import json
+import os
 import time
 from datetime import date, datetime, timedelta
 from types import SimpleNamespace
@@ -373,6 +375,7 @@ class TestDeviceGateway(AttendanceCase):
             lambda: Source.with_env(self.env_for(self.delegated_admin)).tp_gateway_toggle_intake(True, self.gw_source.id),
             lambda: Source.with_env(self.env_for(self.delegated_admin)).tp_gateway_fetch_logs(self.gw_source.id),
             lambda: Source.with_env(self.env_for(self.delegated_admin)).tp_gateway_update_config({"device_port": 8099}, self.gw_source.id),
+            lambda: Source.with_env(self.env_for(self.delegated_admin)).tp_gateway_reproject_dates("2026-12-30", "2026-12-31", self.gw_source.id),
             lambda: self.gw_source.with_env(self.env_for(self.delegated_admin)).write({"device_ip": "10.0.0.9"}),
         ):
             with self.assertRaises(AccessError):
@@ -384,6 +387,7 @@ class TestDeviceGateway(AttendanceCase):
             lambda: Source.with_env(self.env_for(self.viewer)).tp_gateway_replay_queue(self.gw_source.id),
             lambda: Source.with_env(self.env_for(self.viewer)).tp_gateway_toggle_intake(True, self.gw_source.id),
             lambda: Source.with_env(self.env_for(self.viewer)).tp_gateway_fetch_logs(self.gw_source.id),
+            lambda: Source.with_env(self.env_for(self.viewer)).tp_gateway_reproject_dates("2026-12-30", "2026-12-31", self.gw_source.id),
         ):
             with self.assertRaises(AccessError):
                 fn()
@@ -423,3 +427,225 @@ class TestDeviceGateway(AttendanceCase):
             validate_internal_admin_url("https://tpdholding.vn")
         with self.assertRaises(ValidationError):
             validate_internal_admin_url("http://169.254.169.254/latest")
+
+    # 16. Stuck punch_state='5' (overtime_out) on single morning punch -> check-in (NOT check-out)
+    def test_10_stuck_overtime_out_single_morning_punch(self):
+        work_date = date(2026, 12, 31)
+
+        # Case A: punch_mode='auto' (fallback to chronological first/last when 100% explicit_outs & no IN)
+        internal(self.gw_source).write({"punch_mode": "auto"})
+        res_auto = self.gw_source.tp_ingest_gateway_events([
+            _mk_event("60", "2026-12-31 07:17:24", event_type="overtime_out", punch_state="5"),
+        ])
+        self.assertTrue(res_auto["ok"])
+        self.assertEqual(res_auto["results"][0]["processing_state"], "applied")
+        day_a = self.day(self.emp_a, work_date)
+        self.assertEqual(
+            (day_a.in_time, day_a.out_time, day_a.data_state, day_a.session_count),
+            ("07:17", "", "missing", 0),
+        )
+        cells_a, _ = self.env["tp.hr.attendance.day"]._tp_presence(
+            self.company, [self.emp_a.id], work_date, work_date, work_date,
+        )
+        self.assertEqual((cells_a[self.emp_a.id, work_date]["in"], cells_a[self.emp_a.id, work_date]["out"]), ("07:17", ""))
+
+        # Case B: punch_mode='first_last'
+        internal(self.gw_source).write({"punch_mode": "first_last"})
+        res_fl = self.gw_source.tp_ingest_gateway_events([
+            _mk_event("37", "2026-12-31 07:17:24", event_type="overtime_out", punch_state="5"),
+        ])
+        self.assertTrue(res_fl["ok"])
+        self.assertEqual(res_fl["results"][0]["processing_state"], "applied")
+        day_b = self.day(self.emp_b, work_date)
+        self.assertEqual(
+            (day_b.in_time, day_b.out_time, day_b.data_state, day_b.session_count),
+            ("07:17", "", "missing", 0),
+        )
+
+    # 17. Stuck punch_state='5' (overtime_out) for both morning and afternoon punches -> ok + 1 session
+    def test_11_stuck_overtime_out_morning_and_afternoon(self):
+        work_date = date(2026, 12, 30)
+
+        # Case A: punch_mode='first_last'
+        internal(self.gw_source).write({"punch_mode": "first_last"})
+        res_fl = self.gw_source.tp_ingest_gateway_events([
+            _mk_event("60", "2026-12-30 08:29:06", event_type="overtime_out", punch_state="5"),
+            _mk_event("60", "2026-12-30 17:07:19", event_type="overtime_out", punch_state="5"),
+        ])
+        self.assertTrue(all(r["processing_state"] == "applied" for r in res_fl["results"]))
+        day_a = self.day(self.emp_a, work_date)
+        self.assertEqual(
+            (day_a.in_time, day_a.out_time, day_a.data_state, day_a.session_count),
+            ("08:29", "17:07", "ok", 1),
+        )
+        self.assertEqual(len(self._sessions(self.emp_a, work_date)), 1)
+
+        # Case B: punch_mode='auto'
+        internal(self.gw_source).write({"punch_mode": "auto"})
+        res_auto = self.gw_source.tp_ingest_gateway_events([
+            _mk_event("37", "2026-12-30 08:29:06", event_type="overtime_out", punch_state="5"),
+            _mk_event("37", "2026-12-30 17:07:19", event_type="overtime_out", punch_state="5"),
+        ])
+        self.assertTrue(all(r["processing_state"] == "applied" for r in res_auto["results"]))
+        day_b = self.day(self.emp_b, work_date)
+        self.assertEqual(
+            (day_b.in_time, day_b.out_time, day_b.data_state, day_b.session_count),
+            ("08:29", "17:07", "ok", 1),
+        )
+        self.assertEqual(len(self._sessions(self.emp_b, work_date)), 1)
+
+    # 18. Mixed terminal states within one day under punch_mode='first_last' -> earliest IN, latest OUT
+    def test_12_mixed_states_in_first_last_mode(self):
+        work_date = date(2026, 12, 29)
+        internal(self.gw_source).write({"punch_mode": "first_last"})
+        res = self.gw_source.tp_ingest_gateway_events([
+            _mk_event("60", "2026-12-29 08:15:00", event_type="check_in", punch_state="0"),
+            _mk_event("60", "2026-12-29 13:20:00", event_type="overtime_out", punch_state="5"),
+            _mk_event("60", "2026-12-29 17:30:00", event_type="check_in", punch_state="0"),
+        ])
+        self.assertTrue(all(r["processing_state"] == "applied" for r in res["results"]))
+        day = self.day(self.emp_a, work_date)
+        self.assertEqual(
+            (day.in_time, day.out_time, day.data_state, day.session_count),
+            ("08:15", "17:30", "ok", 1),
+        )
+        self.assertEqual(len(self._sessions(self.emp_a, work_date)), 1)
+
+    # 19. Anti-double-scan debounce (< 3 minutes -> stays check-in only; >= 3 minutes -> check-out)
+    def test_13_debounce_double_scan_under_three_minutes(self):
+        work_date = date(2026, 12, 28)
+
+        # first_last with stuck punch_state='5' double-scan 45s apart -> remains check-in only
+        internal(self.gw_source).write({"punch_mode": "first_last"})
+        self.gw_source.tp_ingest_gateway_events([
+            _mk_event("60", "2026-12-28 08:26:10", event_type="overtime_out", punch_state="5"),
+            _mk_event("60", "2026-12-28 08:26:55", event_type="overtime_out", punch_state="5"),
+        ])
+        day_a = self.day(self.emp_a, work_date)
+        self.assertEqual(
+            (day_a.in_time, day_a.out_time, day_a.data_state, day_a.session_count),
+            ("08:26", "", "missing", 0),
+        )
+        self.assertFalse(self._sessions(self.emp_a, work_date))
+
+        # Subsequent scan >= 3 minutes later (08:29:10 = +180s) -> completes check-out
+        self.gw_source.tp_ingest_gateway_events([
+            _mk_event("60", "2026-12-28 08:29:10", event_type="overtime_out", punch_state="5"),
+        ])
+        day_a.invalidate_recordset()
+        self.assertEqual(
+            (day_a.in_time, day_a.out_time, day_a.data_state, day_a.session_count),
+            ("08:26", "08:29", "ok", 1),
+        )
+
+        # auto mode with default Status=0 double-scan 45s apart -> also stays check-in only
+        internal(self.gw_source).write({"punch_mode": "auto"})
+        self.gw_source.tp_ingest_gateway_events([
+            _mk_event("37", "2026-12-28 08:26:10", event_type="check_in", punch_state="0"),
+            _mk_event("37", "2026-12-28 08:26:55", event_type="check_in", punch_state="0"),
+        ])
+        day_b = self.day(self.emp_b, work_date)
+        self.assertEqual(
+            (day_b.in_time, day_b.out_time, day_b.data_state, day_b.session_count),
+            ("08:26", "", "missing", 0),
+        )
+
+    # 20. Explicit mode strictness + tp_gateway_reproject_dates repair & approved correction precedence
+    def test_14_explicit_mode_and_reproject_dates(self):
+        Source = self.env["tp.hr.attendance.source"]
+        d_stuck = date(2026, 12, 21)
+        d_multi_in = date(2026, 12, 22)
+        d_corr = date(2026, 12, 23)
+
+        # Under strict explicit mode:
+        # 1) Stuck overtime_out only -> in_time='', out_time='17:07', data_state='missing'
+        # 2) Two check_in without check_out -> data_state='review', session_count=0
+        internal(self.gw_source).write({"punch_mode": "explicit"})
+        self.gw_source.tp_ingest_gateway_events([
+            _mk_event("60", "2026-12-21 08:29:06", event_type="overtime_out", punch_state="5"),
+            _mk_event("60", "2026-12-21 17:07:19", event_type="overtime_out", punch_state="5"),
+            _mk_event("60", "2026-12-22 08:15:00", event_type="check_in", punch_state="0"),
+            _mk_event("60", "2026-12-22 17:15:00", event_type="check_in", punch_state="0"),
+        ])
+        day_stuck = self.day(self.emp_a, d_stuck)
+        self.assertEqual((day_stuck.in_time, day_stuck.out_time, day_stuck.data_state, day_stuck.session_count),
+                         ("", "17:07", "missing", 0))
+        day_multi = self.day(self.emp_a, d_multi_in)
+        self.assertEqual((day_multi.in_time, day_multi.out_time, day_multi.data_state, day_multi.session_count),
+                         ("08:15", "", "review", 0))
+
+        # Seed an approved correction on d_corr for emp_b + raw device events on same day
+        self.env["tp.hr.attendance.correction"].with_env(self.env_for(self.supreme_admin)).tp_admin_edit_day(
+            self.emp_b.id, d_corr.isoformat(), 8.0, 17.5, "Admin chốt công ngày 23/12",
+            manual_note="Bảo toàn ghi chú khi chiếu lại", late_minutes=0,
+        )
+        self.gw_source.tp_ingest_gateway_events([
+            _mk_event("37", "2026-12-23 09:05:00", event_type="overtime_out", punch_state="5"),
+            _mk_event("37", "2026-12-23 16:00:00", event_type="overtime_out", punch_state="5"),
+        ])
+
+        # Switch to first_last and run System Admin reproject over [2026-12-21, 2026-12-23]
+        sys_source = Source.with_env(self.env_for(self.system_admin))
+        sys_source.tp_gateway_update_config({"punch_mode": "first_last"}, self.gw_source.id)
+        rep = sys_source.tp_gateway_reproject_dates("2026-12-21", "2026-12-23", self.gw_source.id)
+        self.assertTrue(rep["ok"])
+        self.assertEqual(rep["total_pairs"], 3)
+        self.assertEqual(rep["changed_count"], 2)
+        self.assertEqual(rep["superseded_correction_count"], 1)
+
+        day_stuck.invalidate_recordset()
+        day_multi.invalidate_recordset()
+        day_corr = self.day(self.emp_b, d_corr)
+        self.assertEqual((day_stuck.in_time, day_stuck.out_time, day_stuck.data_state, day_stuck.session_count),
+                         ("08:29", "17:07", "ok", 1))
+        self.assertEqual((day_multi.in_time, day_multi.out_time, day_multi.data_state, day_multi.session_count),
+                         ("08:15", "17:15", "ok", 1))
+        self.assertEqual((day_corr.in_time, day_corr.out_time, day_corr.source_kind, day_corr.manual_note),
+                         ("08:00", "17:30", "correction", "Bảo toàn ghi chú khi chiếu lại"))
+
+        audit = self.env["tp.hr.attendance.gateway.audit"].sudo().search([
+            ("source_id", "=", self.gw_source.id),
+            ("action", "=", "reproject_dates"),
+        ], order="id desc", limit=1)
+        self.assertTrue(audit)
+        self.assertEqual(audit.result, "ok")
+
+    # 21. Verify 20.0.6.1.2 post-migrate switches auto -> first_last, repairs Dec 30-31, and is idempotent
+    def test_15_post_migrate_switches_mode_repairs_and_is_idempotent(self):
+        # Simulate pre-hotfix broken state on 2026-12-30 & 2026-12-31 by ingesting under 'explicit'
+        # (which records in_time='', out_time=max for stuck punch_state='5'), then setting punch_mode='auto'.
+        internal(self.gw_source).write({"punch_mode": "explicit"})
+        self.gw_source.tp_ingest_gateway_events([
+            _mk_event("60", "2026-12-30 08:29:06", event_type="overtime_out", punch_state="5"),
+            _mk_event("60", "2026-12-30 17:07:19", event_type="overtime_out", punch_state="5"),
+            _mk_event("60", "2026-12-31 07:17:24", event_type="overtime_out", punch_state="5"),
+        ])
+        internal(self.gw_source).write({"punch_mode": "auto"})
+
+        d30 = self.day(self.emp_a, date(2026, 12, 30))
+        d31 = self.day(self.emp_a, date(2026, 12, 31))
+        self.assertEqual((d30.in_time, d30.out_time, d30.data_state), ("", "17:07", "missing"))
+        self.assertEqual((d31.in_time, d31.out_time, d31.data_state), ("", "07:17", "missing"))
+
+        mig_path = os.path.abspath(os.path.join(
+            os.path.dirname(__file__), "..", "migrations", "20.0.6.1.2", "post-migrate.py",
+        ))
+        spec = importlib.util.spec_from_file_location("tp_att_mig_20_0_6_1_2", mig_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        # First run switches auto -> first_last and repairs both days
+        mod.migrate(self.env.cr, "20.0.6.1.1")
+        self.gw_source.invalidate_recordset()
+        d30.invalidate_recordset()
+        d31.invalidate_recordset()
+        self.assertEqual(self.gw_source.punch_mode, "first_last")
+        self.assertEqual((d30.in_time, d30.out_time, d30.data_state, d30.session_count), ("08:29", "17:07", "ok", 1))
+        self.assertEqual((d31.in_time, d31.out_time, d31.data_state, d31.session_count), ("07:17", "", "missing", 0))
+        v30, v31 = d30.version, d31.version
+
+        # Second run is strictly idempotent (no version bump, values identical)
+        mod.migrate(self.env.cr, "20.0.6.1.1")
+        d30.invalidate_recordset()
+        d31.invalidate_recordset()
+        self.assertEqual((d30.version, d31.version), (v30, v31))

@@ -1,5 +1,11 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261231-001 — 2026-12-31 — HOTFIX `ATT-FIRST-LAST-HOTFIX-001`: Sửa phân giải Vào/Ra khi máy chấm công kẹt nút `overtime_out`, chống quét đúp < 3 phút & migration `20.0.6.1.2` khôi phục bảng công 30/12–31/12/2026 (`tp_hr_attendance 20.0.6.1.2`)
+
+- **Phân giải Vào/Ra & debounce (`custom_addons/tp_hr_attendance/models/device_gateway.py`):** thêm `MIN_CHECKOUT_GAP = timedelta(minutes=3)` chống quét đúp trong 3 phút biến thành check-out; hoàn thiện 3 nhánh `punch_mode` (`first_last` đặt làm mặc định mới bỏ qua nhãn nút chạm màn hình máy, `auto` tự fallback `Vào đầu / Ra cuối` khi 100% lượt bị kẹt `explicit_outs` không có `IN`/`pre_in_dt`, `explicit` giữ kiểm tra chiều nghiêm ngặt); thêm RPC quản trị `tp_gateway_reproject_dates(date_from, date_to, source_id=False)` chỉ dành cho Admin hệ thống / Admin tối cao kèm audit `reproject_dates`.
+- **Migration khôi phục (`migrations/20.0.6.1.2/post-migrate.py`, `__manifest__.py` `20.0.6.1.2`):** tự động chuyển `device_gateway` `punch_mode` từ `auto` → `first_last`, chiếu lại toàn bộ sự kiện `mapped` từ `2026-12-30` (hoặc có `punch_state` khác `'0'`/`''` từ `active_from_date`) theo thứ tự ngày tăng dần để khôi phục bảng công & phiên chấm công (bảo toàn 100% điều chỉnh đã duyệt, `clear_day`, `manual_note`, `late_override_set`), phát bus `_tp_notify_attendance_updated`.
+- **Kiểm thử (`tests/test_device_gateway.py`):** bổ sung 6 test mới (`test_10`–`test_15`) cho kẹt `punch_state='5'` 1 lượt & 2 lượt, trộn trạng thái ở `first_last`, debounce < 3 phút, `explicit` + `tp_gateway_reproject_dates` (RBAC + bảo toàn điều chỉnh đã duyệt) và tính idempotent của `post-migrate.py`; tĩnh `py_compile` (`4/4`), `ruff --select E9,F,B` (`0` lỗi), `git diff --check` đạt.
+
 ## CHG-20261229-008 — 2026-12-29 — Biên nhận phát hành DEV (`00a535b71`) & Production `rel-20261229-003` (`00a535b71dca`) lên `https://tpdholding.vn` cho `ORG-ORDER-AND-FORGOT-PWD-REQ-001` & `AUTH-RESET-REQUEST-002` (chỉ tài liệu)
 
 - **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ `dev` & `main`, không rebuild/restart ứng dụng).

@@ -50,6 +50,7 @@ DEFAULT_GATEWAY_SECRETS_FILE = "/run/tp-secrets/device_gateway_secrets.json"
 DEV_GATEWAY_SECRETS_FILE = "/run/tp-dev-secrets/device_gateway_secrets.json"
 LOCAL_GATEWAY_SECRETS_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "..", ".local", "device_gateway_secrets.json")
 DEFAULT_LUNCH_BREAK = (12 * 60, 13 * 60 + 30)  # 12:00-13:30 matching verified company shift
+MIN_CHECKOUT_GAP = timedelta(minutes=3)  # Anti-double-scan debounce (180s) for chronological first/last resolution
 
 _SECRETS_CACHE_LOCK = threading.Lock()
 _SECRETS_CACHE = {"path": None, "mtime": None, "data": {}}
@@ -84,8 +85,8 @@ GATEWAY_STATUSES = [
 ]
 
 PUNCH_MODES = [
+    ("first_last", "Vào đầu / Ra cuối trong ngày (khuyên dùng cho máy quét khuôn mặt)"),
     ("auto", "Tự động (theo trạng thái máy; mặc định vào đầu / ra cuối)"),
-    ("first_last", "Vào đầu / Ra cuối trong ngày"),
     ("explicit", "Bắt buộc máy gửi rõ Vào/Ra"),
 ]
 
@@ -400,6 +401,7 @@ class AttendanceGatewayAudit(models.Model):
         ("resume_intake", "Mở nhận dữ liệu"),
         ("view_logs", "Xem log bộ nhận"),
         ("map_code", "Ghép mã nhân viên máy chấm công"),
+        ("reproject_dates", "Chiếu lại bảng công theo khoảng ngày"),
     ], "Thao tác", required=True, readonly=True, index=True)
     result = fields.Selection([("ok", "Thành công"), ("error", "Thất bại")], "Kết quả", required=True, readonly=True)
     summary = fields.Char("Chi tiết đã lọc an toàn", readonly=True)
@@ -434,7 +436,7 @@ class AttendanceSourceGateway(models.Model):
     device_serial = fields.Char("Số seri máy chấm công", index=True)
     device_ip = fields.Char("IP máy chấm công")
     device_port = fields.Integer("Cổng nhận dữ liệu", default=8091)
-    punch_mode = fields.Selection(PUNCH_MODES, "Quy tắc xác định Vào/Ra", default="auto", required=True)
+    punch_mode = fields.Selection(PUNCH_MODES, "Quy tắc xác định Vào/Ra", default="first_last", required=True)
     active_from_date = fields.Date(
         "Áp dụng từ ngày",
         help="Bỏ qua sự kiện lịch sử cũ trước ngày này để bảo toàn dữ liệu cũ khi cắt chuyển.",
@@ -992,42 +994,54 @@ class AttendanceSourceGateway(models.Model):
         pre_in_dt = legacy_enti.check_in_dt if legacy_enti and legacy_enti.check_in_dt else False
         pre_out_dt = legacy_enti.check_out_dt if legacy_enti and legacy_enti.check_out_dt else False
 
-        # Resolve IN / OUT according to verified machine behavior and strict no-guess rules
+        # Resolve IN / OUT according to configured punch_mode and anti-double-scan debounce
         has_unknown = any(ev.event_type == "unknown" for ev in events)
         explicit_outs = [ev for ev in events if ev.event_type in ("check_out", "overtime_out")]
         explicit_ins = [ev for ev in events if ev.event_type in ("check_in", "overtime_in")]
+        all_ts = sorted({ts for ts in ([ev.timestamp for ev in events] + [pre_in_dt, pre_out_dt]) if ts})
         in_dt = False
         out_dt = False
         forced_data_state = None
         proc_state = "applied"
         err_msg = ""
 
+        def _first_last_from(timestamps):
+            if not timestamps:
+                return False, False
+            first_ts = timestamps[0]
+            last_ts = (
+                timestamps[-1]
+                if len(timestamps) >= 2 and (timestamps[-1] - first_ts) >= MIN_CHECKOUT_GAP
+                else False
+            )
+            return first_ts, last_ts
+
         if has_unknown:
             forced_data_state = "review"
             proc_state = "needs_review"
             err_msg = "Trạng thái vào/ra máy gửi không xác định; đánh dấu cần kiểm tra."
-            all_ts = sorted({ev.timestamp for ev in events})
-            in_dt = all_ts[0]
-            out_dt = all_ts[-1] if len(all_ts) >= 2 and all_ts[-1] > all_ts[0] else False
-        elif explicit_outs:
-            # Device sent explicit check_out: respect exact machine direction!
-            out_candidates = [ev.timestamp for ev in explicit_outs]
-            if pre_out_dt:
-                out_candidates.append(pre_out_dt)
-            out_dt = max(out_candidates)
+            unknown_ts = sorted({ev.timestamp for ev in events})
+            in_dt, out_dt = _first_last_from(unknown_ts)
+        elif self.punch_mode == "first_last":
+            # Always resolve chronologically (earliest -> IN, latest >= MIN_CHECKOUT_GAP -> OUT),
+            # completely ignoring terminal touch-button labels (check_in/check_out/overtime_*/break_*).
+            in_dt, out_dt = _first_last_from(all_ts)
+        elif self.punch_mode == "explicit":
+            if explicit_outs:
+                out_candidates = [ev.timestamp for ev in explicit_outs]
+                if pre_out_dt:
+                    out_candidates.append(pre_out_dt)
+                out_dt = max(out_candidates)
 
-            in_candidates = [ev.timestamp for ev in explicit_ins]
-            if pre_in_dt:
-                in_candidates.append(pre_in_dt)
-            in_dt = min(in_candidates) if in_candidates else False
-            if in_dt and out_dt <= in_dt:
-                forced_data_state = "review"
-                proc_state = "needs_review"
-                err_msg = "Giờ ra từ máy không sau giờ vào; đánh dấu cần kiểm tra."
-        else:
-            # All events carry default punch/check_in (verified SenseFace 7B behavior: 100% Status=0)
-            all_ts = sorted({ts for ts in ([ev.timestamp for ev in events] + [pre_in_dt, pre_out_dt]) if ts})
-            if self.punch_mode == "explicit" and len(all_ts) >= 2:
+                in_candidates = [ev.timestamp for ev in explicit_ins]
+                if pre_in_dt:
+                    in_candidates.append(pre_in_dt)
+                in_dt = min(in_candidates) if in_candidates else False
+                if in_dt and out_dt <= in_dt:
+                    forced_data_state = "review"
+                    proc_state = "needs_review"
+                    err_msg = "Giờ ra từ máy không sau giờ vào; đánh dấu cần kiểm tra."
+            elif len(all_ts) >= 2:
                 forced_data_state = "review"
                 proc_state = "needs_review"
                 err_msg = "Nhiều lượt chấm cùng trạng thái Vào ở chế độ bắt buộc phân biệt Vào/Ra."
@@ -1036,9 +1050,26 @@ class AttendanceSourceGateway(models.Model):
             elif len(all_ts) == 1:
                 in_dt = all_ts[0]
                 out_dt = False
-            elif len(all_ts) >= 2:
-                in_dt = all_ts[0]
-                out_dt = all_ts[-1] if all_ts[-1] > all_ts[0] else False
+        else:
+            # punch_mode == "auto":
+            # - If both explicit IN (or pre_in_dt) and explicit OUT exist: respect exact machine directions.
+            # - If 100% of punches are stuck on OUT/overtime_out (no explicit IN / pre_in_dt)
+            #   or there are no explicit OUTs (SenseFace default Status=0): fall back to first/last + debounce.
+            in_candidates = [ev.timestamp for ev in explicit_ins]
+            if pre_in_dt:
+                in_candidates.append(pre_in_dt)
+            if explicit_outs and in_candidates:
+                out_candidates = [ev.timestamp for ev in explicit_outs]
+                if pre_out_dt:
+                    out_candidates.append(pre_out_dt)
+                out_dt = max(out_candidates)
+                in_dt = min(in_candidates)
+                if out_dt <= in_dt:
+                    forced_data_state = "review"
+                    proc_state = "needs_review"
+                    err_msg = "Giờ ra từ máy không sau giờ vào; đánh dấu cần kiểm tra."
+            else:
+                in_dt, out_dt = _first_last_from(all_ts)
 
         in_local = in_dt.replace(tzinfo=UTC).astimezone(zone) if in_dt else None
         out_local = out_dt.replace(tzinfo=UTC).astimezone(zone) if out_dt else None
@@ -1270,7 +1301,7 @@ class AttendanceSourceGateway(models.Model):
             "device_push_version": source.device_push_version or "",
             "device_user_count": source.device_user_count or 0,
             "device_face_count": source.device_face_count or 0,
-            "punch_mode": source.punch_mode or "auto",
+            "punch_mode": source.punch_mode or "first_last",
             "active_from_date": source.active_from_date.isoformat() if source.active_from_date else "",
             "location_name": source.location_name or "",
             "last_heartbeat_at": _fmt(source.last_heartbeat_at),
@@ -1430,6 +1461,11 @@ class AttendanceSourceGateway(models.Model):
                 clean[k] = bool(v)
             elif k == "active_from_date":
                 clean[k] = date.fromisoformat(str(v)[:10]) if v else False
+            elif k == "punch_mode":
+                mode_val = str(v or "").strip()
+                if mode_val not in dict(PUNCH_MODES):
+                    raise ValidationError(self.env._("Quy tắc xác định Vào/Ra không hợp lệ."))
+                clean[k] = mode_val
             else:
                 clean[k] = str(v or "").strip() or False
         if clean:
@@ -1463,3 +1499,113 @@ class AttendanceSourceGateway(models.Model):
         msg = f"Đã gắn mã máy '{code_clean}' -> {employee.tp_employee_code or employee.id} ({employee.name})."
         source._tp_gateway_audit("map_code", "ok", msg)
         return {"ok": True, "message": msg, "gateway": self._tp_build_gateway_admin_overview(source.company_id)}
+
+    @api.model
+    def tp_gateway_reproject_dates(self, date_from, date_to, source_id=False):
+        """System Admin / Supreme Admin re-projects all mapped raw device events in [date_from, date_to].
+
+        Preserves approved corrections, clear_day tombstones, manual_note and late_override_set.
+        """
+        source = self._tp_require_gateway_admin_source(source_id)
+
+        def _parse_date(val, label):
+            if isinstance(val, datetime):
+                return val.date()
+            if isinstance(val, date):
+                return val
+            text = str(val or "").strip()[:10]
+            if not text:
+                raise ValidationError(self.env._("Thiếu %(label)s.", label=label))
+            try:
+                return date.fromisoformat(text)
+            except ValueError as exc:
+                raise ValidationError(self.env._("%(label)s không đúng định dạng YYYY-MM-DD.", label=label)) from exc
+
+        d_from = _parse_date(date_from, "ngày bắt đầu")
+        d_to = _parse_date(date_to, "ngày kết thúc")
+        if d_from > d_to:
+            raise ValidationError(self.env._("Ngày bắt đầu không được sau ngày kết thúc."))
+        if (d_to - d_from).days > 366:
+            raise ValidationError(self.env._("Khoảng ngày chiếu lại tối đa 366 ngày mỗi lần."))
+
+        source._lock_source_sync()
+        effective_from = max(d_from, source.active_from_date) if source.active_from_date else d_from
+        Event = self.env["tp.hr.attendance.event"].sudo()
+        Employee = self.env["hr.employee"].sudo().with_context(active_test=False)
+
+        pairs = []
+        if effective_from <= d_to:
+            Event.flush_model(["source_id", "employee_id", "local_date", "state", "processing_state"])
+            self.env.cr.execute("""
+                SELECT DISTINCT employee_id, local_date
+                  FROM tp_su_kien_cham_cong_tho
+                 WHERE source_id = %s
+                   AND state = 'mapped'
+                   AND employee_id IS NOT NULL
+                   AND COALESCE(processing_state, '') NOT IN ('error', 'ignored', 'duplicate')
+                   AND local_date >= %s
+                   AND local_date <= %s
+                 ORDER BY local_date ASC, employee_id ASC
+            """, [source.id, effective_from, d_to])
+            pairs = self.env.cr.fetchall()
+
+        changed_dates = set()
+        changed_emps = set()
+        changed_count = 0
+        superseded_count = 0
+        for emp_id, work_date in pairs:
+            employee = Employee.browse(emp_id).exists()
+            if not employee:
+                continue
+            proj = source._tp_device_project_employee_day(employee, work_date)
+            day_events = Event.search([
+                ("source_id", "=", source.id),
+                ("employee_id", "=", employee.id),
+                ("local_date", "=", work_date),
+                ("state", "=", "mapped"),
+                ("processing_state", "not in", ("error", "ignored", "duplicate")),
+            ])
+            target_proc = proj["processing_state"]
+            target_err = proj.get("error_message") or False
+            stale_events = day_events.filtered(
+                lambda ev, tp=target_proc, te=target_err: ev.processing_state != tp or (ev.error_message or False) != te
+            )
+            if stale_events:
+                internal(stale_events).write({
+                    "processing_state": target_proc,
+                    "error_message": target_err,
+                })
+            if proj["processing_state"] == "superseded_correction":
+                superseded_count += 1
+            if proj["changed"]:
+                changed_count += 1
+                changed_dates.add(work_date)
+                changed_emps.add(employee.id)
+
+        if changed_dates:
+            source._tp_notify_attendance_updated(
+                dates=changed_dates,
+                health="ok",
+                employee_ids=sorted(changed_emps),
+                change_type="punch_updated",
+                received_clock=local_now(source.timezone or DEFAULT_TZ).strftime("%H:%M:%S"),
+                queue_depth=source.queue_depth,
+                pending_map_count=source._tp_gateway_pending_map_count(),
+            )
+
+        msg = (
+            f"Chiếu lại bảng công từ {d_from:%d/%m/%Y} đến {d_to:%d/%m/%Y}: "
+            f"kiểm tra {len(pairs)} lượt ngày công, cập nhật {changed_count}, giữ nguyên điều chỉnh đã duyệt {superseded_count}."
+        )
+        source._tp_gateway_audit("reproject_dates", "ok", msg)
+        return {
+            "ok": True,
+            "source_id": source.id,
+            "date_from": d_from.isoformat(),
+            "date_to": d_to.isoformat(),
+            "total_pairs": len(pairs),
+            "changed_count": changed_count,
+            "superseded_correction_count": superseded_count,
+            "changed_dates": sorted(d.isoformat() for d in changed_dates),
+            "message": msg,
+        }

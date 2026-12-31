@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-29T05:49:22.788712+00:00",
-  "last_change_id": "CHG-20261229-008",
-  "code_digest": "96526003e4709784976fab97668187b703a74875a274686a54e033ce96443439",
-  "code_file_count": 1088,
+  "updated_at": "2026-12-31T07:08:11.472415+00:00",
+  "last_change_id": "CHG-20261231-001",
+  "code_digest": "b2893226b6744d870373521fc469a5e3852fb0be3e5bc9f71b0a4b65b8525b19",
+  "code_file_count": 1089,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "07ede4fbb597608ca1b33e44310abc611de874f72c105694e36c0cc3c05a76c8",
-    "docs/CHANGELOG.md": "328078ca43780c894db239dab1ebb97a2f19091d3a072bfdff387dc23b4b3cac",
+    "docs/PROJECT_STATUS.md": "4457d1cfb0b80d024d38fbc786e89b5b2d42d5885769768fc826fe45e1525e05",
+    "docs/CHANGELOG.md": "724e59d645e07d312fb9bb6bc4322f06ada8423ec52aa54b317a19846eba0773",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "Docs-only release receipt for rel-20261229-003 (00a535b71): PROD live https://tpdholding.vn 200, CSS/JS 200, PROD_ERR_COUNT=0, SQL PRE==POST, DEV 56/56 + 41/41 + Playwright 100% PASS"
+    "py_compile 4/4 PASS; ruff E9,F,B 0 errors; git diff --check PASS; pending DEV deploy & Odoo unit tests"
   ]
 }
