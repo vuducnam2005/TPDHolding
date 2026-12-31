@@ -1,5 +1,10 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261231-003 — 2026-12-31 — Biên nhận phát hành DEV (`e9e176ad5`) & Production `rel-20261231-001` (`e9e176ad5de0`) lên `https://tpdholding.vn` cho `ATT-FIRST-LAST-HOTFIX-001` (chỉ tài liệu)
+
+- **Phạm vi:** Tài liệu biên nhận phát hành thuần túy (đồng bộ `dev` & `main`, không rebuild/restart/upgrade ứng dụng).
+- **Biên nhận:** DEV `e9e176ad5` đạt **57/57 PASS (`0 failed, 0 errors`, `RC=0`)** trên 5 suite trọng tâm (`TestDeviceGateway` 15/15, `TestAttendanceLogic`, `TestOverviewRollover`, `TestAttendanceCorrection`, `TestAttendanceAdminSheetEdit`); Production `rel-20261231-001` (`USER-STANDING-20261208-TPD-AUTO`), backup `C:\TANPHAT-backups\prod-env\20261231T142055` (`11,073,870` B, SHA-256 `9F96B5E1…8F1BE625`), `post-migrate.py` (`1.083s`) chuyển nguồn `#4` sang `first_last`, tự động khôi phục `50` dòng công (`22` dòng `30/12`, `28` dòng `31/12`, `only_out=0` cả 2 ngày, bảo toàn `1` `clear_day` đã duyệt); `/web/health` & `/dang-nhap` `200`, `PROD_ERR_COUNT=0`, `tp-postgres`/`tp-dev-postgres`/`tp-9router`/`tp-device-gateway` không đổi `StartedAt`/`RestartCount`, `vmms=Running`, `C:` `21.09 GB`.
+
 ## CHG-20261231-002 — 2026-12-31 — HOTFIX `ATT-FIRST-LAST-HOTFIX-001`: Cô lập fixture `test_09_hmac_secret_rotation_cloudflare_block_and_ssrf` khỏi tệp secrets gắn sẵn trên container DEV
 
 - Patch `_secrets_file_path` và biến môi trường `TP_GW_*` trong `TestDeviceGateway.test_09_hmac_secret_rotation_cloudflare_block_and_ssrf` (`custom_addons/tp_hr_attendance/tests/test_device_gateway.py`) để kiểm thử xoay khóa HMAC qua `ir.config_parameter` chạy độc lập 100% trên cả môi trường container DEV có gắn `/run/tp-dev-secrets/device_gateway_secrets.json`, không thay đổi logic bảo mật sản phẩm.

@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "scope_version": 1,
-  "updated_at": "2026-12-31T07:17:36.673151+00:00",
-  "last_change_id": "CHG-20261231-002",
+  "updated_at": "2026-12-31T07:27:13.539737+00:00",
+  "last_change_id": "CHG-20261231-003",
   "code_digest": "e754b4394c9e28668eed6cc07a4585850ab239cebb7ef8a4d6c136286df5d93a",
   "code_file_count": 1089,
   "documentation": {
-    "docs/PROJECT_STATUS.md": "83e2657ce8ee3153da83ed6a29d8dd804227ab6395a3c6171517830b9bf1d0f2",
-    "docs/CHANGELOG.md": "7744bab5c284b3383c4953709dfa143df5385522e2ca304238637d02d37f788b",
+    "docs/PROJECT_STATUS.md": "7463c193dccce62a076cb3cfc787bf271086f21fc00f3c66adaeabb5eb8dc64d",
+    "docs/CHANGELOG.md": "97a6d95136d216080bc51f5d937a174cd864faaed50773f9ffbb60b0566f10f6",
     "AGENTS.md": "e947dc7e9cd1d34aabe56b6cb338ceecedffe0bf6734a9994eafdab79bd1aa62",
     "README_TANPHAT.md": "9b4f60df0af0447fa60a94ebc8df7a4db7e97ff8198f0afcb739b07c4a974faa",
     "docs/AI_CHANGE_WORKFLOW.md": "0574d8a3b71a4ca3620ca3f504ea28cf861d8822a399cd45123d7fbcbd9e29bd",
@@ -20,6 +20,6 @@
     "docs/architecture/TP_PRODUCT_NAMING.md": "d0841cb63273a78db1381a97cc7ab69f5db1bfa458b94395a7790af2d78cd258"
   },
   "reported_checks": [
-    "DEV upgrade tp_hr_attendance 20.0.6.1.2 PASS; test_09 container secret isolation fix ready for retest"
+    "DEV 57/57 targeted tests PASS (RC=0); PROD rel-20261231-001 (e9e176ad5) released & verified: 50 days repaired, 1 approved clear_day preserved, only_out=0 on Dec 30-31, PROD_ERR_COUNT=0"
   ]
 }
