@@ -402,14 +402,19 @@ class TestDeviceGateway(AttendanceCase):
         ts = str(int(time.time()))
         nonce = "abc123def456"
 
-        # Active secret verifies
-        sig_new = _compute_hmac("rot-secret-new", ts, nonce, raw)
-        self.assertEqual(verify_gateway_hmac(self.env, timestamp=ts, nonce=nonce, signature=sig_new, raw_body=raw)[0], True)
-        # Previous secret verifies during zero-downtime rotation window
-        sig_old = _compute_hmac("rot-secret-old", ts, nonce, raw)
-        self.assertEqual(verify_gateway_hmac(self.env, timestamp=ts, nonce=nonce, signature=sig_old, raw_body=raw)[0], True)
-        # Tampered signature fails
-        self.assertEqual(verify_gateway_hmac(self.env, timestamp=ts, nonce=nonce, signature="0" * 64, raw_body=raw)[0], False)
+        # Isolate from any mounted container secrets file/env so test-local config parameters take effect
+        with (
+            patch("odoo.addons.tp_hr_attendance.models.device_gateway._secrets_file_path", return_value=""),
+            patch.dict(os.environ, {"TP_GW_ACTIVE_SECRET": "", "TP_GW_PREVIOUS_SECRET": ""}),
+        ):
+            # Active secret verifies
+            sig_new = _compute_hmac("rot-secret-new", ts, nonce, raw)
+            self.assertEqual(verify_gateway_hmac(self.env, timestamp=ts, nonce=nonce, signature=sig_new, raw_body=raw)[0], True)
+            # Previous secret verifies during zero-downtime rotation window
+            sig_old = _compute_hmac("rot-secret-old", ts, nonce, raw)
+            self.assertEqual(verify_gateway_hmac(self.env, timestamp=ts, nonce=nonce, signature=sig_old, raw_body=raw)[0], True)
+            # Tampered signature fails
+            self.assertEqual(verify_gateway_hmac(self.env, timestamp=ts, nonce=nonce, signature="0" * 64, raw_body=raw)[0], False)
 
         # Cloudflare public request MUST be rejected even from private proxy IP
         cf_req = SimpleNamespace(headers={"CF-Connecting-IP": "203.0.113.5", "CF-Ray": "abc"}, remote_addr="127.0.0.1")

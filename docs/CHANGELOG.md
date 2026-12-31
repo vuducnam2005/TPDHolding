@@ -1,5 +1,9 @@
 # TPD Holding — Nhật ký thay đổi
 
+## CHG-20261231-002 — 2026-12-31 — HOTFIX `ATT-FIRST-LAST-HOTFIX-001`: Cô lập fixture `test_09_hmac_secret_rotation_cloudflare_block_and_ssrf` khỏi tệp secrets gắn sẵn trên container DEV
+
+- Patch `_secrets_file_path` và biến môi trường `TP_GW_*` trong `TestDeviceGateway.test_09_hmac_secret_rotation_cloudflare_block_and_ssrf` (`custom_addons/tp_hr_attendance/tests/test_device_gateway.py`) để kiểm thử xoay khóa HMAC qua `ir.config_parameter` chạy độc lập 100% trên cả môi trường container DEV có gắn `/run/tp-dev-secrets/device_gateway_secrets.json`, không thay đổi logic bảo mật sản phẩm.
+
 ## CHG-20261231-001 — 2026-12-31 — HOTFIX `ATT-FIRST-LAST-HOTFIX-001`: Sửa phân giải Vào/Ra khi máy chấm công kẹt nút `overtime_out`, chống quét đúp < 3 phút & migration `20.0.6.1.2` khôi phục bảng công 30/12–31/12/2026 (`tp_hr_attendance 20.0.6.1.2`)
 
 - **Phân giải Vào/Ra & debounce (`custom_addons/tp_hr_attendance/models/device_gateway.py`):** thêm `MIN_CHECKOUT_GAP = timedelta(minutes=3)` chống quét đúp trong 3 phút biến thành check-out; hoàn thiện 3 nhánh `punch_mode` (`first_last` đặt làm mặc định mới bỏ qua nhãn nút chạm màn hình máy, `auto` tự fallback `Vào đầu / Ra cuối` khi 100% lượt bị kẹt `explicit_outs` không có `IN`/`pre_in_dt`, `explicit` giữ kiểm tra chiều nghiêm ngặt); thêm RPC quản trị `tp_gateway_reproject_dates(date_from, date_to, source_id=False)` chỉ dành cho Admin hệ thống / Admin tối cao kèm audit `reproject_dates`.
